@@ -86,12 +86,10 @@ Everything in detail: **[Features](docs/features.md)**
 
 1. **Get Fabric.** Install [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 26.3, and put
    [Fabric API](https://modrinth.com/mod/fabric-api) 0.169.0 or newer in `.minecraft/mods`.
-2. **Download the mod.** Sign in to a GitHub account that can see this repository. Open the newest
-   [build of main](https://github.com/LokaaH/Tyche/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess)
-   and download **tyche-jar** at the bottom of its page. Builds expire after 90 days; then
-   [build it yourself](docs/development.md#building).
-3. **Add it.** Unzip it and put `tyche-1.1.0.jar` in the same `mods` folder. Leave out the one ending in `-sources`.
-   If you have a `kismetcalc` jar there, the mod's old name, delete it. Your settings and statistics carry over.
+2. **Download the mod.** Sign in to a GitHub account that can see this repository, open the
+   [latest release](https://github.com/LokaaH/Tyche/releases/latest) and download `tyche-1.0.0.jar` under Assets.
+3. **Add it.** Put it in the same `mods` folder. Delete any older `tyche` or `kismetcalc` jar there (the mod's old name), above all
+   `tyche-1.1.0.jar`: that was a test build from before 1.0.0, and Fabric would load it instead. Your settings and statistics carry over.
 4. **Play.** Start the game and join SkyBlock. The panel works right away.
 
 ### For exact odds, do these once
@@ -100,7 +98,7 @@ Everything in detail: **[Features](docs/features.md)**
 - [ ] Open the RNG meter of each floor you play. `/rng` opens them.
 - [ ] Under **Prices** in the menu, pick how you buy Kismets and sell loot. It starts with insta-buy and sell offers. With Insta-sell loot counts for less, so
       KISMET shows less often.
-- [ ] If you salvage Kuudra armour, set **Armour pieces** to Salvage under Profit Trackers, Kuudra, and run `/tyche setup`, which reads your Cooled Forges level.
+- [ ] If you salvage Kuudra armour, set **Armour pieces** to Salvage under Prices, Loot, and run `/tyche setup`, which reads your Cooled Forges level.
 
 ## Commands
 

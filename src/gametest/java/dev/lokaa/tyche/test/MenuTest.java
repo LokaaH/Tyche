@@ -138,7 +138,7 @@ public final class MenuTest implements FabricClientGameTest {
     /** What is about Kuudra is on the page of what it does, and the warnings about it lead there. */
     private static void kuudraRows(ClientGameTestContext context) {
         for (String[] row : new String[][]{{"kuudraMandible", "VERDICT"}, {"kuudraTier", "VERDICT"}, {"forcedTier", "VERDICT"}, {"boost:PETS", "VERDICT"}, {"ahTaxPct", "VERDICT"},
-                {"key:BASIC", "PRICES"}, {"key:INFERNAL", "PRICES"}, {"resetKuudraSession", "TRACKER"}, {"resetKuudraLifetime", "TRACKER"}, {"kuudraArmour", "TRACKER"}}) {
+                {"key:BASIC", "PRICES"}, {"key:INFERNAL", "PRICES"}, {"resetKuudraSession", "TRACKER"}, {"resetKuudraLifetime", "TRACKER"}, {"kuudraArmour", "PRICES"}}) {
             // Going to one of Kuudra's turns the page of the trackers to Kuudra.
             context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.tracker(null, false)));
             open(context, row[0]);

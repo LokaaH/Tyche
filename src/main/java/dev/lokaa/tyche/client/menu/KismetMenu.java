@@ -259,7 +259,6 @@ public final class KismetMenu extends PagedMenu {
         for (Row row : settings) if (row.id.equals("kuudraTrackerPeriod")) statistics.add(only(true, row));
         statistics.add(only(false, new Rows.Floors(this)));
         statistics.add(only(true, new Rows.Tiers(this)));
-        for (Row row : settings) if (row.id.equals("kuudraArmour")) statistics.add(only(true, row));
 
         List<Row> over = at(rows, MenuCategory.TRACKER, "Start over");
         over.add(only(false, new Rows.Action(this, "resetSession", "Reset the session", "Lifetime statistics stay", "Reset", null, () -> {
