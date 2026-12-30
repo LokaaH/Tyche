@@ -40,6 +40,11 @@ public class RngMeterState {
     final transient Set<Integer> pagesWithout = new HashSet<>();
     /** The "Reselected" line came since the last run ended. */
     private transient boolean reselected = false;
+    /** When the chat last said what was selected, or 0. */
+    private transient long chosenAt = 0;
+
+    /** How long an open menu can still show the selection from before the chat line: its items change one by one. */
+    static final long MENU_CATCHES_UP = 2_000;
 
     /** How long a chest can be claimed after its run: Croesus keeps it 72 hours. */
     static final long CLAIMABLE = 72 * 3_600_000L;
@@ -56,6 +61,29 @@ public class RngMeterState {
     public String chosen() {
         if (!hasSelection()) return lastSelected;
         return "?".equals(selected) ? selectedName : selected;
+    }
+
+    /**
+     * The chat said which drop the player selected. The menu alone isn't enough, as it can be closed before it shows the change.
+     *
+     * @param item the drop, or null for one outside the floor's loot table
+     * @param name its name in chat, or null when nothing is selected anymore
+     */
+    public void choose(LootItem item, String name, long now) {
+        chosenAt = now;
+        if (name == null) {
+            selected = "NONE";
+            selectedName = null;
+            return;
+        }
+        selected = item == null ? "?" : item.key();
+        selectedName = item == null ? name : item.name();
+        lastSelected = chosen();
+    }
+
+    /** A menu reading, without its selection while the menu may still show the one from before the chat line. */
+    public RngMeterReader.FloorReading afterChat(RngMeterReader.FloorReading r, long now) {
+        return now - chosenAt < MENU_CATCHES_UP ? r.withoutSelection() : r;
     }
 
     public double required(String floorId, String tag) {

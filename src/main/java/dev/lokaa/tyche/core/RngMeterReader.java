@@ -11,7 +11,8 @@ import java.util.regex.Pattern;
  * Reads RNG meter menus and the chat lines around a dungeon run. Text only, no Minecraft types.
  * Known wording: "Dungeon Score: 489,850/75,000" and "SELECTED" on drops, "Catacombs (F1)" and
  * "You don't have an RNG drop" on the floor list, "RNG METER! Reselected the X for Catacombs - Floor 1!"
- * ("Floor 1 (Master Mode)!" on M1) and "Team Score: 305 (S+)" in chat.
+ * ("Floor 1 (Master Mode)!" on M1), "You set your Catacombs (M5) RNG Meter to drop X!", "You reset your selected drop for your
+ * Catacombs (M5) RNG Meter!" and "Team Score: 305 (S+)" in chat.
  */
 public final class RngMeterReader {
 
@@ -28,6 +29,8 @@ public final class RngMeterReader {
     private static final Pattern STATS_TITLE = Pattern.compile("^\\s*(?:Master Mode )?(?:The )?Catacombs - .+ Stats\\s*$");
     private static final Pattern TEAM_SCORE = Pattern.compile("^\\s*Team Score: (\\d+) \\((.{1,2})\\)\\s*(?:\\(NEW RECORD!\\))?\\s*$");
     private static final Pattern RESELECTED = Pattern.compile("^\\s*RNG METER! Reselected the (.+) for ((?:Master Mode )?(?:The )?Catacombs - Floor [IVX\\d]+(?: \\(Master Mode\\))?)!.*$");
+    private static final Pattern CHOSE = Pattern.compile("^\\s*You set your Catacombs \\(([FM][1-7])\\) RNG Meter to drop (.+)!\\s*$");
+    private static final Pattern DESELECTED = Pattern.compile("^\\s*You reset your selected drop for your Catacombs \\(([FM][1-7])\\) RNG Meter!\\s*$");
     private static final Pattern PROFILE = Pattern.compile("^Profile ID: ([0-9a-fA-F-]{32,36})$");
 
     /** @param unit what one step of the last digit is worth when the menu shortened it, so 100 for "12.3k", else 0 */
@@ -46,11 +49,19 @@ public final class RngMeterReader {
      * @param pages    how many it has
      */
     public record FloorReading(String floor, Double stored, boolean approx, String selected, String selectedName,
-                               Map<String, Double> required, int page, int pages) {}
+                               Map<String, Double> required, int page, int pages) {
+
+        FloorReading withoutSelection() {
+            return new FloorReading(floor, stored, approx, null, null, required, page, pages);
+        }
+    }
 
     public record RunEnd(String floor, int score, String grade) {}
 
     public record Reselected(String floor, String item) {}
+
+    /** A drop the player selected in a floor's menu. @param item its name, or null when they deselected it */
+    public record Chosen(String floor, String item) {}
 
     public static String clean(String s) {
         return s == null ? "" : ChestDetector.withoutCodes(s).trim();
@@ -226,6 +237,15 @@ public final class RngMeterReader {
         Matcher m = RESELECTED.matcher(clean(message));
         // The floor comes from the end of the line only: drop names such as "Fifth Master Star" contain "Master".
         return m.matches() ? new Reselected(FloorDetector.fromTitle(m.group(2)), m.group(1)) : null;
+    }
+
+    /** What the player selected or deselected, or null when the line says neither. */
+    public static Chosen chosen(String message) {
+        String l = StackedLines.without(message);
+        Matcher m = CHOSE.matcher(l);
+        if (m.matches()) return new Chosen(m.group(1), m.group(2));
+        m = DESELECTED.matcher(l);
+        return m.matches() ? new Chosen(m.group(1), null) : null;
     }
 
     /** Follows the end-of-run summary: the floor's title line, then its score. */
