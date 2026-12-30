@@ -32,6 +32,7 @@ import dev.lokaa.tyche.core.RngMeterState;
 import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.TrackerStats;
 import dev.lokaa.tyche.gametest.GameClock;
+import dev.lokaa.tyche.gametest.StoredPrices;
 import dev.lokaa.tyche.price.PriceFetcher;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -135,6 +136,7 @@ public final class RunThrough implements FabricClientGameTest {
             withSetPrices(context, () -> kuudraTracker(context));
             withSetPrices(context, () -> kuudraArmour(context));
         }
+        StoredPrices.expectAll();
     }
 
     /** Whether the mod is looking up a price that something waits for, which takes real time. */
@@ -288,7 +290,7 @@ public final class RunThrough implements FabricClientGameTest {
             throw new AssertionError("F2's prices were there already");
         }
         command(context, "mock sidebar F2");
-        context.waitFor(mc -> ah.stream().allMatch(tag -> KismetClient.book().get(tag) != null), 2400); // Coflnet can be slow
+        context.waitFor(mc -> ah.stream().allMatch(tag -> KismetClient.book().get(tag) != null), 2400); // with -PlivePrices Coflnet can be slow
         if (context.computeOnClient(mc -> mc.gui.screen() != null)) throw new AssertionError("A menu was open");
         command(context, "mock sidebar none");
     }

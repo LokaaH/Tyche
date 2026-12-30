@@ -34,7 +34,18 @@ dependencies {
 }
 
 test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags 'live' }
+}
+
+// Looks up a few prices at Hypixel and Coflnet, to see that the mod still understands their answers. Only when started by hand.
+tasks.register('checkLivePrices', Test) {
+    description = 'Looks up a few prices at Hypixel and Coflnet.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'live' }
+    outputs.upToDateWhen { false }
+    testLogging { events 'passed', 'failed'; exceptionFormat = 'full'; showStandardStreams = true }
 }
 
 // Starts a real client, opens the menu and takes screenshots: ./gradlew :runClientGameTest
@@ -61,6 +72,8 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
     def agent = rootProject.file('testclock/build/libs/testclock.jar')
     dependsOn ':testclock:jar'
     jvmArgs "-javaagent:$agent"
+    // Ask Coflnet itself, and not StoredPrices.
+    if (project.hasProperty('livePrices')) jvmArgs "-Dtyche.livePrices=true"
 }
 
 processResources {
