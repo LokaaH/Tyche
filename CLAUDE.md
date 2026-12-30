@@ -20,13 +20,15 @@ Needs JDK 25. Keep the leading `:`, because the `testkit` subproject has tasks o
 ./gradlew :testkit:runClient                          # Minecraft with both mods, to try by hand with /mock
 ```
 
+All of them build for Minecraft 26.3. Add `-Pminecraft_version=26.2` for 26.2, whose jar ends in `+26.2.jar`.
+
 There is no linter. On a machine without a display, the client tests need `xvfb` and Mesa's software drivers (the packages are in
 `.github/workflows/game-tests.yml`), and run as `xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :runClientGameTest`.
 That runs on Vulkan. For OpenGL set `SDL_VIDEO_FORCE_EGL=1` and install Mesa's EGL packages.
 Run `./gradlew downloadAssets` on its own before starting both at once. Their screenshots land in `build/run/clientGameTest/screenshots` and
 `testkit/build/run/clientGameTest/screenshots`. The play-through fetches real prices, so it needs `api.hypixel.net` and `sky.coflnet.com`.
 
-GitHub Actions runs `build` on pull requests, `main` and `v*` tags, and `game-tests` on pull requests that change more than docs and on `v*` tags. `game-tests` doesn't run on
+GitHub Actions runs `build` on pull requests, `main` and `v*` tags, and `game-tests` on pull requests that change more than docs and on `v*` tags, there for 26.2 too. `game-tests` doesn't run on
 `main` by itself, but both can be started by hand (`workflow_dispatch`). A `Show: menu-general kit-tracker` line in the
 pushed commit's message prints those screenshots to the job log as base64.
 
@@ -35,6 +37,11 @@ pushed commit's message prints those screenshots to the job log as base64.
 Code is in `src/main/java/dev/lokaa/tyche`. Only `client` may touch Minecraft or Fabric classes. `core` (all the maths, detection and text
 parsing), `config` and `price` don't import them, which is what lets `src/test` run without a game. Put new logic in `core` and have `client`
 hand it plain strings and records.
+
+**Two versions of Minecraft.** One codebase builds a jar for 26.3 and one for 26.2. What the game does differently is in two files with one interface, in
+`src/mc26.2` and `src/mc26.3`: `GameInput` (keys, mouse buttons and typing) and `draw/Paint` (the shaders and their vertex formats). Change both together, and use the game's
+input or rendering classes nowhere else if they differ. `build.gradle` rewrites the shaders' `#include` and `layout` lines for 26.2. The client tests' `WindowMixin` is in
+`gametest/mc26.2` and `gametest/mc26.3`. A change to any of these needs both versions compiled, tests included, and the menu test run on both.
 
 **From an open menu to a verdict.** `KismetClient` hooks every chest screen, since a title or contents can arrive late. `Overlay.draw` runs
 every frame but rebuilds the panel only every 250 ms:
@@ -115,7 +122,7 @@ in units of its own, and each control is drawn and made clickable by one call ev
 the sizes, buttons and edges in `client/Hud`. `BehindMenu` draws the tracker and the unclaimed chests behind an open menu, so that other mods' fields lie
 on top of them. `TrackerBox` is the tracker's box with its buttons, or its thin line, `TrackerPlace` says where it shows, `OpenMenu` which menu is open, `TrackerSwitch` when it goes from the dungeons to Kuudra or back, and `TrackerHud` fills in either's statistics. A button that throws a lot away
 goes through `MenuScreen.confirm` (`SafeClick`). `Canvas` hands boxes, outlines and shadows to `Shape` and texts to
-`Letters`, each with a shader of its own (`shape`, `letters`). The game compares each new thing on the screen with all that is there already, so draw what lies on each other with one call, such as `framed` or `icon`, which hands over its shapes as a `Shape.Group`. Both were written for this mod in place of code from IQ Addons, so don't take any of
+`Letters`, each with a shader of its own (`shape`, `letters`), which `Paint` tells the game about. The game compares each new thing on the screen with all that is there already, so draw what lies on each other with one call, such as `framed` or `icon`, which hands over its shapes as a `Shape.Group`. Both were written for this mod in place of code from IQ Addons, so don't take any of
 theirs back in.
 
 **`testkit/`** is a second mod that imitates Hypixel's menus and chat in a singleplayer world (`/mock`, see `testkit/README.md`). It is written

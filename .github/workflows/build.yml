@@ -1,4 +1,4 @@
-# Only the mod, so its jar is there as soon as it compiles. The tests in a real client are in game-tests.yml.
+# Only the mod, for each version of Minecraft, so its jar is there as soon as it compiles. The tests in a real client are in game-tests.yml.
 name: build
 on:
   push:
@@ -17,6 +17,8 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x ./gradlew && ./gradlew :build --stacktrace
+      # The unit tests don't touch the game, so once is enough. The client tests only have to compile here.
+      - run: ./gradlew :assemble :gametestClasses :testkit:assemble :testkit:gametestClasses -Pminecraft_version=26.2 --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: tyche-jar

@@ -7,7 +7,7 @@
 **Should you use a Kismet on this chest?**<br>
 A client-side Fabric mod for Hypixel SkyBlock that answers right beside your dungeon or Kuudra reward chest.
 
-![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-8E5CF2?style=flat-square)
+![Minecraft 26.2 and 26.3](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-8E5CF2?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-8E5CF2?style=flat-square)
 ![Client side only](https://img.shields.io/badge/Side-client_only-8E5CF2?style=flat-square)
 ![MIT license](https://img.shields.io/badge/License-MIT-8E5CF2?style=flat-square)
@@ -84,10 +84,11 @@ Everything in detail: **[Features](docs/features.md)**
 
 ## Install
 
-1. **Get Fabric.** Install [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 26.3, and put
-   [Fabric API](https://modrinth.com/mod/fabric-api) 0.169.0 or newer in `.minecraft/mods`.
+1. **Get Fabric.** Install [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 26.3 or 26.2, and put
+   [Fabric API](https://modrinth.com/mod/fabric-api) for that version in `.minecraft/mods`: at least 0.169.0 for 26.3, or 0.161.2 for 26.2.
 2. **Download the mod.** Sign in to a GitHub account that can see this repository, open the
-   [latest release](https://github.com/LokaaH/Tyche/releases/latest) and download `tyche-1.0.0.jar` under Assets.
+   [latest release](https://github.com/LokaaH/Tyche/releases/latest) and download the jar for your Minecraft version under
+   Assets. The one for 26.2 ends in `+26.2.jar`. The other one is for 26.3.
 3. **Add it.** Put it in the same `mods` folder. Delete any older `tyche` or `kismetcalc` jar there (the mod's old name), above all
    `tyche-1.1.0.jar`: that was a test build from before 1.0.0, and Fabric would load it instead. Your settings and statistics carry over.
 4. **Play.** Start the game and join SkyBlock. The panel works right away.

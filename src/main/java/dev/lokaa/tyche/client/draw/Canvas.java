@@ -31,8 +31,7 @@ public final class Canvas {
 
     /** Has the game know what the mod draws with. That has to happen while it starts. */
     public static void register() {
-        Shape.register();
-        Letters.register();
+        Paint.register();
     }
 
     // ---- Where things are drawn

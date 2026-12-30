@@ -1,6 +1,7 @@
 package dev.lokaa.tyche.client.menu;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.lokaa.tyche.client.GameInput;
 import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.MenuData;
 import dev.lokaa.tyche.client.TrackerWatcher;
@@ -710,7 +711,7 @@ public final class KismetMenu extends PagedMenu {
 
     @Override
     boolean key(KeyEvent event) {
-        if (event.shortcutKey() == 'f' && event.hasControlDownWithQuirk()) {
+        if (GameInput.letter(event) == 'f' && event.hasControlDownWithQuirk()) {
             type("search", memory.search, this::search);
             return true;
         }

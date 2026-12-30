@@ -10,8 +10,7 @@ layout(location = 1) in vec4 Color;
 layout(location = 2) in vec2 UV0;
 layout(location = 3) in ivec2 UV1;
 layout(location = 4) in ivec2 UV2;
-layout(location = 5) in vec2 UV3;
-layout(location = 6) in float LineWidth;
+layout(location = 5) in float LineWidth;
 
 layout(location = 0) out vec4 tint;
 layout(location = 1) out vec2 fromCenter;
@@ -20,10 +19,12 @@ layout(location = 3) flat out vec4 corners;
 layout(location = 4) flat out float edge;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    gl_Position = ProjMat * ModelViewMat * vec4(Position.xy, 0.0, 1.0);
     tint = Color;
     fromCenter = UV0;
-    halfSize = UV3;
     corners = vec4(UV1, UV2) / 16.0;
     edge = LineWidth;
+    // The corner lies this far outside the box. See margin in Shape.java.
+    vec2 size = abs(UV0) - (edge < 0.0 ? -edge : edge * 0.5 + 0.5);
+    halfSize = Position.z < 0.0 ? vec2(size.x, -Position.z) : vec2(Position.z, size.y);
 }

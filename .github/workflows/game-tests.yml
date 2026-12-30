@@ -20,7 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         graphics: [vulkan, opengl]
-    name: menu-test${{ matrix.graphics == 'opengl' && '-opengl' || '' }}
+        minecraft: ${{ fromJSON(github.event_name == 'pull_request' && '["26.3"]' || '["26.3", "26.2"]') }} # 26.2 too for a release, or by hand
+        exclude: [{graphics: vulkan, minecraft: '26.2'}] # OpenGL is what 26.2 starts with
+    name: menu-test${{ matrix.graphics == 'opengl' && '-opengl' || '' }}${{ matrix.minecraft == '26.2' && '-26.2' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,17 +38,23 @@ jobs:
       # The virtual screen has no GLX, so OpenGL starts through EGL.
       - env:
           SDL_VIDEO_FORCE_EGL: ${{ matrix.graphics == 'opengl' && '1' || '0' }}
-        run: chmod +x ./gradlew && ./gradlew :gametestClasses && timeout 840 xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :runClientGameTest --stacktrace
+        run: chmod +x ./gradlew && ./gradlew :gametestClasses -Pminecraft_version=${{ matrix.minecraft }} && timeout 840 xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :runClientGameTest -Pminecraft_version=${{ matrix.minecraft }} --stacktrace
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: menu-screenshots-${{ matrix.graphics }}
+          name: menu-screenshots-${{ matrix.graphics }}-${{ matrix.minecraft }}
           path: '**/screenshots/*.png'
       - if: always()
         run: bash .github/show-screenshots.sh
   testkit:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # both ask Coflnet for prices
+      matrix:
+        minecraft: ${{ fromJSON(github.event_name == 'pull_request' && '["26.3"]' || '["26.3", "26.2"]') }}
+    name: testkit${{ matrix.minecraft == '26.2' && '-26.2' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,17 +66,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install software graphics drivers
         run: bash .github/install-drivers.sh xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers
-      - run: chmod +x ./gradlew && ./gradlew :testkit:build :testkit:gametestClasses --stacktrace
+      - run: chmod +x ./gradlew && ./gradlew :testkit:build :testkit:gametestClasses -Pminecraft_version=${{ matrix.minecraft }} --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: tyche-testkit-jar
+          name: tyche-testkit-jar${{ matrix.minecraft == '26.2' && '-26.2' || '' }}
           path: testkit/build/libs/*.jar
       # Minecraft waits on an error window when it can't start, hence the time limit.
-      - run: timeout 1200 xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :testkit:runClientGameTest --stacktrace
+      - run: timeout 1200 xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :testkit:runClientGameTest -Pminecraft_version=${{ matrix.minecraft }} --stacktrace
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: testkit-screenshots
+          name: testkit-screenshots-${{ matrix.minecraft }}
           path: '**/screenshots/*.png'
       - if: always()
         run: bash .github/show-screenshots.sh

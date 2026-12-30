@@ -1,6 +1,7 @@
 package dev.lokaa.tyche.client.menu;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.lokaa.tyche.client.GameInput;
 import dev.lokaa.tyche.client.HudPreview;
 import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.draw.Canvas;
@@ -671,7 +672,7 @@ public abstract class MenuScreen extends Screen {
 
     private void focus(Focus f) {
         focus = f;
-        minecraft.textInputManager().startTextInput(this);
+        GameInput.startTyping(this);
     }
 
     /** Has the player type in a live box, such as the search. */
@@ -687,7 +688,7 @@ public abstract class MenuScreen extends Screen {
 
     final void stopTyping() {
         focus = null;
-        minecraft.textInputManager().stopTextInput(this);
+        GameInput.stopTyping(this);
     }
 
     /** Saves the box being typed in, if its text was changed. */
@@ -844,7 +845,7 @@ public abstract class MenuScreen extends Screen {
 
     /** The game sends no characters while no text box is open, so the first one comes from its key. */
     private boolean startsTyping(KeyEvent event) {
-        int letter = event.shortcutKey();
+        int letter = GameInput.letter(event);
         if (popup != null || event.hasControlDownWithQuirk() || event.hasAltDown() || !Character.isLetterOrDigit(letter) || !letterTyped(Character.toString(letter))) return false;
         started = Character.toString(letter);
         return true;

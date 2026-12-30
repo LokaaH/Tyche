@@ -8,6 +8,11 @@ plugins {
 
 version = '1.0.0'
 group = project.maven_group
+ext.fabricApiVersion = rootProject.fabricApiVersion
+
+tasks.withType(Jar).configureEach {
+    archiveVersion = "${project.version}+${project.minecraft_version}"
+}
 
 base {
     archivesName = 'tyche-testkit'
@@ -20,7 +25,7 @@ repositories {
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}+${project.minecraft_version}"
     implementation project(':')
 }
 
@@ -37,6 +42,7 @@ fabricApi {
 // Shared by the client tests of the mod and the test kit: a clock that skips the time in which the game would only wait.
 sourceSets.gametest {
     java.srcDir rootProject.file('gametest/java')
+    java.srcDir rootProject.file("gametest/mc${project.minecraft_version}/java")
     resources.srcDir rootProject.file('gametest/resources')
 }
 dependencies {
@@ -49,9 +55,10 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
 }
 
 processResources {
-    inputs.property "version", project.version
+    def values = [version: project.version, minecraft: project.minecraft_version, fabricApi: fabricApiVersion]
+    inputs.properties values
     filesMatching("fabric.mod.json") {
-        expand "version": inputs.properties.version
+        expand values
     }
 }
 
