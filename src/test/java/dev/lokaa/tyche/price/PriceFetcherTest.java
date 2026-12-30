@@ -399,8 +399,8 @@ class PriceFetcherTest {
             prices.refreshIfStale(settings(server), null, tags, false);
             await(() -> tags.stream().allMatch(prices::failed));
             // The two queues can each have had one more on its way.
-            assertTrue(asked.get() <= 5, "Asked " + asked.get() + " times");
-            assertTrue(log.stream().filter(l -> l.contains("price")).count() <= 6, log.toString());
+            assertTrue(asked.get() <= 7, "Asked " + asked.get() + " times");
+            assertTrue(log.stream().filter(l -> l.contains("price")).count() <= 8, log.toString());
         } finally {
             server.stop(0);
         }
@@ -424,6 +424,27 @@ class PriceFetcherTest {
             List<String> good = List.of("GOOD_1", "GOOD_2", "GOOD_3", "GOOD_4");
             prices.refreshIfStale(settings(server), null, List.of("GOOD_1", "BAD_1", "GOOD_2", "GOOD_3", "BAD_2", "GOOD_4"), false);
             await(() -> good.stream().allMatch(tag -> book.get(tag) != null) && prices.failed("BAD_1") && prices.failed("BAD_2"));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    /** Two items that Coflnet refuses are asked for twice each, their listing and their median, and that can come in a row. */
+    @Test
+    void twoForbiddenItemsDontLookLikeAShutOut() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.sendResponseHeaders(403, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            Coflnet coflnet = new Coflnet(new Site());
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/";
+            for (int i = 0; i < 4; i++) assertThrows(IllegalStateException.class, () -> coflnet.ask(url, () -> Need.NOW));
+            assertFalse(coflnet.shutOut());
+            assertThrows(IllegalStateException.class, () -> coflnet.ask(url, () -> Need.NOW));
+            assertTrue(coflnet.shutOut());
         } finally {
             server.stop(0);
         }
