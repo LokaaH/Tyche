@@ -19,8 +19,8 @@ public final class RngMeterAdvisor {
     /**
      * @param required   score the drop needs
      * @param offPercent how full the meter is, in whole percent, when it should be deselected until it is full. 100 for never
-     * @param netValue   what one adds to the run it comes in, after tax: see {@link #value}
-     * @param coinsPerRun coins per run the meter adds with this drop, played the best way
+     * @param netValue   what one from a full meter adds to the run it comes in, after tax: see {@link #value}
+     * @param coinsPerRun coins per run the meter adds with this drop, deselected from {@code offPercent} on
      * @param priced      whether it has a live price or one the player set. Without one it can't be shown to be better or worse
      */
     public record Option(LootItem item, double required, int offPercent, double netValue, double coinsPerRun, boolean priced) {
@@ -113,10 +113,10 @@ public final class RngMeterAdvisor {
 
     private record Drop(String table, int quality, String key) {}
 
-    private record Added(String key, double other) {}
+    private record Asked(String key, double other) {}
 
     /** By chest as long as that is kept, what its drops add. The panel asks a few times a second, nearly always with the same prices. */
-    private static final Map<FreshChest, Map<Added, Double>> ADDED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<FreshChest, Map<Asked, RngMeterPolicy.Added>> ADDED = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * How likely a run gives a drop, by its top chest.
@@ -141,40 +141,37 @@ public final class RngMeterAdvisor {
         Meter key = new Meter(exact ? new Drop(chance.table(), chance.quality(), chance.key()) : null, Math.round(chance.plain() * 1e6), Math.round(required), run);
         if (POLICIES.size() > MAX_CACHE) POLICIES.clear();
         return POLICIES.computeIfAbsent(key, k -> RngMeterPolicy.solve(weight -> exact
-                ? chance.plain() * MeterOdds.raise(chance.table(), chance.quality(), chance.key(), weight) : MeterOdds.once(chance.plain(), weight), required, run));
+                ? MeterOdds.raised(chance.table(), chance.quality(), chance.key(), chance.plain(), weight) : MeterOdds.once(chance.plain(), weight), required, run));
     }
 
     /**
-     * What the progress in a meter that isn't full is worth, in copies of the drop: what a reroll that gets the drop early
-     * costs. From the same maths as the advice. The filled share where the score the drop needs isn't known.
+     * What the progress in a meter that isn't full is worth in coins: what a reroll that gets the drop early costs. From the same maths as
+     * the advice, by the top chest and what it holds on average. The filled share of a drop where the score it needs isn't known.
      */
-    static double progressWorth(Chance chance, Settings.FloorSettings fs, double pct, Settings s) {
-        double share = Math.clamp(pct / 100, 0, 1);
-        if (fs.rngRequired <= 0) return share;
-        return policy(chance, fs.rngRequired, fs.rngRunScore * s.boosts.meterFill()).worth(share * fs.rngRequired);
-    }
-
-    /** The same in coins: with what the drop adds to a run, by the top chest and what it holds on average. */
     static double progressWorth(LootTables.Floor top, LootItem it, Settings.FloorSettings fs, double pct, Settings any, PriceBook prices) {
         Settings s = any.forGrade(true).overManyRuns(); // which it fills over
         KismetCalculator.Metrics m = KismetCalculator.compute(top, s, prices, 0);
         KismetCalculator.Row row = m.row(it.key());
         int quality = ChestQuality.quality(top.table(), s);
         MeterOdds.prepare(top.table(), quality, it.key()); // one drop is worked out in no time, unlike all of a meter's
-        return progressWorth(new Chance(top.table(), quality, it.key(), row.adjProb()), fs, pct, s) * value(top, quality, m, row, others(top, s, prices));
+        RngMeterPolicy.Added one = value(top, quality, m, row, others(top, s, prices));
+        double share = Math.clamp(pct / 100, 0, 1);
+        if (fs.rngRequired <= 0) return share * Math.max(0, one.sure());
+        return policy(new Chance(top.table(), quality, it.key(), row.adjProb()), fs.rngRequired, fs.rngRunScore * s.boosts.meterFill())
+                .progress(share * fs.rngRequired).coins(one);
     }
 
     /**
-     * What one of a drop adds to a run, never below 0. Until that is worked out it is what the drop makes on its own.
+     * What one of a drop adds to a run. Until that is worked out it is what the drop makes on its own.
      *
      * @param m     the top chest without anything selected
      * @param other from {@link #others}
      */
-    private static double value(LootTables.Floor top, int quality, KismetCalculator.Metrics m, KismetCalculator.Row row, double other) {
+    private static RngMeterPolicy.Added value(LootTables.Floor top, int quality, KismetCalculator.Metrics m, KismetCalculator.Row row, double other) {
         String key = row.item().key();
-        if (!MeterOdds.ready(top.table(), quality, key)) return row.netProfit();
+        if (!MeterOdds.ready(top.table(), quality, key)) return RngMeterPolicy.Added.always(row.netProfit());
         return ADDED.computeIfAbsent(m.fresh(), f -> new ConcurrentHashMap<>())
-                .computeIfAbsent(new Added(key, other), a -> Math.max(0, m.fresh().adds(key, top.table(), quality, other)));
+                .computeIfAbsent(new Asked(key, other), a -> m.fresh().adds(key, top.table(), quality, other));
     }
 
     /** What the best of a run's lower chests makes on average. You only claim one, so what the top chest makes on top of that counts. */
@@ -216,8 +213,8 @@ public final class RngMeterAdvisor {
             priced.add(it.tag());
             Chance chance = new Chance(floor.table(), quality, it.key(), row.adjProb());
             ready &= chance.exact();
-            double value = value(floor, quality, m, row, other);
-            out.add(new Option(it, required, offPercent(chance, required, usualRun), value, policy(chance, required, perRun).gainPerRun() * value,
+            RngMeterPolicy.Added one = value(floor, quality, m, row, other);
+            out.add(new Option(it, required, offPercent(chance, required, usualRun), Math.max(0, one.sure()), policy(chance, required, perRun).gain().coins(one),
                     s.manualPrices.containsKey(it.tag()) || week.get(it.tag()) != null));
         }
         out.sort(Comparator.comparingDouble(Option::coinsPerRun).reversed());

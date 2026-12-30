@@ -81,7 +81,7 @@ Kuudra's Paid Chest has two slots with their own tables, so it is worked out sep
 
 A selected drop weighs 1 to 3 times as much, in step with how full its meter is. That is its weight in each draw, not its finished chance. A chest draws several times and has room for only so much, so a common drop gains less: at 3 times the weight, M6's Recombobulator goes from 12% to 29% with every loot boost, and not to 35%.
 
-The mod works out the whole chest with the raised weight, for the verdict and for the advice on when to turn the meter off alike.
+The mod works out the whole chest with the raised weight, for the verdict and for the advice on when to turn the meter off alike. A dye is rolled once and apart from the rest, so there a chance p at w times the weight is p x w / (1 + p x (w - 1)).
 
 That it is the weight comes from a Hypixel developer, who gave the formula for the Frozen Corpses' meter in September 2026:
 
@@ -93,15 +93,17 @@ The wiki's [RNG Meters page](https://hypixelskyblock.minecraft.wiki/w/RNG_Meters
 
 ### RNG meter advice
 
-**Which drop.** The mod compares drops by the coins per run that the meter adds: extra copies per run times what one copy adds to a run.
+**Which drop.** The mod compares drops by the coins per run that the meter adds: the extra copies per run, each with what it adds to a run.
 
 That is less than its price less the chest's cost, for three reasons. A chest that is worth opening anyway is paid for without the drop. You claim one of the run's chests, so the drop has to beat what the others make. And a drop takes up room that other loot would have had.
 
-So the mod compares a chest that has the drop for sure with an average one, both next to the run's lower chests. On M6 this matters: by price less cost the Recombobulator looked best at the prices of 28 December 2026, but the Fourth Master Star makes about 20,000 more per run.
+So the mod compares a chest that has the drop with an average one, both next to the run's lower chests. On M6 this matters: by price less cost the Recombobulator looked best at the prices of 28 December 2026, but the Fourth Master Star makes about 20,000 more per run.
+
+How the drop comes matters too. A full meter puts it in the chest before anything else is drawn, and a raised weight brings it somewhere among the draws, often beside loot that is there already. For a drop that takes much room from good loot that makes a difference: at the prices of 30 December 2026 a Recombobulator on M7 adds 3.0M from a full meter and 3.6M as a lucky one. The mod counts each kind at its own worth, from the exact chances of every chest at 2 and at 3 times the weight and a straight line through the two.
 
 **When to deselect.** With the drop selected its odds are better, but getting it early costs the progress. Run by run, the mod works out which of the two brings more copies in the long run.
 
-The point it gives is a whole percentage, so that the advice changes just when the panel's percentage gets there. It goes by runs of 300 points and not by your own average. That costs next to nothing and keeps the advice from going back and forth.
+The point it gives is a whole percentage, so that the advice changes just when the panel's percentage gets there. It goes by runs of 300 points and not by your own average, and by the copies and not by their coins, so no price moves it. That costs next to nothing and keeps the advice from going back and forth: at the prices of 30 December 2026 another point would have earned at most 0.1% more with the best drop of any floor.
 
 **What Hypixel says about the meter:**
 
@@ -156,7 +158,7 @@ the larger of (the pair + the guaranteed drops - the key) and what the Free Ches
 
 The average of those, minus the Kismet, has to beat both this chest and the Free Chest.
 
-- **Guaranteed drops.** Infernal's hold 1 or 2 Kraken Shards and 3 or 4 Kuudra Teeth. A fresh chest counts with the average, 1.5 and 3.5, whatever this one holds. The essence is always the same amount. The wiki doesn't say what the other tiers guarantee, so there a fresh chest counts with what this one shows.
+- **Guaranteed drops.** Infernal's hold 1 or 2 Kraken Shards and 3 or 4 Kuudra Teeth. A fresh chest counts with the average, 1.5 and 3.5, whatever this one holds. The essence is always the same amount. The wiki doesn't say what the other tiers guarantee, so there a fresh chest counts with what this one shows. If one of Infernal's three is missing from what the mod could read, that one counts as on average. On the other tiers a chest without its essence gets no KISMET.
 - **Your Crimson Essence bonus** from a Kuudra pet and Essence of Crimson comes on top of what a Paid Chest shows, on every tier. A Hot chest that showed 250 gave Lokaa 339 with a bonus of 35.6% (30 December 2026).
 - **The Free Chest** counts with what the run's menu showed, and otherwise with the wiki's average for the tier, 200 Crimson Essence on Infernal. Whether your essence boosts add to it isn't known, so it counts as shown.
 - **A gain of 5% of a Kismet's price** is the least that makes it a KISMET, and the reroll limit has that taken off. When the Kismet, or all the loot, is worth 5% more or less than the mod thinks, an Infernal chest's limit moves by about as much, so for less a verdict could change with the next price. At the prices of 28 December 2026 that is 70,000 coins, and keeping the chests that gain less costs at most about 6,000 coins a run. Dungeons don't have it.
@@ -196,7 +198,7 @@ The average of those, minus the Kismet, has to beat both this chest and the Free
 ### Sale tax and essence
 
 - Every item is taxed as sold on the market its price came from. The menu's "How you sell loot" switches all Bazaar drops between the insta-buy and the insta-sell price.
-- Every dungeon chest holds guaranteed essence. The Emerald and Obsidian chests of M1, M2 and M4, and the Emerald, Obsidian and Bedrock chests of M7, also hold a guaranteed shard. They count in this chest and in the average fresh chest. "Count Essence" in the menu leaves essence out on both sides; shards always count. Kuudra doesn't follow it: the key costs more than everything but the essence is worth, so every chest would look like a loss and none worth a reroll.
+- Every dungeon chest holds guaranteed essence. The Emerald and Obsidian chests of M1, M2 and M4, and the Emerald, Obsidian and Bedrock chests of M7, also hold a guaranteed shard. They count in this chest and in the average fresh chest. If this chest doesn't show one of them, that one counts as on average, and the panel's details say "partly from the table". "Count Essence" in the menu leaves essence out on both sides; shards always count. Kuudra doesn't follow it: the key costs more than everything but the essence is worth, so every chest would look like a loss and none worth a reroll.
 
 ### Averages for the RNG meter
 

@@ -82,7 +82,7 @@ class FreshChestTest {
                 if (!ChestRolls.rolls(floor.table(), it.key())) continue;
                 double other = i % 2 * base / 2, chance = ChestRolls.chances(floor.table(), quality).get(it.key());
                 double[] with = simulate(floor, plain, prices, base, other, it.key(), 60_000, random);
-                assertEquals(with[0] - fresh.gainOver(other), fresh.adds(it.key(), floor.table(), quality, other) * (1 - chance), 5 * with[1] + 1, id + " " + it.name());
+                assertEquals(with[0] - fresh.gainOver(other), fresh.adds(it.key(), floor.table(), quality, other).sure() * (1 - chance), 5 * with[1] + 1, id + " " + it.name());
             }
         }
     }
@@ -146,8 +146,8 @@ class FreshChestTest {
         double cost = -java.util.stream.IntStream.range(0, fresh.profits().length).filter(i -> fresh.profits()[i] < 0).mapToDouble(i -> fresh.profits()[i] * fresh.chances()[i]).sum()
                 / java.util.stream.IntStream.range(0, fresh.profits().length).filter(i -> fresh.profits()[i] < 0).mapToDouble(i -> fresh.chances()[i]).sum();
         double after = KismetCalculator.afterTax(dye, s, book);
-        assertEquals(after - cost, fresh.adds(dye.key(), "M7", ChestQuality.quality("M7", s), 0), 1);
-        assertEquals(after - cost - 5_000_000, fresh.adds(dye.key(), "M7", ChestQuality.quality("M7", s), 5_000_000), 1);
+        assertEquals(after - cost, fresh.adds(dye.key(), "M7", ChestQuality.quality("M7", s), 0).sure(), 1);
+        assertEquals(after - cost - 5_000_000, fresh.adds(dye.key(), "M7", ChestQuality.quality("M7", s), 5_000_000).sure(), 1);
     }
 
     /**
@@ -283,5 +283,24 @@ class FreshChestTest {
         assertEquals(before, KismetCalculator.compute(m7, s, book).evFresh());
         s.unreadMaxed = true;
         assertTrue(KismetCalculator.compute(m7, s, book).evFresh() > before);
+    }
+
+    /** Nothing, next to nothing and more than any drop goes for, at every filling of the meter: every number stays one, and every chance a chance. */
+    @Test
+    void extremePricesAndMetersStayNumbers() {
+        for (LootTables.Floor floor : LootTables.all().values()) {
+            s.floor(floor.id()).rngTarget = floor.defaultRngTarget();
+            s.floor(floor.id()).rngRequired = 10_000;
+            for (double price : new double[]{0, 1e-9, 1e15}) {
+                for (LootItem it : floor.items()) s.manualPrices.put(it.tag(), price);
+                for (int pct : new int[]{-5, 0, 1, 50, 99, 100, 250}) {
+                    KismetCalculator.Metrics m = KismetCalculator.compute(floor, s, book, pct);
+                    String at = floor.id() + " " + price + " at " + pct + "%";
+                    assertTrue(Double.isFinite(m.evFresh()) && m.evFresh() >= 0, at);
+                    assertEquals(1, Arrays.stream(m.fresh().chances()).sum(), 1e-9, at);
+                    for (KismetCalculator.Row r : m.rows()) assertTrue(r.adjProb() >= 0 && r.adjProb() <= 1 && Double.isFinite(r.evContrib()), at + " " + r.item().name());
+                }
+            }
+        }
     }
 }

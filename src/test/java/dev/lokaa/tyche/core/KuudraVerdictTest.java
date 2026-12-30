@@ -356,7 +356,7 @@ class KuudraVerdictTest {
         List<CroesusProfits.Seen> run = List.of(new CroesusProfits.Seen(14, boots(10)));
         assertTrue(KuudraProfits.tags(run, s).containsAll(List.of("ESSENCE_CRIMSON", "HEAVY_PEARL")) && !KuudraProfits.tags(run, s).contains("AURORA_BOOTS"));
         s.manualPrices.remove("ESSENCE_CRIMSON");
-        assertEquals(List.of("Aurora Boots"), look(boots(7), null).unknown());
+        assertEquals(List.of("Aurora Boots", "Crimson Essence x2000"), look(boots(7), null).unknown());
         s.kuudraArmour = Settings.KuudraArmour.SELL;
         assertEquals(20, KuudraCalculator.tags(INFERNAL, LootItem.Market.AH, s).stream().filter(KuudraSalvage::isArmor).count());
         assertTrue(KuudraProfits.tags(run, s).contains("AURORA_BOOTS"));
@@ -490,5 +490,57 @@ class KuudraVerdictTest {
         assertFalse(dear.kismetPays());
         assertEquals(dear.rerollEv(), dear.rerollUnder());
         assertEquals(Kind.KEEP, dear.kind());
+    }
+
+    /** Every slot is one draw, so its chances add up to 1, and what a chest always has is no draw at all. */
+    @Test
+    void everySlotIsAWholeDraw() {
+        for (KuudraTables.Tier tier : KuudraTables.all().values()) {
+            for (KuudraTables.Tier t : List.of(tier, tier.withoutMandible())) {
+                for (List<KuudraTables.SlotItem> slot : List.of(t.slot1(), t.slot2())) {
+                    assertEquals(1, slot.stream().mapToDouble(KuudraTables.SlotItem::chance).sum(), 1e-12, t.id());
+                    for (KuudraTables.SlotItem it : slot) assertTrue(it.chance() > 0 && it.chance() < 1, t.id() + " " + it.name());
+                    assertTrue(slot.stream().noneMatch(it -> it.tag().equals("SHARD_KRAKEN")), t.id());
+                }
+            }
+        }
+    }
+
+    /**
+     * By hand: two drops for each slot, at 25% and 75% and at 40% and 60%, 500K of guaranteed loot, a key for 1M and a Free Chest with 100K.
+     * The four pairs make 2.5M, 1.5M, 1.5M and 0.5M. With a key for 2M the last one loses 0.5M, and you take the Free Chest instead.
+     */
+    @Test
+    void aFreshChestMatchesTheCalculationByHand() {
+        price("A", 2_000_000);
+        price("B", 1_000_000);
+        price("C", 1_000_000);
+        price("D", 0);
+        price("ESSENCE_CRIMSON", 1_000);
+        s.kuudraKeyCost.put("INFERNAL", 1_000_000.0);
+        KuudraTables.Tier tier = new KuudraTables.Tier("INFERNAL", "Infernal", List.of(slot("A", 0.25), slot("B", 0.75)), List.of(slot("C", 0.4), slot("D", 0.6)),
+                List.of(), List.of(new KuudraTables.Guaranteed("ESSENCE_CRIMSON", 500, 0)), INFERNAL.key(), 100);
+        ChestReading chest = new ChestReading(ChestDetector.PAID, List.of(item("B", "B", 1), item("D", "D", 1), item(null, "Crimson Essence x500", 1)),
+                null, false, true, false, false, List.of());
+        Result r = KuudraCalculator.evaluate(tier, s, prices, chest, null);
+        assertEquals(0.1 * 2_500_000 + 0.15 * 1_500_000 + 0.3 * 1_500_000 + 0.45 * 500_000, r.rerollEv(), 1e-6);
+        assertEquals(500_000, r.current(), 1e-6);
+        // The Kismet comes off once, and what you give up is this chest or the Free Chest, not both.
+        assertEquals(r.rerollEv() - 1_000_000 - 500_000, r.delta(), 1e-6);
+        s.kuudraKeyCost.put("INFERNAL", 2_000_000.0);
+        r = KuudraCalculator.evaluate(tier, s, prices, chest, null);
+        assertEquals(0.1 * 1_500_000 + 0.15 * 500_000 + 0.3 * 500_000 + 0.45 * 100_000, r.rerollEv(), 1e-6);
+        assertEquals(r.rerollEv() - 1_000_000 - 100_000, r.delta(), 1e-6);
+    }
+
+    private static KuudraTables.SlotItem slot(String id, double chance) {
+        return new KuudraTables.SlotItem(id, id, LootItem.Market.BZ, chance, 1, 0, List.of());
+    }
+
+    /** It counts on neither side, but a chest whose worth isn't known never gets KISMET. */
+    @Test
+    void aGuaranteedDropWithoutAPriceIsNamed() {
+        s.manualPrices.remove("SHARD_KRAKEN");
+        assertEquals(List.of("Kraken Shard"), look(poor(), null).unknown());
     }
 }

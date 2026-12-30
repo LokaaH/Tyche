@@ -56,7 +56,7 @@ public final class Breakdown {
         for (ChestEvaluator.Match d : ev.matches()) drops.add(new Drop(d.item().name(), d.afterTax(), d.item().tag()));
         for (ChestEvaluator.Extra x : ev.extras()) drops.add(new Drop(x.name(), x.afterTax(), x.tag()));
         loot(out, drops, s, prices);
-        if (ev.guaranteedValue() > 0) amount(out, "Essence and shards", fmtCoins(ev.guaranteedValue(), false), null);
+        if (ev.guaranteedValue() > 0) amount(out, "Essence and shards", fmtCoins(ev.guaranteedValue(), false), ev.guaranteedShown().note);
         amount(out, "Opening cost", fmtCoins(-ev.cost(), true), ev.costFromChest() ? null : "not shown, from the table");
         if (j.keyDue()) amount(out, "Dungeon Chest Key", Double.isFinite(j.key()) ? fmtCoins(-j.key(), true) : "no price", null);
 
@@ -112,6 +112,7 @@ public final class Breakdown {
         String freeFrom = seenFree ? null : "from the table";
         if (!givesUpFree) info(out, new Row(Kind.AMOUNT, "Free Chest", fmtCoins(r.free(), false), freeFrom).toString());
         if (canReroll) {
+            info(out, "Odds: the wiki's, not confirmed");
             if (KuudraTables.tier(r.tier().id()).hasMandible()) info(out, "Kuudra Mandible: " + (r.tier().hasMandible() ? "counted" : "not counted, turn it on once you unlock it"));
             for (KuudraTables.SlotItem dye : r.tier().dyes()) dyeOdds(out, dye.name(), s);
         }
@@ -126,7 +127,8 @@ public final class Breakdown {
         for (ChestEvaluator.Extra x : r.extras()) drops.add(new Drop(x.name(), x.afterTax(), x.tag()));
         loot(out, drops, s, prices);
         String average = canReroll && Math.abs(r.freshGuaranteed() - r.guaranteed()) >= 1 ? fmtCoins(r.freshGuaranteed(), false) + " on average" : null;
-        amount(out, "Guaranteed drops", fmtCoins(r.guaranteed(), false), r.guaranteedFromChest() ? average : average == null ? "from the table" : "from the table, " + average);
+        String from = r.guaranteedShown().note;
+        amount(out, "Guaranteed drops", fmtCoins(r.guaranteed(), false), from == null ? average : average == null ? from : from + ", " + average);
         amount(out, "Key", fmtCoins(-r.keyCost(), true), s.kuudraKeyCost.containsKey(r.tier().id()) ? "your price" : "calculated");
 
         if (canReroll) {

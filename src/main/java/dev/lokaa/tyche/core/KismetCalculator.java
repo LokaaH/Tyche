@@ -119,9 +119,11 @@ public final class KismetCalculator {
             if (it.market() == Market.NONE) chance = Math.max(0.01, chance);
             else if (rolled != null) chance *= rolled / plain.get(it.key());
             // Dyes are rolled separately and don't depend on quality.
-            else chance *= DyeOdds.times(it.name(), s) * (it.key().equals(target) ? weight : 1);
+            else chance *= DyeOdds.times(it.name(), s);
             // The tables have it in percent.
             double adjProb = Math.clamp(chance / 100, 0, 1);
+            // What the chest draws has the meter in its chance already.
+            if (rolled == null && it.key().equals(target)) adjProb = MeterOdds.once(adjProb, weight);
             double raw = rawPrice(it, s, prices);
             double after = afterTax(it, raw, s, prices);
             double effCost = it.chestCost() * discount;

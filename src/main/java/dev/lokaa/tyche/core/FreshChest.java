@@ -83,39 +83,45 @@ public final class FreshChest {
     }
 
     /**
-     * What a drop adds to a run when it is in this chest for sure and not by luck. That is less than its price less the chest's cost where
+     * What one more of a drop adds to a run. That is less than its price less the chest's cost where
      * the chest is often worth opening anyway, because then the drop isn't what pays for it, where the run's other chests are worth
-     * something, because you only claim one, and because the drop takes up room that other loot would have had. Below 0 for a drop worth
-     * less than that loot.
+     * something, because you only claim one, and because the drop takes up room that other loot would have had.
+     *
+     * <p>All of it is the average chest with a meter less the one without, for each time more that the drop comes. So the advice, which
+     * multiplies it by those times, gets back just the coins that the meter makes.
      *
      * @param table the chest's loot table and quality, without a drop that a meter raises
      * @param other what claiming another chest of the run would make instead
      */
-    double adds(String key, String table, int quality, double other) {
+    RngMeterPolicy.Added adds(String key, String table, int quality, double other) {
         int item = loot.keys().indexOf(key);
         if (item < 0) throw new NoSuchElementException(key);
         double[] chances = loot.chances();
         long[] sets = loot.sets();
-        double with = 0, chance = 0;
-        if (ChestRolls.rolls(table, key)) {
-            double[] plain = ChestRolls.outcomes(table, quality).chances();
-            float[] sure = MeterOdds.guaranteed(table, quality, key);
-            for (int i = 0, at = 0; i < profits.length; i++) {
-                if (i % plain.length == 0) at = 0;
-                if ((sets[i] >> item & 1) == 0) continue;
-                chance += chances[i];
-                // What was added to the chests after the draw comes with this one just as often.
-                with += sure[at++] * chances[i] / plain[i % plain.length] * Math.max(0, profits[i] - other);
-            }
-        } else {
+        if (!ChestRolls.rolls(table, key)) {
+            double with = 0, chance = 0;
             for (int i = 0; i < profits.length; i++) {
                 if ((sets[i] >> item & 1) == 0) continue;
                 chance += chances[i];
                 with += chances[i] * Math.max(0, profits[i] - other);
             }
-            if (chance > 0) with /= chance;
+            return RngMeterPolicy.Added.always(chance <= 0 || chance >= 1 ? 0 : (with / chance - gainOver(other)) / (1 - chance));
         }
-        return chance <= 0 || chance >= 1 ? 0 : (with - gainOver(other)) / (1 - chance);
+        double[] plain = ChestRolls.outcomes(table, quality).chances();
+        // What each chest makes as it was drawn, with what is added to it afterwards, which comes as often whatever was drawn.
+        double[] makes = new double[plain.length];
+        for (int i = 0; i < profits.length; i++) if (profits[i] > other) makes[i % plain.length] += chances[i] / plain[i % plain.length] * (profits[i] - other);
+        float[] sure = MeterOdds.guaranteed(table, quality, key);
+        float[][] moved = MeterOdds.moved(table, quality, key);
+        double with = 0, chance = 0, middle = 0, full = 0;
+        for (int i = 0, at = 0; i < plain.length; i++) {
+            middle += moved[0][i] * makes[i];
+            full += moved[1][i] * makes[i];
+            if ((sets[i] >> item & 1) == 0) continue;
+            chance += plain[i];
+            with += sure[at++] * makes[i];
+        }
+        return new RngMeterPolicy.Added(chance <= 0 || chance >= 1 ? 0 : (with - gainOver(other)) / (1 - chance), middle, full);
     }
 
     /** Chance, 0 to 1, that a fresh chest is worth opening. */

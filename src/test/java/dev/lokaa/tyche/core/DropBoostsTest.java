@@ -595,6 +595,8 @@ class DropBoostsTest {
     void crimsonEssenceBonusComesOnTopOfWhatTheChestShows() {
         Settings s = new Settings().normalise();
         s.manualPrices.put("ESSENCE_CRIMSON", 1000.0);
+        s.manualPrices.put("SHARD_KRAKEN", 0.0);
+        s.manualPrices.put("KUUDRA_TEETH", 0.0);
         double plain = guaranteed(s, 2000), other = guaranteed(s, 2400);
         s.boosts.kuudraPetPct = 20.0;
         assertEquals(plain * 1.2, guaranteed(s, 2000), 1);

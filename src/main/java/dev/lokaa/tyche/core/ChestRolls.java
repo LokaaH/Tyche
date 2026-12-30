@@ -125,12 +125,34 @@ final class ChestRolls {
 
     /** Chance of that item then, without keeping anything. */
     static double chance(String table, int quality, String key, double times) {
-        if (times == 1) return chances(table, quality).get(key);
-        Outcomes o = roll(table, quality, key, times, false);
+        return times == 1 ? chances(table, quality).get(key) : holding(roll(table, quality, key, times, false), key);
+    }
+
+    private static double holding(Outcomes o, String key) {
         int item = o.keys().indexOf(key);
         double p = 0;
         for (int i = 0; i < o.sets().length; i++) if ((o.sets()[i] >> item & 1) != 0) p += o.chances()[i];
         return p;
+    }
+
+    /**
+     * What a raised weight changes.
+     *
+     * @param chance of the item then
+     * @param moved  for each of the {@link #outcomes}, in their order, how much likelier it gets for each time more that the item drops.
+     *               The chests with the item add up to 1 and the others to -1
+     */
+    record Shift(double chance, float[] moved) {}
+
+    /** That for an item whose weight is multiplied. Nothing is kept. */
+    static Shift shift(String table, int quality, String key, double times) {
+        double[] plain = outcomes(table, quality).chances();
+        Outcomes raised = roll(table, quality, key, times, false);
+        double chance = holding(raised, key), more = chance - chances(table, quality).get(key);
+        float[] moved = new float[plain.length];
+        // A drop that is certain or impossible either way moves nothing.
+        if (more > 1e-12) for (int i = 0; i < moved.length; i++) moved[i] = (float) ((raised.chances()[i] - plain[i]) / more);
+        return new Shift(chance, moved);
     }
 
     /**
