@@ -1,13 +1,6 @@
 package dev.lokaa.tyche.client.draw;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import dev.lokaa.tyche.core.TextSizes;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -18,7 +11,6 @@ import net.minecraft.client.gui.font.TextRenderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.MutableComponent;
@@ -72,13 +64,13 @@ final class Letters {
      * What shows of a letter: a part of a texture, and where its corner goes, seen from the place where the letter starts on the line.
      * A letter from the game's own font has larger pixels, {@code scale} of ours each.
      */
-    private record Ink(GpuTextureView texture, boolean colored, int u, int v, int uEnd, int vEnd, float x, float y, float scale) {
+    private record Ink(Paint.Texture texture, boolean colored, int u, int v, int uEnd, int vEnd, float x, float y, float scale) {
     }
 
     private record Letter(List<Ink> ink, float advance) {
         /** Whether the game has loaded its resources again since, which puts all letters in new textures. */
         boolean gone() {
-            for (Ink i : ink) if (i.texture.isClosed()) return true;
+            for (Ink i : ink) if (i.texture.gone()) return true;
             return false;
         }
     }
@@ -93,14 +85,14 @@ final class Letters {
     }
 
     /** The parts of one text that are in the same texture. */
-    private record Piece(GpuTextureView texture, boolean colored, List<Placed> parts) {
+    private record Piece(Paint.Texture texture, boolean colored, List<Placed> parts) {
     }
 
     /** A text with its letters side by side. */
     private record Line(List<Piece> pieces, float width) {
         /** As with a {@link Letter}. */
         boolean gone() {
-            for (Piece p : pieces) if (p.texture.isClosed()) return true;
+            for (Piece p : pieces) if (p.texture.gone()) return true;
             return false;
         }
     }
@@ -180,7 +172,7 @@ final class Letters {
             Letter l = letter(letter);
             for (Ink ink : l.ink) {
                 Piece same = null;
-                for (Piece p : pieces) if (p.texture == ink.texture) same = p;
+                for (Piece p : pieces) if (p.texture.equals(ink.texture)) same = p;
                 if (same == null) pieces.add(same = new Piece(ink.texture, ink.colored, new ArrayList<>(text.length())));
                 same.parts.add(new Placed(ink, at[0], tint));
             }
@@ -204,7 +196,7 @@ final class Letters {
                 Corners corners = new Corners();
                 part.render(new Matrix4f(), corners, 0, true);
                 int size = part.textureView().getWidth(0);
-                ink.add(new Ink(part.textureView(), part.guiPipeline() != RenderPipelines.GUI_TEXT_GRAYSCALE, Math.round(corners.u * size), Math.round(corners.v * size),
+                ink.add(new Ink(Paint.Texture.of(part), part.guiPipeline() != RenderPipelines.GUI_TEXT_GRAYSCALE, Math.round(corners.u * size), Math.round(corners.v * size),
                         Math.round(corners.uEnd * size), Math.round(corners.vEnd * size), corners.x * scale, (corners.y - GAME_BASELINE) * scale,
                         (corners.xEnd - corners.x) * scale / Math.max(1, Math.round((corners.uEnd - corners.u) * size))));
             }
@@ -255,7 +247,7 @@ final class Letters {
             return this;
         }
 
-        @Override
+        /** Only Minecraft 26.3 asks for this one, so it can't say that it overrides. */
         public VertexConsumer setUv3(float u, float v) {
             return this;
         }
@@ -273,35 +265,6 @@ final class Letters {
 
     // ---- Drawing
 
-    private static final VertexFormat FORMAT = VertexFormat.builder(0)
-            .addAttribute(DefaultVertexFormat.POSITION_SEMANTIC_NAME, GpuFormat.RGB32_FLOAT)
-            .addAttribute(DefaultVertexFormat.COLOR_SEMANTIC_NAME, GpuFormat.RGBA8_UNORM)
-            .addAttribute(DefaultVertexFormat.UV0_SEMANTIC_NAME, GpuFormat.RG32_FLOAT)
-            .addAttribute(DefaultVertexFormat.UV1_SEMANTIC_NAME, GpuFormat.RG16_SINT)
-            .addAttribute(DefaultVertexFormat.UV2_SEMANTIC_NAME, GpuFormat.RG16_SINT)
-            .build();
-    /** Below 1 makes strokes stronger. */
-    private static final float WEIGHT = 0.84f;
-    private static final RenderPipeline PLAIN = pipeline("letters").build();
-    /** For what already has colours of its own in the game's font. */
-    private static final RenderPipeline COLORED = pipeline("colored_letters").withShaderDefine("COLORED").build();
-
-    private static RenderPipeline.Builder pipeline(String name) {
-        Identifier shader = Identifier.fromNamespaceAndPath("tyche", "core/letters");
-        return RenderPipeline.builder(RenderPipelines.GUI_TEXT_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath("tyche", "pipeline/" + name))
-                .withVertexShader(shader)
-                .withFragmentShader(shader)
-                .withShaderDefine("WEIGHT", WEIGHT)
-                .withVertexBinding(0, FORMAT);
-    }
-
-    /** Has the game know the shaders before it loads them all. */
-    static void register() {
-        RenderPipelines.register(PLAIN);
-        RenderPipelines.register(COLORED);
-    }
-
     /**
      * Writes a text.
      *
@@ -316,7 +279,7 @@ final class Letters {
     }
 
     /** One piece of a text at its place on the screen. */
-    private static final class Written implements GuiElementRenderState {
+    private static final class Written implements Paint.Element {
 
         private final Piece piece;
         private final int color;
@@ -374,13 +337,13 @@ final class Letters {
         }
 
         @Override
-        public RenderPipeline pipeline() {
-            return piece.colored ? COLORED : PLAIN;
+        public Paint paint() {
+            return piece.colored ? Paint.COLORED_LETTERS : Paint.LETTERS;
         }
 
         @Override
         public TextureSetup textureSetup() {
-            return TextureSetup.singleTexture(piece.texture, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            return piece.texture.setup();
         }
 
         @Override

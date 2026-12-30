@@ -11,9 +11,10 @@ menus and chat lines Tyche reads. It does nothing on a real server.
 
 ## Set up
 
-1. In the Minecraft Launcher, copy your Fabric 26.3 installation and give the copy its own **Game Directory**.
+1. In the Minecraft Launcher, copy your Fabric installation for Minecraft 26.3 or 26.2 and give the copy its own **Game Directory**.
    Tyche saves the boosts it reads, so testing in your normal folder would replace your real ones.
-2. Put three jars in that folder's `mods`: Fabric API, the Tyche jar you want to try, and `tyche-testkit-1.0.0.jar`.
+2. Put three jars in that folder's `mods`: Fabric API, the Tyche jar you want to try, and the `tyche-testkit` jar.
+   All three have to be for that version of Minecraft.
    Use one Tyche jar at a time.
 3. Start the game, open any singleplayer world and type `/mock`.
 

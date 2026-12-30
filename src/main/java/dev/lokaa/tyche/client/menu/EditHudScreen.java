@@ -2,6 +2,7 @@ package dev.lokaa.tyche.client.menu;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.DragBind;
+import dev.lokaa.tyche.client.GameInput;
 import dev.lokaa.tyche.client.HudPreview;
 import dev.lokaa.tyche.client.HudPreview.Element;
 import dev.lokaa.tyche.client.KismetClient;
@@ -280,13 +281,13 @@ public final class EditHudScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         // It repeats while held.
         if (DragBind.isKey(event) && (dragging != null || grab(DragBind.mouseX(), DragBind.mouseY()))) return true;
-        if (event.shortcutKey() == 'z' && event.hasControlDown()) {
+        if (GameInput.letter(event) == 'z' && event.hasControlDown()) {
             if (!undo.isEmpty()) undo.removeLast().run();
             KismetClient.saveSettings();
             return true;
         }
         // By their letters, so that they are where the player's keyboard has them.
-        switch (event.shortcutKey()) {
+        switch (GameInput.letter(event)) {
             case 'g' -> grid = !grid;
             case 's' -> snap = !snap;
             case 'h' -> help = !help;
@@ -303,10 +304,10 @@ public final class EditHudScreen extends Screen {
         Area a = places.get(e);
         int by = event.hasShiftDown() ? 10 : 1;
         int x = a.x(), y = a.y();
-        if (event.shortcutKey() == 'c') {
+        if (GameInput.letter(event) == 'c') {
             x = (width - a.w()) / 2;
             y = (height - a.h()) / 2;
-        } else if (event.shortcutKey() == 'r') {
+        } else if (GameInput.letter(event) == 'r') {
             keep();
             e.reset(KismetClient.settings());
             KismetClient.saveSettings();

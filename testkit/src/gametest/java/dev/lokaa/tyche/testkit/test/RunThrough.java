@@ -2371,12 +2371,14 @@ public final class RunThrough implements FabricClientGameTest {
                 double[] at = (double[]) middle.invoke(f.get(null), text, n);
                 if (at == null) throw new AssertionError("The boost check has no " + text + " number " + n);
                 // What the test input's setCursorPos and pressMouse do, which can't be called from here.
-                Method move = MouseHandler.class.getDeclaredMethod("onMove", long.class, double.class, double.class, double.class, double.class);
+                Method move = Arrays.stream(MouseHandler.class.getDeclaredMethods()).filter(m -> m.getName().equals("onMove")).findFirst().orElseThrow();
                 Method button = MouseHandler.class.getDeclaredMethod("onButton", long.class, MouseButtonInfo.class, int.class);
                 move.setAccessible(true);
                 button.setAccessible(true);
                 long window = mc.getWindow().handle();
-                move.invoke(mc.mouseHandler, window, at[0] * 2, at[1] * 2, 0, 0);
+                // Minecraft 26.3 also wants how far the mouse went.
+                if (move.getParameterCount() == 5) move.invoke(mc.mouseHandler, window, at[0] * 2, at[1] * 2, 0, 0);
+                else move.invoke(mc.mouseHandler, window, at[0] * 2, at[1] * 2);
                 MouseButtonInfo left = new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0);
                 button.invoke(mc.mouseHandler, window, left, InputConstants.PRESS);
                 button.invoke(mc.mouseHandler, window, left, InputConstants.RELEASE);

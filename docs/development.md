@@ -17,11 +17,18 @@ Needs JDK 25 (the Gradle wrapper downloads Gradle 9.7.1, Loom and Minecraft itse
 ```
 
 - On Windows use `gradlew.bat build`.
-- The mod jar is `build/libs/tyche-1.0.0.jar` (not the `-sources` one).
+- The mod jar is `build/libs/tyche-1.0.1+26.3.jar` (not the `-sources` one).
 - Put it in `.minecraft/mods` with Fabric Loader 0.19.5+ and Fabric API for 26.3.
+- For Minecraft 26.2, add `-Pminecraft_version=26.2` to this or any other command here. That jar ends in `+26.2.jar`, and lies beside the other.
 
-The GitHub Actions workflow (`.github/workflows/build.yml`) builds the same jar for every pull request, every change to `main` and every release tag; download it from the
+The GitHub Actions workflow (`.github/workflows/build.yml`) builds the jars for both versions for every pull request, every change to `main` and every release tag; download it from the
 run's **tyche-jar** artifact.
+
+### Two versions of Minecraft
+
+Both jars come from the same code. Only what Minecraft itself changed between 26.2 and 26.3 is there twice, in `src/mc26.2` and `src/mc26.3`: `GameInput` for keys and
+typing (GLFW in 26.2, SDL in 26.3) and `Paint` for the shaders. The client tests have the same in `gametest/mc26.2` and `gametest/mc26.3`. `build.gradle` rewrites the few
+lines of the shaders that 26.2 words differently. `gradle.properties` has the Fabric API for each version.
 
 ---
 
@@ -39,7 +46,7 @@ run's **tyche-jar** artifact.
 | The first | The `/tyche` menu, changing every setting in it, on OpenGL and on Vulkan |
 | The second | The chests, RNG meters, boost check and profit tracker, using the test kit |
 
-GitHub Actions runs both on every pull request and every release tag (`.github/workflows/game-tests.yml`).
+GitHub Actions runs both on every pull request and every release tag (`.github/workflows/game-tests.yml`). A pull request runs them on 26.3 only, a release tag on 26.2 too.
 
 Both skip the time in which the game would only wait, so you'll see it run several times faster than normal.
 
