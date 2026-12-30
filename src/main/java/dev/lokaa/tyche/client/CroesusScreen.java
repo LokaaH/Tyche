@@ -419,6 +419,8 @@ final class CroesusScreen {
             ready = open != null && chests.stream().allMatch(c -> !c.reading().title().equals(ChestDetector.PAID) || open.settles(tier, c.reading(), free, s));
         }
         list(out, screen, profits, profits.best(), ready ? KuudraProfits.first(tier, chests, s, KismetClient.book()) : null, tags, s);
+        // Without ids nothing is left to open.
+        if (paid != null && !tags.isEmpty()) Overlay.unreadKuudra(out, s, null, false);
     }
 
     /** Asks for the prices of these ids. False, with a line saying so, while there are none at all. */

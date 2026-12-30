@@ -297,7 +297,7 @@ key with sprinting, because it only works in menus.
 
 > [!IMPORTANT]
 > An unread RNG meter does **not** stop the block, though it can do the same. While the
-> panel says "For exact odds, run ...", do that first: open `/rng` for that floor and run `/tyche setup`.
+> panel says "For exact odds, run ...", do that first: run `/tyche setup`, and open that floor's meter with `/tyche rng open M7` or `/rng`.
 
 Nothing is blocked while the panel is off either. To turn blocking off, use **Block bad rerolls** in the menu's settings or
 `/tyche set blockRerolls false`.
@@ -310,6 +310,9 @@ Run `/tyche setup` once. A panel lists the five menus to read, and each one you 
 the item to click next is outlined, and the mod reads the rest. A page counts once all of its items are there, which is at once for a full
 page and takes about a quarter of a second for the last one, so that an item that arrives late isn't missed. If you turn a page before
 that, it asks you to go back.
+
+Until then a Paid Chest's Crimson Essence counts without its bonus, which can make the Free Chest look better than it is beside it. The
+Kuudra run's menu and the open chest say so with **For exact profits, run /tyche setup**, also once the reroll is used.
 
 The panel stays beside the open menu, so you go on to the next one with its button, without closing the menu first. It names the next
 step, but you can take them in any order. Only the panel's buttons open a menu. All other clicks go to the menu as usual.
@@ -693,7 +696,7 @@ You don't have to aim at a button such as **[Deselect]** or **[Select]**: open t
 - It does nothing while you have typed something.
 - Where a line has two buttons, such as Yes and No, or one that erases statistics, you have to click the button itself.
 
-**Click anywhere for a chat button** in Settings (`clickAnywhere`) turns it off.
+**Click anywhere for a chat button** in the menu, under General (`clickAnywhere`) turns it off.
 
 ---
 
@@ -708,4 +711,4 @@ You don't have to aim at a button such as **[Deselect]** or **[Select]**: open t
 
 Hypixel's own rules still apply (party leader, floor requirements, keys, unlocked warps), and its reply shows in chat as usual.
 
-**Chat shortcuts** in Settings (`shortcuts`) turns all of them on or off together. While it is off, they are sent to Hypixel as you typed them.
+**Use chat shortcuts** in the menu, under General (`shortcuts`) turns all of them on or off together. While it is off, they are sent to Hypixel as you typed them.

@@ -215,7 +215,7 @@ public final class KismetMenu extends PagedMenu {
         forced.add(new Rows.Force(this, "forcedFloor", "Force the floor", "Until you restart, for every dungeon chest",
                 "Automatic", floors, MenuData::forcedFloor, MenuData::forceFloor).words("set floor override").more("Whatever the chest looks like."));
 
-        forced.add(new Rows.Force(this, "forcedTier", "Force the Kuudra tier", "Until you restart, for every Paid Chest",
+        forced.add(new Rows.Force(this, "forcedTier", "Force the Kuudra tier", "Until you restart, for chests that don't show theirs",
                 "Automatic", tiers, MenuData::forcedTier, MenuData::forceTier).words("set tier override treats as this tier"));
 
         List<Row> kismets = at(rows, MenuCategory.PRICES, "Kismet Feather");
@@ -372,7 +372,7 @@ public final class KismetMenu extends PagedMenu {
             return;
         }
         KismetClient.saveSettings();
-        say("Took over " + r.set() + " settings" + (r.skipped() > 0 ? ", " + r.skipped() + " didn't fit." : "."), "Undo", () -> undo(before));
+        say("Took over " + r.set() + (r.set() == 1 ? " setting" : " settings") + (r.skipped() > 0 ? ", " + r.skipped() + " didn't fit." : "."), "Undo", () -> undo(before));
     }
 
     private void undo(Runnable before) {

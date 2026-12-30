@@ -516,7 +516,7 @@ public final class Overlay {
         List<String> setup = new ArrayList<>();
         // Both only change the odds of a reroll. The note says the first one itself.
         if (blocked == null && !s.boosts.qualityKnown() && verdict.note() == null) setup.add("/tyche setup");
-        if (blocked == null && !RngMeterTracker.state(floor.id()).known()) setup.add("/rng (" + floor.id() + ")");
+        if (blocked == null && !RngMeterTracker.state(floor.id()).known()) setup.add(OPEN_METER + floor.id());
         List<String> named = priceNotes(out, s, drops(ev));
         addNotices(out, s, setup, without(tags, named), verdict.answer() == Answer.NONE ? null : open);
         settle(out, verdict.firm(), chest.noRerollReason() == null);
@@ -672,9 +672,29 @@ public final class Overlay {
         return tags.stream().filter(tag -> !named.contains(tag)).toList();
     }
 
+    /** The command for a floor's RNG meter, which the floor's name comes after. */
+    private static final String OPEN_METER = "/tyche rng open ";
+
+    /**
+     * Says so when a Paid Chest's profit counts boosts as none because they weren't read. That can point to the wrong one of a run's two
+     * chests, so it matters until one is opened, whether there is a reroll left or not.
+     *
+     * @param note what the panel says about the verdict, or null
+     * @param odds whether the chest can still be rerolled, so that the odds hang on them too
+     */
+    static void unreadKuudra(List<Line> out, Settings s, String note, boolean odds) {
+        if (s.forgesUnread() && (note == null || !note.endsWith(ChestVerdict.SET_FORGES))) {
+            warn(out, "Cooled Forges counts as none until read: /tyche setup", "setup");
+        }
+        if (!s.boosts.essenceKnown() && note == null) warn(out, "For exact " + (odds ? "odds" : "profits") + ", run /tyche setup", "setup");
+    }
+
     /** One line for each thing that makes the numbers less exact. They go away once dealt with. */
     private static void addNotices(List<Line> out, Settings s, List<String> setup, List<String> priceTags, PriceRange settled) {
-        if (!setup.isEmpty()) warn(out, "For exact odds, run " + String.join(" and ", setup), "setup");
+        if (!setup.isEmpty()) {
+            String first = setup.getFirst();
+            warn(out, "For exact odds, run " + String.join(" and ", setup), first.startsWith(OPEN_METER) ? "meter:" + first.substring(OPEN_METER.length()) : "setup");
+        }
         String problem = KismetClient.prices().problem(s, priceTags, settled);
         // Prices that only move the numbers a little are no reason to wait.
         if (problem != null) add(out, problem, problem.endsWith(PriceFetcher.STANDS) ? GREY : AMBER);
@@ -718,7 +738,7 @@ public final class Overlay {
         }
         List<String> tags = new ArrayList<>(KuudraCalculator.tags(r.tier(), LootItem.Market.AH, s));
         tags.addAll(KuudraCalculator.tags(r.tier(), LootItem.Market.BZ, s));
-        for (KuudraTables.Guaranteed g : tier.guaranteed()) picked.putIfAbsent(g.tag(), "the guaranteed drops");
+        for (String tag : KuudraCalculator.guaranteedTags(tier, chest)) picked.putIfAbsent(tag, "the guaranteed drops");
         List<String> inChest = List.copyOf(picked.keySet());
         tags.addAll(inChest);
         prices.refreshMedians(s, inChest, tags);
@@ -768,11 +788,8 @@ public final class Overlay {
             else if (!mine.equals(tier.name())) add(out, "You set the tier to " + mine + ", but this chest is " + tier.name(), GREY);
         }
         List<String> named = priceNotes(out, s, picked);
-        if (blocked == null && s.forgesUnread() && (verdict.note() == null || !verdict.note().endsWith(ChestVerdict.SET_FORGES))) {
-            warn(out, "Cooled Forges counts as none until read: /tyche setup", "setup");
-        }
-        addNotices(out, s, blocked != null || s.boosts.essenceKnown() || verdict.note() != null ? List.of() : List.of("/tyche setup"),
-                without(tags, named), verdict.answer() == Answer.NONE ? null : open);
+        if (!chest.alreadyOpened()) unreadKuudra(out, s, verdict.note(), blocked == null);
+        addNotices(out, s, List.of(), without(tags, named), verdict.answer() == Answer.NONE ? null : open);
         settle(out, verdict.firm(), blocked == null || fromChat);
     }
 }
