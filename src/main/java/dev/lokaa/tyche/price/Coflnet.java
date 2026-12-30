@@ -23,9 +23,9 @@ final class Coflnet {
 
     /**
      * After this many 403s in a row Coflnet has shut out the player's address, as it does with one that all together asks for too much.
-     * A single one can be about that item alone.
+     * Fewer can be about the items alone: two of them make four, with a listing and a median asked for each.
      */
-    private static final int SHUT_OUT_AFTER = 3;
+    private static final int SHUT_OUT_AFTER = 5;
     /** How long to ask for nothing then. More requests get no answer, and could keep the address shut out. */
     private static final long SHUT_OUT_MS = 5 * 60_000;
 

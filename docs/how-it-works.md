@@ -208,7 +208,7 @@ The average of those, minus the Kismet, has to beat both this chest and the Free
 
   These lookups are spread out, and a chest you open goes before them. Every auction item is its own request, and for a drop in the chest, or with `useAhSoldAverage` on or nothing listed, one or two more every 6 hours for what it sold for, within Coflnet's limit of 30 in 10 seconds and 100 a minute.
 
-  Coflnet blocks an address that asks for too much, whichever program it was. After three such answers in a row the mod asks it for nothing for 5 minutes, and the panel says which prices failed to load.
+  Coflnet blocks an address that asks for too much, whichever program it was. After five such answers in a row the mod asks it for nothing for 5 minutes, and the panel says which prices failed to load. Fewer can be about single items, because each is asked for up to twice.
 
   Nothing else gives the same prices in one request: its list of all prices at once (`/api/prices/neu`) was over 1% off the lowest BIN for 72 of 81 items when checked on 27 December 2026, and its price changes (`/api/prices/change`) are worked out from other days than the last 7.
 - When a chest opens before its prices are there, its own drops are looked up first, and then the ones that can move what a fresh chest is worth most: the drop's chance times the most it can go for. A few requests are always kept free for the next chest.
