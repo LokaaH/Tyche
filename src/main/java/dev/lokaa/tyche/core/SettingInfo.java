@@ -116,6 +116,9 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Loot", "sellMode", "How you sell loot", "Sets what Bazaar drops count at", "Essence, shards, books and everything else the Bazaar buys. The profit trackers follow it too.",
                 choice("SELL_OFFER", "Sell offer", "Wait for a sell offer to fill"), choice("INSTA_SELL", "Insta-sell", "Sell at once for less"));
         add(c, "Loot", "useAhSoldAverage", "Use auction sold average", "Instead of the lowest BIN", "Counts auction drops at their 7-day sold median. Off, they count at the lowest BIN, and the panel warns when that is far off.");
+        add(c, "Loot", "kuudraArmour", "Armour pieces", "From Kuudra, at lowest BIN or salvage value",
+                "For the chest panel, its verdict, Croesus and the tracker, there from the next chest you claim. A fixed price you gave a piece stays its price. The loot boost setup reads the perk that raises what salvaging gives.",
+                choice("SELL", "Sell", "At the lowest BIN, or the sold average if you use that"), choice("SALVAGE", "Salvage", "For the Crimson Essence and Heavy Pearls it gives, stars included"));
 
         c = MenuCategory.CROESUS;
         add(c, "Reward chests", "blockRerolls", "Block bad rerolls", "Stops your click on DON'T KISMET and OPEN", "On the reroll feather. The key that lets a click through is in Controls.");
@@ -148,9 +151,6 @@ public record SettingInfo(String field, MenuCategory category, String section, S
                 choice("SESSION", "Session", "Since Minecraft started"), choice("LIFETIME", "Lifetime", "Everything, whenever it was"));
         add(c, "Statistics", "kuudraTrackerPeriod", "Period", "What the statistics and tracker cover", "",
                 choice("SESSION", "Session", "Since Minecraft started"), choice("LIFETIME", "Lifetime", "Everything on this profile, whenever it was"));
-        add(c, "Statistics", "kuudraArmour", "Armour pieces", "Count them at lowest BIN or salvage value",
-                "For the chest panel, its verdict, Croesus and the tracker, there from the next chest you claim. A fixed price you gave a piece stays its price. The loot boost setup reads the perk that raises what salvaging gives.",
-                choice("SELL", "Sell", "At the lowest BIN, or the sold average if you use that"), choice("SALVAGE", "Salvage", "For the Crimson Essence and Heavy Pearls it gives, stars included"));
         add(c, "On screen", "trackerShown", "Show Dungeon Tracker", "It keeps counting while hidden", "After a run, beside dungeon chests and in the Dungeon Hub. Both trackers share one box, which switches between them. While it would show dungeons and this is off, it is gone.");
         add(c, "On screen", "kuudraTrackerShown", "Show Kuudra Tracker", "It keeps counting while hidden", "After a fight, beside Kuudra's chests, in the Forgotten Skull, and in the Dungeon Hub if Kuudra came last. Both trackers share one box, which switches between them. While it would show Kuudra and this is off, it is gone.");
         add(c, "On screen", "trackerOnlyAtChests", "Only in chest menus", "At Croesus, Vesuvius and in reward chests", "It has its buttons there then, and is gone from the rest of the screen and your inventory.");

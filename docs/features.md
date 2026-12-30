@@ -77,7 +77,7 @@ The calculator page's T5 model, for every tier.
   another tier.
 - **Kuudra Mandible unlocked?** The mod knows when `/tyche setup` finds the Kuudra Follower Relic in your Accessory Bag. Otherwise it asks
   once in the chat after your first Infernal chest, with [Yes] and [No]. The answer is kept for each profile, and is also a switch in the
-  menu, under Kuudra, in `/tyche setup status` and with `/tyche kuudra mandible`. Until you say yes it is off. It drops only once you own the
+  menu, under Reroll Verdict, in `/tyche setup status` and with `/tyche kuudra mandible`. Until you say yes it is off. It drops only once you own the
   Kuudra Follower Relic and maxed the Kuudra Teeth Plaque. Off, a fresh Infernal chest counts for less, so you see KISMET less often. A chest
   that holds one counts as unlocked.
 - **Armour pieces** (`kuudraArmour`) count at their lowest BIN, or on Salvage at the essence and pearls that they
@@ -519,9 +519,9 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
 | :-- | :-- |
 | **General** | The switch for all panels, the drag button, chat shortcuts and the list of every command |
 | **Reroll Verdict** | The loot boost setup and what it found, with your taxes and the Kuudra Mandible, what counts in a verdict, and the floor and Kuudra tier to assume |
-| **Prices** | How many Kismets you have and their price, live or the last one known with its age, how you buy Kismets and sell loot, what Kuudra's keys cost, and prices you fix for an item |
+| **Prices** | How many Kismets you have and their price, live or the last one known with its age, how you buy Kismets and sell loot, what Kuudra armour counts at, what Kuudra's keys cost, and prices you fix for an item |
 | **Croesus** | The reroll block and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
-| **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, which has what armour counts at too, and below them how the tracker on screen looks |
+| **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, and below them how the tracker on screen looks |
 | **RNG Meter** | Every floor's drop, score and progress |
 
 ### Sharing and looks
@@ -668,7 +668,7 @@ The same for Kuudra's chests: net profit, runs, Paid Chests claimed, rerolls, wh
 - **A reroll** and its Kismet count when it is used, also if you then claim the Free Chest.
 - **Loot** counts just as in the panel beside the chest: after tax, essence always, with your pet's and attributes' bonus on top of what the
   chest shows. If the tier can't be told, the key is left out and the profit has a star.
-- **Armour pieces** count at their lowest BIN or at the essence they salvage into, by the setting of that name under Profit Trackers, Kuudra. The panel, its
+- **Armour pieces** count at their lowest BIN or at the essence they salvage into, by the setting of that name under Prices, Loot. The panel, its
   verdict and Croesus follow it at once, this tracker from the next chest you claim. For Salvage, run `/tyche setup`, whose last step reads your
   **Cooled Forges** level. See [Salvaged armour](how-it-works.md#salvaged-armour).
 

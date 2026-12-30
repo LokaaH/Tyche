@@ -143,7 +143,8 @@ class SettingInfoTest {
     @Test
     void theTrackerSwitchHidesNoPricing() {
         assertNull(SettingInfo.of("kuudraArmour").parent());
-        assertEquals(MenuCategory.TRACKER, SettingInfo.of("kuudraArmour").category());
+        assertEquals(MenuCategory.PRICES, SettingInfo.of("kuudraArmour").category());
+        assertEquals("Loot", SettingInfo.of("kuudraArmour").section());
         assertTrue(SettingInfo.of("kuudraArmour").words().contains("loot value"));
     }
 
