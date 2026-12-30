@@ -1,0 +1,30 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 320,
+  "plainQuality": 320,
+  "essenceWeight": 1,
+  "undeadEssence": 60,
+  "witherEssence": 40,
+  "shards": ["SHARD_BONZO"],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 4, "chance": 4.7059, "maxChance": 8.4809},
+    {"id": "MASTER_SKULL_TIER_1", "addedCost": 0, "quality": 250, "weight": 3, "chance": 3.5294, "maxChance": 6.3607},
+    {"id": "BONZO_STAFF", "addedCost": 2000000, "quality": 240, "weight": 1, "chance": 1.6401, "maxChance": 2.3103},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 1000000, "quality": 220, "weight": 2, "chance": 3.3971, "maxChance": 4.9288},
+    {"id": "BONZO_MASK", "addedCost": 1000000, "quality": 200, "weight": 3, "chance": 6.699, "maxChance": 8.8006},
+    {"id": "RED_NOSE", "addedCost": 0, "quality": 180, "weight": 4, "chance": 8.9728, "maxChance": 12.0316},
+    {"id": "BALLOON_SNAKE", "addedCost": 0, "quality": 170, "weight": 3, "chance": 6.7296, "maxChance": 9.4552},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 12.0041, "maxChance": 16.1489},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 10, "chance": 30.6929, "maxChance": 36.0946},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 10, "chance": 30.6929, "maxChance": 36.0946},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 30.9372, "maxChance": 36.6516},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 2, "chance": 7.133, "maxChance": 8.9546},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 3.6384, "maxChance": 4.6192},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 15, "chance": 49.5735, "maxChance": 56.4635},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 6, "chance": 24.4041, "maxChance": 31.7939},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 6, "chance": 24.4041, "maxChance": 31.7939}
+  ]
+}

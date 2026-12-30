@@ -1,0 +1,27 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_II",
+  "checked": "2026-12-30",
+  "baseCost": 200000,
+  "quality": 250,
+  "plainQuality": 250,
+  "essenceWeight": 1,
+  "undeadEssence": 15,
+  "witherEssence": 10,
+  "shards": [],
+  "drops": [
+    {"id": "STONE_BLADE", "addedCost": 1000000, "quality": 250, "weight": 1, "chance": 0.8929, "maxChance": 0.9009},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 750000, "quality": 220, "weight": 2, "chance": 1.8019, "maxChance": 3.0907},
+    {"id": "RED_SCARF", "addedCost": 0, "quality": 210, "weight": 1, "chance": 0.901, "maxChance": 1.6404},
+    {"id": "SCARF_STUDIES", "addedCost": 0, "quality": 170, "weight": 4, "chance": 5.2174, "maxChance": 7.3121},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 7, "chance": 9.1908, "maxChance": 13.574},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 10, "chance": 18.1871, "maxChance": 25.6104},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 10, "chance": 18.1871, "maxChance": 25.6104},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 18.1875, "maxChance": 25.8087},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 33.7284, "maxChance": 46.9848},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 5, "chance": 9.3701, "maxChance": 14.7299},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 1.914, "maxChance": 3.0796},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 25, "chance": 48.2336, "maxChance": 61.4025},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 10, "chance": 23.2063, "maxChance": 31.7503},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 5, "chance": 15.5364, "maxChance": 16.8144}
+  ]
+}

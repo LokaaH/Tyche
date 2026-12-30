@@ -1,0 +1,32 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_V",
+  "checked": "2026-12-30",
+  "baseCost": 500000,
+  "quality": 280,
+  "plainQuality": 280,
+  "essenceWeight": 1,
+  "undeadEssence": 70,
+  "witherEssence": 56,
+  "shards": [],
+  "drops": [
+    {"id": "AOTE_STONE", "addedCost": 4500000, "quality": 260, "weight": 1, "chance": 0.0575, "maxChance": 0.065},
+    {"id": "SHADOW_ASSASSIN_HELMET", "addedCost": 1500000, "quality": 230, "weight": 15, "chance": 0.8631, "maxChance": 1.5495},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 500000, "quality": 220, "weight": 14, "chance": 0.8055, "maxChance": 1.5403},
+    {"id": "SHADOW_ASSASSIN_BOOTS", "addedCost": 1000000, "quality": 210, "weight": 23, "chance": 1.3234, "maxChance": 2.5307},
+    {"id": "ENCHANTMENT_ULTIMATE_LEGION_1", "addedCost": 500000, "quality": 170, "weight": 30, "chance": 2.8094, "maxChance": 3.8082},
+    {"id": "ENCHANTMENT_OVERLOAD_1", "addedCost": 0, "quality": 170, "weight": 30, "chance": 2.8094, "maxChance": 3.8082},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 105, "chance": 11.0602, "maxChance": 13.0386},
+    {"id": "ENCHANTMENT_LETHALITY_6", "addedCost": 0, "quality": 160, "weight": 75, "chance": 7.9002, "maxChance": 9.399},
+    {"id": "DARK_ORB", "addedCost": 0, "quality": 160, "weight": 20, "chance": 2.1067, "maxChance": 2.5462},
+    {"id": "ENCHANTMENT_REJUVENATE_2", "addedCost": 0, "quality": 130, "weight": 180, "chance": 18.9635, "maxChance": 28.0494},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 150, "chance": 17.6522, "maxChance": 24.0308},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 150, "chance": 17.6522, "maxChance": 24.0308},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 270, "chance": 34.2901, "maxChance": 41.222},
+    {"id": "ENCHANTMENT_ULTIMATE_LAST_STAND_1", "addedCost": 0, "quality": 100, "weight": 150, "chance": 20.5299, "maxChance": 25.2025},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 150, "chance": 20.5299, "maxChance": 25.2025},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 150, "chance": 20.5299, "maxChance": 25.2025},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_2", "addedCost": 0, "quality": 100, "weight": 15, "chance": 2.1779, "maxChance": 2.7625},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 150, "chance": 31.0863, "maxChance": 34.8501},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 60, "chance": 16.0732, "maxChance": 14.6932}
+  ]
+}

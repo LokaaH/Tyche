@@ -1,0 +1,29 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 250000,
+  "quality": 300,
+  "plainQuality": 300,
+  "essenceWeight": 1,
+  "undeadEssence": 15,
+  "witherEssence": 6,
+  "shards": [],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 3, "chance": 2.8571, "maxChance": 5.5571},
+    {"id": "BONZO_STAFF", "addedCost": 2000000, "quality": 240, "weight": 1, "chance": 0.9524, "maxChance": 1.8525},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 1000000, "quality": 220, "weight": 2, "chance": 2.8385, "maxChance": 4.0775},
+    {"id": "BONZO_MASK", "addedCost": 1000000, "quality": 200, "weight": 3, "chance": 4.3757, "maxChance": 6.4354},
+    {"id": "RED_NOSE", "addedCost": 0, "quality": 180, "weight": 3, "chance": 5.745, "maxChance": 8.0893},
+    {"id": "BALLOON_SNAKE", "addedCost": 0, "quality": 170, "weight": 4, "chance": 7.6911, "maxChance": 10.8403},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 9.6146, "maxChance": 13.7302},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 15, "chance": 31.8046, "maxChance": 40.8275},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 15, "chance": 31.8046, "maxChance": 40.8275},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 21.9016, "maxChance": 29.1878},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 2, "chance": 7.7788, "maxChance": 9.5214},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 3.9143, "maxChance": 4.8043},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 25, "chance": 58.4848, "maxChance": 66.3152},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 8, "chance": 30.0243, "maxChance": 34.2586},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 8, "chance": 30.0243, "maxChance": 34.2586}
+  ]
+}

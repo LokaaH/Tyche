@@ -1,0 +1,19 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 0,
+  "quality": 110,
+  "plainQuality": 110,
+  "essenceWeight": 1,
+  "undeadEssence": 3,
+  "witherEssence": 4,
+  "shards": [],
+  "drops": [
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 1, "chance": 0.7519, "maxChance": 0.7576},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 15.1515, "maxChance": 15.1515},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 0.7576, "maxChance": 0.7576},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 40, "chance": 30.3051, "maxChance": 58.3858},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 40, "chance": 30.3051, "maxChance": 58.3858},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 30, "chance": 22.7288, "maxChance": 48.1429}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.lokaa.tyche.gametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["GameRendererMixin", "MinecraftMixin", "RateLimitMixin", "UtilMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

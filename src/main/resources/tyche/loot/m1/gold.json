@@ -1,0 +1,22 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 100000,
+  "quality": 170,
+  "plainQuality": 170,
+  "essenceWeight": 1,
+  "undeadEssence": 24,
+  "witherEssence": 21,
+  "shards": [],
+  "drops": [
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 2.551, "maxChance": 2.551},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 20, "chance": 10.2041, "maxChance": 20.1465},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 20, "chance": 10.2041, "maxChance": 20.1465},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 5.102, "maxChance": 11.1302},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 10.2041, "maxChance": 21.6658},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 0.5102, "maxChance": 1.1403},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 45, "chance": 43.8877, "maxChance": 44.3577},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 40, "chance": 41.0514, "maxChance": 40.3131},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 35, "chance": 37.495, "maxChance": 35.9979}
+  ]
+}

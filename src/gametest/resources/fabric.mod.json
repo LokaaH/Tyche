@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "tyche-test",
+  "version": "1.0.0",
+  "name": "Tyche tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.lokaa.tyche.test.MenuTest"]
+  },
+  "mixins": ["tyche-gametest.mixins.json"],
+  "depends": {
+    "tyche": "*",
+    "fabric-api": "*"
+  }
+}

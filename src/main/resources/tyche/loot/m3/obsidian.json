@@ -1,0 +1,33 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_III",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 350,
+  "plainQuality": 350,
+  "essenceWeight": 1,
+  "undeadEssence": 70,
+  "witherEssence": 50,
+  "shards": [],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "FIRST_MASTER_STAR", "addedCost": 4000000, "quality": 280, "weight": 2, "chance": 2.5641, "maxChance": 4.4899},
+    {"id": "ADAPTIVE_CHESTPLATE", "addedCost": 1000000, "quality": 260, "weight": 1, "chance": 1.2821, "maxChance": 2.369},
+    {"id": "MASTER_SKULL_TIER_3", "addedCost": 1000000, "quality": 250, "weight": 4, "chance": 7.6891, "maxChance": 9.6165},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 4, "chance": 7.6891, "maxChance": 9.6165},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 500000, "quality": 220, "weight": 3, "chance": 6.6912, "maxChance": 8.5201},
+    {"id": "ADAPTIVE_LEGGINGS", "addedCost": 0, "quality": 210, "weight": 1, "chance": 2.2305, "maxChance": 3.1119},
+    {"id": "ADAPTIVE_HELMET", "addedCost": 0, "quality": 185, "weight": 2, "chance": 4.8966, "maxChance": 6.851},
+    {"id": "ADAPTIVE_BOOTS", "addedCost": 0, "quality": 170, "weight": 2, "chance": 4.9034, "maxChance": 7.2512},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 12.1335, "maxChance": 17.4754},
+    {"id": "SUSPICIOUS_VIAL", "addedCost": 0, "quality": 145, "weight": 5, "chance": 14.3169, "maxChance": 18.1307},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 16.7622, "maxChance": 20.1763},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 16.7622, "maxChance": 20.1763},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 4, "chance": 13.692, "maxChance": 17.8872},
+    {"id": "ENCHANTMENT_ULTIMATE_LAST_STAND_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 29.345, "maxChance": 32.6535},
+    {"id": "ENCHANTMENT_REJUVENATE_2", "addedCost": 0, "quality": 100, "weight": 8, "chance": 29.345, "maxChance": 32.6535},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_2", "addedCost": 0, "quality": 100, "weight": 6, "chance": 22.8775, "maxChance": 25.864},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 6, "chance": 22.8775, "maxChance": 25.864},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 6, "chance": 22.8775, "maxChance": 25.864},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_2", "addedCost": 0, "quality": 100, "weight": 1, "chance": 4.1489, "maxChance": 4.888}
+  ]
+}

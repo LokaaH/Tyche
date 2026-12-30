@@ -1,0 +1,33 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_IV",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 330,
+  "plainQuality": 330,
+  "essenceWeight": 1,
+  "undeadEssence": 30,
+  "witherEssence": 18,
+  "shards": [],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "THORNS_BOOTS", "addedCost": 3000000, "quality": 260, "weight": 1, "chance": 1.2195, "maxChance": 2.2066},
+    {"id": "ITEM_SPIRIT_BOW", "addedCost": 3000000, "quality": 260, "weight": 1, "chance": 1.2195, "maxChance": 2.2066},
+    {"id": "SPIRIT_SWORD", "addedCost": 2000000, "quality": 260, "weight": 1, "chance": 1.2195, "maxChance": 2.2066},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 3, "chance": 3.6585, "maxChance": 6.8607},
+    {"id": "SPIRIT_WING", "addedCost": 1000000, "quality": 250, "weight": 2, "chance": 2.439, "maxChance": 4.5738},
+    {"id": "SPIRIT_BONE", "addedCost": 500000, "quality": 240, "weight": 2, "chance": 2.439, "maxChance": 4.6442},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 500000, "quality": 220, "weight": 3, "chance": 6.5437, "maxChance": 7.0709},
+    {"id": "PET_SPIRIT", "addedCost": 4000000, "quality": 210, "weight": 1, "chance": 2.3672, "maxChance": 2.9844},
+    {"id": "SPIRIT_DECOY", "addedCost": 500000, "quality": 185, "weight": 2, "chance": 4.7449, "maxChance": 6.6786},
+    {"id": "ENCHANTMENT_ULTIMATE_REND_2", "addedCost": 0, "quality": 170, "weight": 2, "chance": 4.9393, "maxChance": 6.8098},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 12.0477, "maxChance": 17.2527},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 17.1551, "maxChance": 18.37},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 17.1551, "maxChance": 18.37},
+    {"id": "ENCHANTMENT_ULTIMATE_LAST_STAND_1", "addedCost": 0, "quality": 100, "weight": 12, "chance": 38.9971, "maxChance": 43.0687},
+    {"id": "ENCHANTMENT_REJUVENATE_2", "addedCost": 0, "quality": 100, "weight": 12, "chance": 38.9971, "maxChance": 43.0687},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_2", "addedCost": 0, "quality": 100, "weight": 8, "chance": 28.3949, "maxChance": 32.2057},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 28.3949, "maxChance": 32.2057},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 28.3949, "maxChance": 32.2057},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_2", "addedCost": 0, "quality": 100, "weight": 1, "chance": 4.0277, "maxChance": 4.8588}
+  ]
+}

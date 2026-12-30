@@ -1,0 +1,66 @@
+// A second mod, only for testing: it imitates the Hypixel menus and chat Tyche reads, in a singleplayer world.
+//   ./gradlew :testkit:build               the jar to put beside Tyche (testkit/build/libs)
+//   ./gradlew :testkit:runClient           Minecraft with both mods
+//   ./gradlew :testkit:runClientGameTest   the automatic run-through, with screenshots
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+version = '1.0.0'
+group = project.maven_group
+
+base {
+    archivesName = 'tyche-testkit'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    implementation project(':')
+}
+
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "tyche-testkit-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+// Shared by the client tests of the mod and the test kit: a clock that skips the time in which the game would only wait.
+sourceSets.gametest {
+    java.srcDir rootProject.file('gametest/java')
+    resources.srcDir rootProject.file('gametest/resources')
+}
+dependencies {
+    gametestCompileOnly project(':testclock')
+}
+tasks.matching { it.name == 'runClientGameTest' }.configureEach {
+    def agent = rootProject.file('testclock/build/libs/testclock.jar')
+    dependsOn ':testclock:jar'
+    jvmArgs "-javaagent:$agent"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

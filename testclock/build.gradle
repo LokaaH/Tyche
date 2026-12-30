@@ -1,0 +1,18 @@
+// Only for the client tests: lets them skip the time in which the game would only wait. Not part of the mod or its jar.
+// It is a Java agent, so that it reaches every class of the mod, new ones too, without a change to them.
+plugins {
+    id 'java'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+jar {
+    manifest {
+        attributes 'Premain-Class': 'dev.lokaa.tyche.testclock.ClockAgent',
+                // The JDK's own class loader has to find TestClock, because Fabric's loader looks there and not on the class path.
+                'Boot-Class-Path': archiveFileName.get()
+    }
+}

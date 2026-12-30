@@ -1,0 +1,27 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_II",
+  "checked": "2026-12-30",
+  "baseCost": 500000,
+  "quality": 320,
+  "plainQuality": 320,
+  "essenceWeight": 1,
+  "undeadEssence": 20,
+  "witherEssence": 12,
+  "shards": [],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "STONE_BLADE", "addedCost": 1000000, "quality": 250, "weight": 2, "chance": 3.2258, "maxChance": 5.8321},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 2, "chance": 3.2258, "maxChance": 5.8321},
+    {"id": "ADAPTIVE_BELT", "addedCost": 0, "quality": 240, "weight": 3, "chance": 6.4621, "maxChance": 9.1891},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 750000, "quality": 220, "weight": 3, "chance": 7.743, "maxChance": 10.6358},
+    {"id": "RED_SCARF", "addedCost": 0, "quality": 210, "weight": 1, "chance": 2.7624, "maxChance": 3.7087},
+    {"id": "SCARF_STUDIES", "addedCost": 0, "quality": 170, "weight": 4, "chance": 12.4796, "maxChance": 17.6072},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 15.5994, "maxChance": 22.5788},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 22.6693, "maxChance": 25.4728},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 22.6693, "maxChance": 25.4728},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 5, "chance": 23.1111, "maxChance": 26.1554},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 10, "chance": 42.3773, "maxChance": 49.7023},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 2, "chance": 11.2284, "maxChance": 20.6024},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 15, "chance": 67.9178, "maxChance": 62.9792}
+  ]
+}

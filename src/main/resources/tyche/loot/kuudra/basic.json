@@ -1,0 +1,53 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Kuudra/Loot",
+  "checked": "2026-12-30",
+  "keySource": "https://hypixelskyblock.minecraft.wiki/w/Kuudra_Keys",
+  "keyCoins": 200000,
+  "keyDiscountPct": 0,
+  "keyMaterial": 2,
+  "freeEssence": 1.5,
+  "slot1": [
+    {"id": "RUNIC_STAFF", "weight": 0.7, "chance": 1.05},
+    {"id": "HOLLOW_WAND", "weight": 0.7, "chance": 1.05},
+    {"id": "MOLTEN_BELT", "weight": 0.8, "chance": 1.2},
+    {"id": "MOLTEN_CLOAK", "weight": 0.8, "chance": 1.2},
+    {"id": "MOLTEN_BRACELET", "weight": 0.8, "chance": 1.2},
+    {"id": "MOLTEN_NECKLACE", "weight": 0.8, "chance": 1.2},
+    {"id": "SHARD_BEZAL", "weight": 4.5, "chance": 6.76},
+    {"id": "CRIMSON_CHESTPLATE", "weight": 2.875, "chance": 4.32},
+    {"id": "CRIMSON_LEGGINGS", "weight": 2.875, "chance": 4.32},
+    {"id": "FERVOR_BOOTS", "weight": 2.875, "chance": 4.32},
+    {"id": "HOLLOW_HELMET", "weight": 2.875, "chance": 4.32},
+    {"id": "HOLLOW_LEGGINGS", "weight": 2.875, "chance": 4.32},
+    {"id": "HOLLOW_BOOTS", "weight": 2.875, "chance": 4.32},
+    {"id": "CRIMSON_HELMET", "weight": 2.875, "chance": 4.32},
+    {"id": "FERVOR_LEGGINGS", "weight": 2.875, "chance": 4.32},
+    {"id": "TERROR_BOOTS", "weight": 2.875, "chance": 4.32},
+    {"id": "FERVOR_HELMET", "weight": 2.875, "chance": 4.32},
+    {"id": "FERVOR_CHESTPLATE", "weight": 2.875, "chance": 4.32},
+    {"id": "TERROR_HELMET", "weight": 2.875, "chance": 4.32},
+    {"id": "CRIMSON_BOOTS", "weight": 2.875, "chance": 4.32},
+    {"id": "TERROR_CHESTPLATE", "weight": 2.875, "chance": 4.32},
+    {"id": "TERROR_LEGGINGS", "weight": 2.875, "chance": 4.32},
+    {"id": "HOLLOW_CHESTPLATE", "weight": 2.875, "chance": 4.32},
+    {"id": "AURORA_HELMET", "weight": 2.875, "chance": 4.32},
+    {"id": "AURORA_CHESTPLATE", "weight": 2.875, "chance": 4.32},
+    {"id": "AURORA_LEGGINGS", "weight": 2.875, "chance": 4.32},
+    {"id": "AURORA_BOOTS", "weight": 2.875, "chance": 4.32}
+  ],
+  "slot2": [
+    {"id": "ENCHANTMENT_STRONG_MANA_1", "weight": 16.5, "chance": 17.7},
+    {"id": "ENCHANTMENT_HARDENED_MANA_1", "weight": 16.5, "chance": 17.7},
+    {"id": "ENCHANTMENT_FEROCIOUS_MANA_1", "weight": 16.5, "chance": 17.7},
+    {"id": "ENCHANTMENT_MANA_VAMPIRE_1", "weight": 16.5, "chance": 17.7},
+    {"id": "WHEEL_OF_FATE", "weight": 2.2, "chance": 2.36},
+    {"id": "ENCHANTMENT_ULTIMATE_INFERNO_1", "weight": 0.02, "chance": 0.02},
+    {"id": "ENCHANTMENT_ULTIMATE_FATAL_TEMPO_1", "weight": 0.02, "chance": 0.02},
+    {"id": "SHARD_BEZAL", "weight": 9, "chance": 9.65},
+    {"id": "KUUDRA_TENTACLE", "weight": 16, "chance": 17.16}
+  ],
+  "dyes": [
+    {"id": "TENTACLE_DYE", "oneIn": 50000, "usualPrice": 840000000}
+  ],
+  "guaranteed": []
+}

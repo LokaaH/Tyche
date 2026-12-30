@@ -1,0 +1,27 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 100000,
+  "quality": 240,
+  "plainQuality": 240,
+  "essenceWeight": 1,
+  "undeadEssence": 12,
+  "witherEssence": 6,
+  "shards": [],
+  "drops": [
+    {"id": "BONZO_STAFF", "addedCost": 2000000, "quality": 240, "weight": 1, "chance": 0.6993, "maxChance": 0.7042},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 1000000, "quality": 220, "weight": 2, "chance": 1.4085, "maxChance": 2.2012},
+    {"id": "BONZO_MASK", "addedCost": 1000000, "quality": 200, "weight": 2, "chance": 1.4085, "maxChance": 2.4051},
+    {"id": "RED_NOSE", "addedCost": 0, "quality": 180, "weight": 3, "chance": 2.1128, "maxChance": 4.3323},
+    {"id": "BALLOON_SNAKE", "addedCost": 0, "quality": 170, "weight": 2, "chance": 1.4085, "maxChance": 2.8883},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 7, "chance": 7.888, "maxChance": 10.109},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 20, "chance": 27.6257, "maxChance": 35.1059},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 20, "chance": 27.6257, "maxChance": 35.1059},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 14.5736, "maxChance": 22.6315},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 11.7643, "maxChance": 18.5194},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 1.513, "maxChance": 2.4213},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 30, "chance": 45.3442, "maxChance": 56.3394},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 18, "chance": 33.2321, "maxChance": 39.4683},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 18, "chance": 33.2321, "maxChance": 39.4683}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_III",
+  "checked": "2026-12-30",
+  "baseCost": 250000,
+  "quality": 235,
+  "plainQuality": 235,
+  "essenceWeight": 1,
+  "undeadEssence": 45,
+  "witherEssence": 35,
+  "shards": [],
+  "drops": [
+    {"id": "ADAPTIVE_HELMET", "addedCost": 250000, "quality": 185, "weight": 2, "chance": 1.2903, "maxChance": 2.5889},
+    {"id": "ADAPTIVE_BOOTS", "addedCost": 0, "quality": 170, "weight": 3, "chance": 1.9355, "maxChance": 3.8886},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 7, "chance": 4.5161, "maxChance": 9.2272},
+    {"id": "SUSPICIOUS_VIAL", "addedCost": 0, "quality": 145, "weight": 5, "chance": 4.7025, "maxChance": 7.0489},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 14, "chance": 17.2103, "maxChance": 22.4928},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 14, "chance": 17.2103, "maxChance": 22.4928},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 14, "chance": 18.4696, "maxChance": 22.5952},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 25.7181, "maxChance": 35.5141},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 15, "chance": 19.7487, "maxChance": 27.6136},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 5, "chance": 6.855, "maxChance": 9.8905},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 1.3905, "maxChance": 2.0312},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 30, "chance": 38.4799, "maxChance": 54.4824},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 15, "chance": 20.6751, "maxChance": 32.3234},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 10, "chance": 14.0544, "maxChance": 22.5129}
+  ]
+}

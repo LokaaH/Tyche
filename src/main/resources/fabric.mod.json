@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "tyche",
+  "version": "${version}",
+  "name": "Tyche",
+  "description": "Shows whether a dungeon reward chest (every floor) or a Kuudra paid chest (every tier) is worth rerolling with a Kismet Feather. It never clicks for you, and can hold back your click on the Kismet Feather when a reroll isn't worth it. Also tracks what your dungeon chests made, and adds shortcuts such as /m5, /t2 and /dh.",
+  "authors": ["Lokaa"],
+  "license": "MIT",
+  "icon": "assets/tyche/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.lokaa.tyche.client.KismetClient"]
+  },
+  "mixins": ["tyche.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.169.0"
+  },
+  "breaks": {
+    "kismetcalc": "*"
+  }
+}

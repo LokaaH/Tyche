@@ -1,0 +1,26 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_VI",
+  "checked": "2026-12-30",
+  "baseCost": 250000,
+  "quality": 220,
+  "plainQuality": 220,
+  "essenceWeight": 1,
+  "undeadEssence": 25,
+  "witherEssence": 18,
+  "shards": [],
+  "drops": [
+    {"id": "NECROMANCER_LORD_BOOTS", "addedCost": 1250000, "quality": 210, "weight": 2, "chance": 1.0638, "maxChance": 1.6345},
+    {"id": "ENCHANTMENT_ULTIMATE_SWARM_1", "addedCost": 250000, "quality": 170, "weight": 6, "chance": 3.1915, "maxChance": 6.4795},
+    {"id": "GIANT_TOOTH", "addedCost": 250000, "quality": 160, "weight": 7, "chance": 3.7234, "maxChance": 7.5674},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 2.6596, "maxChance": 5.4053},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 16, "chance": 16.644, "maxChance": 19.6885},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 16, "chance": 16.644, "maxChance": 19.6885},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 21.8882, "maxChance": 28.1676},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 15, "chance": 16.7133, "maxChance": 21.9934},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 15, "chance": 16.7133, "maxChance": 21.9934},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 1.1633, "maxChance": 1.598},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 40, "chance": 40.1128, "maxChance": 55.8463},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 25, "chance": 26.9013, "maxChance": 41.8787},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 20, "chance": 21.9432, "maxChance": 35.1001}
+  ]
+}

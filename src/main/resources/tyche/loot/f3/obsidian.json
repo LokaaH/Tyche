@@ -1,0 +1,31 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_III",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 330,
+  "plainQuality": 330,
+  "essenceWeight": 1,
+  "undeadEssence": 25,
+  "witherEssence": 15,
+  "shards": [],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "ADAPTIVE_CHESTPLATE", "addedCost": 1000000, "quality": 260, "weight": 1, "chance": 1.1628, "maxChance": 2.1817},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 4, "chance": 4.6512, "maxChance": 9.0175},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 500000, "quality": 220, "weight": 3, "chance": 6.0679, "maxChance": 6.9432},
+    {"id": "ADAPTIVE_LEGGINGS", "addedCost": 0, "quality": 210, "weight": 1, "chance": 2.1798, "maxChance": 2.7957},
+    {"id": "ADAPTIVE_HELMET", "addedCost": 0, "quality": 185, "weight": 2, "chance": 4.5252, "maxChance": 6.325},
+    {"id": "ADAPTIVE_BOOTS", "addedCost": 0, "quality": 170, "weight": 2, "chance": 4.6912, "maxChance": 6.4024},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 11.4788, "maxChance": 16.7023},
+    {"id": "SUSPICIOUS_VIAL", "addedCost": 0, "quality": 145, "weight": 5, "chance": 11.6611, "maxChance": 16.8024},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 15.9681, "maxChance": 17.5842},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 15.9681, "maxChance": 17.5842},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 4, "chance": 14.0353, "maxChance": 16.5525},
+    {"id": "ENCHANTMENT_ULTIMATE_LAST_STAND_1", "addedCost": 0, "quality": 100, "weight": 12, "chance": 36.6976, "maxChance": 41.817},
+    {"id": "ENCHANTMENT_REJUVENATE_2", "addedCost": 0, "quality": 100, "weight": 12, "chance": 36.6976, "maxChance": 41.817},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_2", "addedCost": 0, "quality": 100, "weight": 8, "chance": 26.3979, "maxChance": 30.8082},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 26.3979, "maxChance": 30.8082},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 26.3979, "maxChance": 30.8082},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_2", "addedCost": 0, "quality": 100, "weight": 1, "chance": 3.6903, "maxChance": 4.5345}
+  ]
+}

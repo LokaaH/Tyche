@@ -1,0 +1,529 @@
+package dev.lokaa.tyche.client;
+
+import dev.lokaa.tyche.core.ChestDetector;
+import dev.lokaa.tyche.core.ChestReading;
+import dev.lokaa.tyche.core.CroesusEntry;
+import dev.lokaa.tyche.core.CroesusProfits;
+import dev.lokaa.tyche.core.CroesusReader;
+import dev.lokaa.tyche.core.CroesusRuns;
+import dev.lokaa.tyche.core.Every;
+import dev.lokaa.tyche.core.KuudraCalculator;
+import dev.lokaa.tyche.core.KuudraProfits;
+import dev.lokaa.tyche.core.KuudraTables;
+import dev.lokaa.tyche.core.LootItem;
+import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.PriceBook;
+import dev.lokaa.tyche.core.PriceRange;
+import dev.lokaa.tyche.core.RunChests;
+import dev.lokaa.tyche.core.RunReroll;
+import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.TrackerText;
+import dev.lokaa.tyche.price.PriceFetcher;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+
+import static dev.lokaa.tyche.core.KismetCalculator.fmtCoins;
+
+/**
+ * Croesus's menus. In a run's menu the panel lists every chest's profit. The one to reroll first has a gold slot, and the one to
+ * open a green one, or a light blue one when it takes a key. In the list of runs each slot's colour says whether its chests were
+ * opened or a second one is worth a key, and a feather that its reroll is used. The panel there warns about unclaimed runs.
+ * It only draws.
+ */
+final class CroesusScreen {
+
+    private CroesusScreen() {}
+
+    private static final long REFRESH_MS = 250, VALUE_MS = 1000;
+    /**
+     * How long the list has to stay the same before all of it counts as there, and how long when a run is clicked, whose player
+     * sees it already. Until then it is looked at more often, or a quick click would come before the runs are known.
+     */
+    private static final long ARRIVED_MS = 250, CLICKED_MS = 100, ARRIVING_MS = 50;
+
+    /** A slot's colour behind its item, and whether it gets a feather. */
+    private record Mark(Slot slot, int color, boolean feather) {}
+
+    private static List<Mark> marks = List.of();
+    private static AbstractContainerScreen<?> marked = null;
+    private static long markedAt = 0;
+    private static ItemStack feather = null;
+
+    /**
+     * What the list of runs shows.
+     *
+     * @param stacks   the items that it was read off. A server that changes a slot puts another stack there
+     * @param items    how many of them weren't empty. One that you take is emptied in its place
+     * @param entries  the runs by slot
+     * @param filtered whether a filter leaves some out
+     * @param empty    whether it says that there are none
+     */
+    private record Page(List<ItemStack> stacks, long items, Map<Integer, CroesusEntry> entries, boolean filtered, boolean empty) {
+        boolean sameStacks(List<Slot> slots) {
+            if (slots.size() != stacks.size()) return false;
+            for (int i = 0; i < slots.size(); i++) if (slots.get(i).getItem() != stacks.get(i)) return false;
+            return items(stacks) == items;
+        }
+
+        static long items(List<ItemStack> stacks) {
+            return stacks.stream().filter(s -> !s.isEmpty()).count();
+        }
+
+        boolean says(Page other) {
+            return entries.equals(other.entries) && filtered == other.filtered && empty == other.empty;
+        }
+    }
+
+    /** The runs on the page by slot, once the page stayed the same for a while and so has arrived. */
+    private static Map<Integer, CroesusRuns.Run> runs = Map.of();
+    private static Page lastPage = null;
+    private static boolean pageKnown = false;
+    private static long pageSince = 0;
+    private static long openedAt = 0;
+    /** The ones with a chest that is worth a key. */
+    private static Set<CroesusRuns.Run> worthKey = Set.of();
+    private static long valuedAt = 0;
+
+    /** Hooks up a menu that was just opened. A Kuudra run's is only known by its items, which can arrive later. */
+    static void opened(AbstractContainerScreen<?> screen) {
+        String title = screen.getTitle().getString();
+        boolean list = TrackerText.isCroesus(title);
+        marks = List.of();
+        marked = screen;
+        markedAt = valuedAt = 0;
+        runs = Map.of();
+        worthKey = Set.of();
+        lastPage = null;
+        pageKnown = false;
+        openedAt = System.currentTimeMillis();
+        if (list) CroesusWatcher.open(null);
+        // Behind the items, but in front of the menu's picture.
+        ScreenEvents.afterBackground(screen).register((s, g, mouseX, mouseY, delta) -> {
+            if (list) lookAtRuns(screen);
+            if (screen == marked) drawColors(screen, g);
+        });
+        ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> {
+            if (screen == marked) drawIcons(screen, g);
+        });
+        ScreenEvents.remove(screen).register(s -> {
+            if (list) CroesusWatcher.save();
+            if (screen != marked) return;
+            marks = List.of();
+            marked = null;
+            lastPage = null;
+        });
+    }
+
+    // ---- the list of runs ----
+
+    private static void lookAtRuns(AbstractContainerScreen<?> screen) {
+        long now = System.currentTimeMillis();
+        if (screen != marked || !Every.due(now, markedAt, pageKnown ? REFRESH_MS : ARRIVING_MS)) return;
+        markedAt = now;
+        Settings s = KismetClient.settings();
+        Map<Integer, CroesusEntry> page = readPage(screen, now, false);
+        if (Every.due(now, valuedAt, VALUE_MS)) {
+            valuedAt = now;
+            valueKeys(s);
+        }
+        List<Mark> out = new ArrayList<>();
+        if (s.enabled && (s.croesusRuns || s.croesusKeys)) {
+            for (Map.Entry<Integer, CroesusEntry> e : page.entrySet()) {
+                Slot slot = screen.getMenu().slots.get(e.getKey());
+                int color = switch (e.getValue().state()) {
+                    case UNOPENED -> Marks.open(Marks.RUN);
+                    case OPENED -> Marks.opened(Marks.RUN);
+                    case DONE -> Marks.done(Marks.RUN);
+                };
+                CroesusRuns.Run run = runs.get(e.getKey());
+                if (run != null && worthKey.contains(run)) out.add(new Mark(slot, Marks.key(Marks.CHEST), s.croesusRuns && e.getValue().rerolled()));
+                else if (s.croesusRuns) out.add(new Mark(slot, color, e.getValue().rerolled()));
+            }
+        }
+        marks = out;
+    }
+
+    /**
+     * Reads the page that is open and finds its runs among the ones the mod knows. Returns its runs by slot.
+     *
+     * @param clicked whether one of them is being clicked. The page has to have stayed the same for less long then, so some of its
+     *                runs may still be missing, and it is read again if it stays open
+     */
+    private static Map<Integer, CroesusEntry> readPage(AbstractContainerScreen<?> screen, long now, boolean clicked) {
+        List<Slot> slots = screen.getMenu().slots.subList(0, ChestScanner.top(screen));
+        Page page = lastPage != null && lastPage.sameStacks(slots) ? lastPage : look(slots);
+        boolean same = lastPage != null && page.says(lastPage);
+        if (!same) {
+            pageKnown = false;
+            pageSince = now;
+            runs = Map.of(); // another run may be in a slot now, and a click there must not count for the old one
+        }
+        lastPage = page;
+        Map<Integer, CroesusEntry> entries = page.entries();
+        if (!same || pageKnown || !Every.due(now, pageSince, clicked ? CLICKED_MS : ARRIVED_MS) || entries.isEmpty() && (!page.empty() || page.filtered())) return entries;
+        String title = screen.getTitle().getString();
+        int[] number = CroesusEntry.page(title);
+        List<CroesusEntry> listed = List.copyOf(entries.values());
+        boolean kuudra = CroesusEntry.isKuudraOnly(title);
+        List<CroesusRuns.Run> found = clicked ? CroesusWatcher.runs().seeEarly(listed, number[0], number[1], kuudra, now)
+                : CroesusWatcher.runs().see(listed, number[0], number[1], page.filtered(), kuudra, now);
+        Map<Integer, CroesusRuns.Run> bySlot = new HashMap<>();
+        int i = 0;
+        for (int slot : entries.keySet()) bySlot.put(slot, found.get(i++));
+        runs = bySlot;
+        pageKnown = !clicked;
+        valuedAt = 0;
+        CroesusWatcher.changed();
+        return entries;
+    }
+
+    /** Reads every item of the page. */
+    private static Page look(List<Slot> slots) {
+        Map<Integer, CroesusEntry> entries = new LinkedHashMap<>();
+        boolean filtered = false, empty = false;
+        for (Slot slot : slots) {
+            if (slot.getItem().isEmpty()) continue;
+            String name = ChestDetector.plain(slot.getItem().getHoverName().getString());
+            List<String> lore = lore(slot.getItem());
+            if (name.equalsIgnoreCase("No Treasures!")) empty = true;
+            if (CroesusEntry.isFiltering(name, lore)) filtered = true;
+            CroesusEntry entry = CroesusEntry.read(name, lore, usedKismet(slot.getItem()), openedAt);
+            if (entry != null) entries.put(slot.index, entry);
+        }
+        List<ItemStack> stacks = slots.stream().map(Slot::getItem).toList();
+        return new Page(stacks, Page.items(stacks), entries, filtered, empty);
+    }
+
+    /** Works out which runs of the page are worth a key at today's prices. */
+    private static void valueKeys(Settings s) {
+        worthKey = Set.of();
+        if (!s.enabled || !s.croesusKeys) return;
+        PriceBook book = KismetClient.book();
+        PriceFetcher prices = KismetClient.prices();
+        Set<String> tags = new LinkedHashSet<>(), tables = new LinkedHashSet<>();
+        for (CroesusRuns.Run run : runs.values()) {
+            tags.addAll(CroesusRuns.tags(run, s, book));
+            tables.addAll(CroesusRuns.tables(run));
+        }
+        if (tags.isEmpty()) return;
+        prices.refreshIfStale(s, null, auctionTags(tags), false);
+        if (!prices.bazaarLoaded()) return;
+        // The run that is opened next needs its prices more.
+        prices.refreshMedians(s, List.of(), tags);
+        // Slowly, because these are many, and a run that is opened next has to get its prices first.
+        prices.loadAhead(s, List.of(), tables);
+        Set<CroesusRuns.Run> worth = new HashSet<>();
+        for (CroesusRuns.Run run : runs.values()) {
+            if (CroesusRuns.worthKey(run, s, book, prices::loading, prices::failed, tag -> prices.medianLoading(s, tag))) worth.add(run);
+        }
+        worthKey = worth;
+    }
+
+    /** A slot of the list was clicked, so its run's chests come next. */
+    static void picked(AbstractContainerScreen<?> screen, Slot slot) {
+        if (screen == marked && !pageKnown) readPage(screen, System.currentTimeMillis(), true);
+        CroesusRuns.Run run = runs.get(slot.index);
+        CroesusWatcher.open(run);
+        KismetClient.runReroll().picked(usedKismet(slot.getItem()) || run != null && run.rerolled, run == null ? null : run.grade);
+    }
+
+    /** The panel beside the list: whether an unclaimed run is about to be lost. {@link UnclaimedWidget} has the count. */
+    static void buildList(List<Overlay.Line> out, Settings s) {
+        if (!s.croesusCounter || !pageKnown) return;
+        CroesusRuns all = CroesusWatcher.runs();
+        if (all.nearLimit()) row(out, "Oldest unclaimed is number", all.placeText() + " of " + CroesusRuns.LIMIT);
+        long left = all.oldestLeft(System.currentTimeMillis());
+        if (left >= 0 && left < CroesusRuns.EXPIRES_SOON && all.complete()) {
+            row(out, "Oldest unclaimed expires in", left < 3_600_000 ? "under 1h" : left / 3_600_000 + "h");
+        }
+    }
+
+    private static void row(List<Overlay.Line> out, String text, String value) {
+        out.add(new Overlay.Line(Component.literal(text), Overlay.WHITE, Component.literal(value), Overlay.AMBER, 0));
+    }
+
+    /** Croesus crosses out the "Kismet Feather" line of a run once its reroll is used. */
+    private static boolean usedKismet(ItemStack stack) {
+        ItemLore lore = stack.get(DataComponents.LORE);
+        if (lore == null) return false;
+        for (Component line : lore.lines()) {
+            if (!ChestDetector.plain(line.getString()).equals("Kismet Feather")) continue;
+            if (line.getString().contains("§m")) return true;
+            return line.visit((style, text) -> style.isStrikethrough() && text.contains("Kismet") ? Optional.of(true) : Optional.empty(),
+                    Style.EMPTY).isPresent();
+        }
+        return false;
+    }
+
+    // ---- the chests of a run ----
+
+    private static List<CroesusProfits.Seen> chests(AbstractContainerScreen<?> screen) {
+        List<CroesusProfits.Seen> chests = new ArrayList<>();
+        for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
+            if (slot.getItem().isEmpty()) continue;
+            ChestReading chest = CroesusReader.chest(slot.getItem().getHoverName().getString(), lore(slot.getItem()));
+            if (chest != null) chests.add(new CroesusProfits.Seen(slot.index, chest));
+        }
+        return chests;
+    }
+
+    /** The menu says which run it is, so a floor set by hand doesn't matter here. */
+    private static String floor(AbstractContainerScreen<?> screen) {
+        String floor = TrackerText.runFloor(screen.getTitle().getString());
+        return floor != null ? floor : TrackerWatcher.tracker().visitedFloor();
+    }
+
+    /** A slot was clicked in a menu that may be a dungeon run's. A quick click can come before the panel has read its chests. */
+    static void clicked(AbstractContainerScreen<?> screen) {
+        if (!KismetClient.settings().enabled || !TrackerText.isCroesusRun(screen.getTitle().getString())) return;
+        String floor = floor(screen);
+        if (LootTables.floor(floor) != null) CroesusWatcher.sawChests(floor, chests(screen));
+    }
+
+    /** The panel's lines in a run's menu, best chest first. Also decides which slots are marked. */
+    static void build(List<Overlay.Line> out, AbstractContainerScreen<?> screen, Settings s) {
+        marks = List.of();
+        List<CroesusProfits.Seen> chests = chests(screen);
+        if (chests.isEmpty()) return;
+        String floor = floor(screen);
+        if (TrackerText.ENTRANCE.equals(floor)) return; // no loot table
+        if (LootTables.floor(floor) == null) {
+            if (s.croesusProfits) Overlay.add(out, "Couldn't tell which floor this run is from.", Overlay.GREY);
+            return;
+        }
+
+        PriceBook book = KismetClient.book();
+        // The list of runs needs them to tell which run is worth a key, with or without the profits here.
+        CroesusWatcher.sawChests(floor, chests);
+        if (!s.croesusProfits) return;
+        Set<String> tags = CroesusProfits.tags(floor, chests, s, book);
+        if (!loadPrices(out, tags, s)) return;
+        PriceFetcher prices = KismetClient.prices();
+        Predicate<String> unchecked = tag -> prices.medianLoading(s, tag);
+        CroesusProfits profits = CroesusProfits.of(floor, chests, s, book, prices::loading, prices::failed, unchecked);
+        Reroll reroll = firstReroll(floor, chests, s, tags, !loading(profits));
+        // Opening a chest gives the run's reroll away, so the one for when nothing is worth opening waits until none is worth that either.
+        CroesusProfits.Row toOpen = profits.best() != null ? profits.best() : reroll.first() == null && !reroll.waiting() ? profits.free() : null;
+        list(out, screen, profits, toOpen, reroll.first(), tags, s);
+    }
+
+    /** Whether what one of the chests holds still waits for a price. That comes before what a reroll could bring, which takes far longer. */
+    private static boolean loading(CroesusProfits profits) {
+        return profits.rows().stream().anyMatch(r -> r.state() == CroesusProfits.State.LOADING);
+    }
+
+    /**
+     * @param first   the chest to reroll first, or null for none
+     * @param waiting a price that could change that is on its way
+     */
+    private record Reroll(RunChests.First first, boolean waiting) {}
+
+    /**
+     * Remembers the run's chests for the panel of each, and says which one to reroll first.
+     *
+     * @param contents ids of what they hold
+     * @param settled the prices of what they hold are there
+     */
+    private static Reroll firstReroll(String floor, List<CroesusProfits.Seen> chests, Settings s, Set<String> contents, boolean settled) {
+        RunReroll run = KismetClient.runReroll();
+        Set<String> tags = new LinkedHashSet<>();
+        for (CroesusProfits.Seen c : chests) {
+            LootTables.Floor table = LootTables.chest(floor, c.reading().title());
+            if (table == null) continue;
+            run.chests().list(table, c.reading());
+            for (LootItem it : table.items()) if (it.market() != LootItem.Market.NONE) tags.add(it.tag());
+        }
+        if (run.used()) return new Reroll(null, false);
+        if (!settled) return new Reroll(null, true);
+        PriceFetcher prices = KismetClient.prices();
+        prices.refreshIfStale(s, null, auctionTags(tags), false);
+        prices.refreshMedians(s, List.of(), tags);
+        if (prices.waiting(s, tags)) {
+            PriceRange open = prices.range(s, contents, tags);
+            if (open == null || !run.chests().settled(null, null, s, open)) return new Reroll(null, true);
+        }
+        return new Reroll(run.chests().first(s, KismetClient.book()), false);
+    }
+
+    /** Whether this is the menu of a Kuudra run, going by its items: it has a Free or Paid Chest, and isn't one of them itself. */
+    static boolean isKuudraRun(AbstractContainerScreen<?> screen) {
+        if (TrackerText.isKuudraChest(screen.getTitle().getString())) return false;
+        boolean found = false;
+        for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
+            if (slot.getItem().isEmpty()) continue;
+            String name = ChestDetector.plain(slot.getItem().getHoverName().getString());
+            if (ChestDetector.isOpenButton(name)) return false;
+            // Asked of every chest menu, so only a chest's lore is read.
+            found |= TrackerText.isKuudraChest(name) && CroesusReader.kuudraChest(name, lore(slot.getItem())) != null;
+        }
+        return found;
+    }
+
+    /** The same lines and green slot for a Kuudra run. */
+    static void buildKuudra(List<Overlay.Line> out, AbstractContainerScreen<?> screen, Settings s) {
+        marks = List.of();
+        List<CroesusProfits.Seen> chests = new ArrayList<>();
+        for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
+            if (slot.getItem().isEmpty()) continue;
+            String name = slot.getItem().getHoverName().getString();
+            ChestReading chest = TrackerText.isKuudraChest(name) ? CroesusReader.kuudraChest(name, lore(slot.getItem())) : null;
+            if (chest != null) chests.add(new CroesusProfits.Seen(slot.index, chest));
+        }
+        for (CroesusProfits.Seen c : chests) ChestLogger.see(c.reading());
+        // The panel beside the Paid Chest weighs it against this one, with or without the list here.
+        ChestReading free = KuudraProfits.free(chests);
+        KismetClient.runReroll().freeChest(free);
+        if (!s.croesusProfits) return;
+        KuudraTables.Tier tier = KuudraProfits.tier(screen.getTitle().getString(), chests);
+        if (tier == null) {
+            Overlay.add(out, "Couldn't tell which Kuudra tier this run is.", Overlay.GREY);
+            return;
+        }
+        Set<String> tags = KuudraProfits.tags(chests, s);
+        if (!loadPrices(out, tags, s)) return;
+        PriceFetcher prices = KismetClient.prices();
+        Predicate<String> unchecked = tag -> prices.medianLoading(s, tag);
+        CroesusProfits profits = KuudraProfits.of(tier, chests, s, KismetClient.book(), prices::loading, prices::failed, unchecked);
+        ChestReading paid = chests.stream().map(CroesusProfits.Seen::reading).filter(c -> c != free).findFirst().orElse(null);
+        KuudraTables.Tier odds = paid == null ? tier : KuudraCalculator.odds(tier, s, paid);
+        List<String> table = new ArrayList<>(KuudraCalculator.tags(odds, LootItem.Market.AH, s));
+        table.addAll(KuudraCalculator.tags(odds, LootItem.Market.BZ, s));
+        boolean settled = !KismetClient.runReroll().used() && !loading(profits) && !tags.isEmpty();
+        if (settled) {
+            prices.refreshKuudra(s, tier, false);
+            prices.refreshMedians(s, List.of(), table);
+        }
+        table.addAll(tags);
+        boolean ready = settled && !prices.waiting(s, table);
+        if (settled && !ready) {
+            PriceRange open = prices.range(s, tags, table);
+            ready = open != null && chests.stream().allMatch(c -> !c.reading().title().equals(ChestDetector.PAID) || open.settles(tier, c.reading(), free, s));
+        }
+        list(out, screen, profits, profits.best(), ready ? KuudraProfits.first(tier, chests, s, KismetClient.book()) : null, tags, s);
+    }
+
+    /** Asks for the prices of these ids. False, with a line saying so, while there are none at all. */
+    private static boolean loadPrices(List<Overlay.Line> out, Set<String> tags, Settings s) {
+        KismetClient.prices().refreshIfStale(s, null, auctionTags(tags), false);
+        if (Overlay.noPrices(out)) return false;
+        KismetClient.prices().first(tags);
+        KismetClient.prices().refreshMedians(s, tags, List.of());
+        return true;
+    }
+
+    /**
+     * Adds a line for each chest and marks the slots of the ones to open and to reroll.
+     *
+     * @param toOpen the chest to open, or null
+     * @param first  the chest to reroll before anything is opened, or null
+     */
+    private static void list(List<Overlay.Line> out, AbstractContainerScreen<?> screen, CroesusProfits profits, CroesusProfits.Row toOpen,
+                             RunChests.First first, Set<String> tags, Settings s) {
+        if (first != null) Overlay.rerollFirst(out, first);
+        if (first != null && first.gradeUnseen()) Overlay.add(out, Overlay.NO_SCORE, Overlay.GREY);
+        List<Mark> found = new ArrayList<>();
+        boolean partial = false;
+        for (CroesusProfits.Row row : profits.rows()) {
+            boolean known = row.state() == CroesusProfits.State.KNOWN;
+            String value = switch (row.state()) {
+                case KNOWN -> fmtCoins(row.profit(), true) + (row.partial() ? "*" : "");
+                case LOADING -> "...";
+                case FAILED -> "No price";
+                case OPENED -> "Opened";
+                case GONE -> "Can't open";
+            };
+            int color = !known ? Overlay.GREY : row.profit() >= 0 ? Overlay.GREEN : Overlay.RED;
+            // An opened chest can't be rerolled anymore, so the reroll comes first.
+            boolean reroll = first != null && row.chest().equals(first.chest()), key = row == profits.forKey(), best = row == toOpen;
+            out.add(new Overlay.Line(Component.literal(row.chest() + " Chest"), row.state() == CroesusProfits.State.OPENED || row.state() == CroesusProfits.State.GONE ? Overlay.GREY : color(row.chest()),
+                    Component.literal(value), color, reroll ? Marks.reroll(Marks.ROW) : key ? Marks.key(Marks.ROW) : best ? Marks.open(Marks.ROW) : 0));
+            if (reroll || key || best) found.add(new Mark(screen.getMenu().slots.get(row.slot()), reroll ? Marks.reroll(Marks.CHEST) : key ? Marks.key(Marks.CHEST) : Marks.open(Marks.CHEST), false));
+            partial |= known && row.partial();
+        }
+        if (partial) Overlay.add(out, "* Some of its loot isn't counted", Overlay.GREY);
+        if (profits.doubt() != null) Overlay.add(out, "None marked: " + profits.doubt() + " holds loot without a price", Overlay.AMBER);
+        if (profits.keyUnpriced()) Overlay.add(out, Overlay.NO_KEY_PRICE, Overlay.AMBER);
+        String problem = KismetClient.prices().problem(s, tags);
+        if (problem != null) Overlay.add(out, problem, Overlay.AMBER);
+
+        marks = found;
+    }
+
+    /** The ones the Bazaar doesn't sell. Nothing until it has answered, because it has most of them. */
+    private static Set<String> auctionTags(Set<String> tags) {
+        Set<String> out = new LinkedHashSet<>();
+        if (!KismetClient.prices().bazaarLoaded()) return out;
+        for (String tag : tags) {
+            PriceBook.Entry e = KismetClient.book().get(tag);
+            if (e != null ? e.market() == LootItem.Market.AH : !tag.startsWith("ENCHANTMENT_") && !tag.startsWith("SHARD_")) out.add(tag);
+        }
+        return out;
+    }
+
+    /** The chest's own colour, light enough to read on the panel. */
+    private static int color(String chest) {
+        return switch (chest) {
+            case "Wood" -> 0xFFC68B59;
+            case "Gold" -> 0xFFFACC15;
+            case "Diamond" -> 0xFF67E8F9;
+            case "Emerald" -> 0xFF4ADE80;
+            case "Obsidian" -> 0xFFC084FC;
+            case "Paid" -> 0xFFFB923C;
+            default -> 0xFFA8A29E;
+        };
+    }
+
+    // ---- drawing ----
+
+    static int left(AbstractContainerScreen<?> screen) {
+        return (screen.width - 176) / 2;
+    }
+
+    static int top(AbstractContainerScreen<?> screen) {
+        return (screen.height - (114 + ChestScanner.rows(screen) * 18)) / 2;
+    }
+
+    private static void drawColors(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
+        for (Mark m : marks) {
+            int x = left(screen) + m.slot().x, y = top(screen) + m.slot().y;
+            g.fill(x, y, x + 16, y + 16, m.color());
+        }
+    }
+
+    /** The feather in the lower right corner. */
+    private static void drawIcons(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
+        if (marks.isEmpty()) return;
+        if (feather == null) feather = new ItemStack(Items.FEATHER);
+        for (Mark m : marks) {
+            if (!m.feather()) continue;
+            g.pose().pushMatrix();
+            g.pose().translate(left(screen) + m.slot().x + 6, top(screen) + m.slot().y + 6);
+            g.pose().scale(0.7f, 0.7f);
+            g.fakeItem(feather, 0, 0);
+            g.pose().popMatrix();
+        }
+    }
+
+    private static List<String> lore(ItemStack stack) {
+        return ChestScanner.lore(stack).stream().map(ChestDetector::plain).toList();
+    }
+}

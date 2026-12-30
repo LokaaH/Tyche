@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "dev.lokaa.tyche.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ClientCommonPacketListenerMixin", "ClientPacketListenerMixin", "ContainerScreenAccessor", "CustomDataAccessor", "EntityRendererMixin", "MultiPlayerGameModeMixin", "ScreenMixin"],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

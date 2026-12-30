@@ -1,0 +1,18 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_VII",
+  "checked": "2026-12-30",
+  "baseCost": 0,
+  "quality": 140,
+  "plainQuality": 140,
+  "essenceWeight": 1,
+  "undeadEssence": 23,
+  "witherEssence": 30,
+  "shards": [],
+  "drops": [
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 17.2414, "maxChance": 36.8675},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 0.8621, "maxChance": 2.0122},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 35, "chance": 30.1724, "maxChance": 57.7734},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 30, "chance": 25.8621, "maxChance": 51.6734},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 30, "chance": 25.8621, "maxChance": 51.6734}
+  ]
+}

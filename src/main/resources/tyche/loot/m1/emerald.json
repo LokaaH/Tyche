@@ -1,0 +1,27 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_I",
+  "checked": "2026-12-30",
+  "baseCost": 500000,
+  "quality": 255,
+  "plainQuality": 255,
+  "essenceWeight": 1,
+  "undeadEssence": 45,
+  "witherEssence": 32,
+  "shards": ["SHARD_BONZO"],
+  "drops": [
+    {"id": "BONZO_STAFF", "addedCost": 2000000, "quality": 240, "weight": 1, "chance": 0.8695, "maxChance": 1.2936},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 1000000, "quality": 220, "weight": 2, "chance": 1.7391, "maxChance": 2.8982},
+    {"id": "BONZO_MASK", "addedCost": 1000000, "quality": 200, "weight": 2, "chance": 1.7391, "maxChance": 3.4391},
+    {"id": "RED_NOSE", "addedCost": 0, "quality": 180, "weight": 3, "chance": 2.6087, "maxChance": 5.1588},
+    {"id": "BALLOON_SNAKE", "addedCost": 0, "quality": 170, "weight": 3, "chance": 3.9668, "maxChance": 5.858},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 7, "chance": 9.3201, "maxChance": 13.4633},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 15, "chance": 25.1667, "maxChance": 34.9298},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 15, "chance": 25.1667, "maxChance": 34.9298},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 10, "chance": 17.3697, "maxChance": 25.4056},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 8, "chance": 14.0701, "maxChance": 20.86},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 1.8279, "maxChance": 2.8237},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 20, "chance": 39.9826, "maxChance": 50.1224},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 14, "chance": 31.784, "maxChance": 38.5321},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 14, "chance": 31.784, "maxChance": 38.5321}
+  ]
+}

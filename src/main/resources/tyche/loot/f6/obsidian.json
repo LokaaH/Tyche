@@ -1,0 +1,33 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_VI",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 330,
+  "plainQuality": 330,
+  "essenceWeight": 1,
+  "undeadEssence": 45,
+  "witherEssence": 28,
+  "shards": [],
+  "drops": [
+    {"id": "SUMMONING_RING", "addedCost": 11000000, "quality": 310, "weight": 1, "chance": 0.2237, "maxChance": 0.3695},
+    {"id": "NECROMANCER_SWORD", "addedCost": 9000000, "quality": 285, "weight": 2, "chance": 0.4474, "maxChance": 0.8282},
+    {"id": "NECROMANCER_LORD_LEGGINGS", "addedCost": 3000000, "quality": 260, "weight": 3, "chance": 0.6711, "maxChance": 1.2429},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 6, "chance": 1.3423, "maxChance": 2.6662},
+    {"id": "SOULWEAVER_GLOVES", "addedCost": 4000000, "quality": 250, "weight": 3, "chance": 0.6711, "maxChance": 1.3331},
+    {"id": "NECROMANCER_LORD_HELMET", "addedCost": 1000000, "quality": 240, "weight": 4, "chance": 0.8949, "maxChance": 1.8101},
+    {"id": "SADAN_BROOCH", "addedCost": 500000, "quality": 220, "weight": 4, "chance": 1.5105, "maxChance": 1.8295},
+    {"id": "NECROMANCER_LORD_BOOTS", "addedCost": 500000, "quality": 210, "weight": 6, "chance": 2.5441, "maxChance": 3.3069},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 0, "quality": 175, "weight": 9, "chance": 3.8182, "maxChance": 5.6102},
+    {"id": "ENCHANTMENT_ULTIMATE_SWARM_1", "addedCost": 0, "quality": 170, "weight": 15, "chance": 6.8527, "maxChance": 9.4142},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 40, "chance": 17.6494, "maxChance": 24.7393},
+    {"id": "GIANT_TOOTH", "addedCost": 0, "quality": 160, "weight": 15, "chance": 6.8546, "maxChance": 9.4939},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 40, "chance": 23.4867, "maxChance": 26.8251},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 40, "chance": 23.4867, "maxChance": 26.8251},
+    {"id": "ENCHANTMENT_ULTIMATE_LAST_STAND_1", "addedCost": 0, "quality": 100, "weight": 60, "chance": 36.2542, "maxChance": 41.1268},
+    {"id": "ENCHANTMENT_REJUVENATE_2", "addedCost": 0, "quality": 100, "weight": 60, "chance": 36.2542, "maxChance": 41.1268},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_2", "addedCost": 0, "quality": 100, "weight": 45, "chance": 28.735, "maxChance": 33.1217},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 45, "chance": 28.735, "maxChance": 33.1217},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 45, "chance": 28.735, "maxChance": 33.1217},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_2", "addedCost": 0, "quality": 100, "weight": 4, "chance": 2.8964, "maxChance": 3.53}
+  ]
+}

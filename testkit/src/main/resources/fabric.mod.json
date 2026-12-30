@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "tyche-testkit",
+  "version": "${version}",
+  "name": "Tyche Test Kit",
+  "description": "Imitates the Hypixel menus and chat that Tyche reads, inside a singleplayer world. Type /mock.",
+  "authors": ["Lokaa"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.lokaa.tyche.testkit.KismetTestKit"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "tyche": "*"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_II",
+  "checked": "2026-12-30",
+  "baseCost": 1000000,
+  "quality": 340,
+  "plainQuality": 340,
+  "essenceWeight": 1,
+  "undeadEssence": 65,
+  "witherEssence": 45,
+  "shards": ["SHARD_SCARF"],
+  "meterDrop": "RECOMBOBULATOR_3000",
+  "drops": [
+    {"id": "MASTER_SKULL_TIER_2", "addedCost": 0, "quality": 250, "weight": 3, "chance": 5.8815, "maxChance": 9.1032},
+    {"id": "RECOMBOBULATOR_3000", "addedCost": 5000000, "quality": 250, "weight": 3, "chance": 5.8815, "maxChance": 9.1032},
+    {"id": "STONE_BLADE", "addedCost": 1000000, "quality": 250, "weight": 2, "chance": 3.921, "maxChance": 6.0688},
+    {"id": "ADAPTIVE_BELT", "addedCost": 0, "quality": 240, "weight": 3, "chance": 7.1683, "maxChance": 9.7466},
+    {"id": "FUMING_POTATO_BOOK", "addedCost": 750000, "quality": 220, "weight": 3, "chance": 8.8205, "maxChance": 10.639},
+    {"id": "RED_SCARF", "addedCost": 0, "quality": 210, "weight": 1, "chance": 2.9546, "maxChance": 3.663},
+    {"id": "SCARF_STUDIES", "addedCost": 0, "quality": 170, "weight": 4, "chance": 12.619, "maxChance": 18.1082},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 17.2263, "maxChance": 22.4255},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 22.0414, "maxChance": 26.7089},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 5, "chance": 22.0414, "maxChance": 26.7089},
+    {"id": "NECROMANCER_BROOCH", "addedCost": 0, "quality": 110, "weight": 5, "chance": 22.1966, "maxChance": 27.3422},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 10, "chance": 44.0782, "maxChance": 48.3095},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 2, "chance": 10.919, "maxChance": 13.1572},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 10, "chance": 60.1416, "maxChance": 57.4334}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "tyche-testkit-test",
+  "version": "1.0.0",
+  "name": "Tyche Test Kit run-through",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["dev.lokaa.tyche.testkit.test.RunThrough"]
+  },
+  "mixins": ["tyche-gametest.mixins.json"],
+  "depends": {
+    "tyche-testkit": "*",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/The_Catacombs_-_Floor_V",
+  "checked": "2026-12-30",
+  "baseCost": 100000,
+  "quality": 180,
+  "plainQuality": 180,
+  "essenceWeight": 1,
+  "undeadEssence": 15,
+  "witherEssence": 12,
+  "shards": [],
+  "drops": [
+    {"id": "ENCHANTMENT_OVERLOAD_1", "addedCost": 150000, "quality": 170, "weight": 2, "chance": 1.0929, "maxChance": 1.0929},
+    {"id": "HOT_POTATO_BOOK", "addedCost": 0, "quality": 160, "weight": 5, "chance": 2.7322, "maxChance": 4.2659},
+    {"id": "ENCHANTMENT_LETHALITY_6", "addedCost": 0, "quality": 160, "weight": 5, "chance": 2.7322, "maxChance": 4.2659},
+    {"id": "DARK_ORB", "addedCost": 150000, "quality": 160, "weight": 3, "chance": 1.6393, "maxChance": 2.5595},
+    {"id": "ENCHANTMENT_ULTIMATE_COMBO_1", "addedCost": 0, "quality": 120, "weight": 16, "chance": 8.7432, "maxChance": 17.5741},
+    {"id": "ENCHANTMENT_ULTIMATE_NO_PAIN_NO_GAIN_1", "addedCost": 0, "quality": 120, "weight": 16, "chance": 8.7432, "maxChance": 17.5741},
+    {"id": "ENCHANTMENT_ULTIMATE_WISE_1", "addedCost": 0, "quality": 100, "weight": 20, "chance": 19.6955, "maxChance": 21.6581},
+    {"id": "ENCHANTMENT_ULTIMATE_BANK_1", "addedCost": 0, "quality": 100, "weight": 15, "chance": 14.7717, "maxChance": 16.5476},
+    {"id": "ENCHANTMENT_ULTIMATE_WISDOM_1", "addedCost": 0, "quality": 100, "weight": 15, "chance": 14.7717, "maxChance": 16.5476},
+    {"id": "ENCHANTMENT_ULTIMATE_JERRY_1", "addedCost": 0, "quality": 100, "weight": 1, "chance": 0.9848, "maxChance": 1.1535},
+    {"id": "ENCHANTMENT_REJUVENATE_1", "addedCost": 0, "quality": 80, "weight": 40, "chance": 43.5423, "maxChance": 46.6725},
+    {"id": "ENCHANTMENT_FEATHER_FALLING_6", "addedCost": 0, "quality": 80, "weight": 25, "chance": 29.893, "maxChance": 34.3056},
+    {"id": "ENCHANTMENT_INFINITE_QUIVER_6", "addedCost": 0, "quality": 80, "weight": 20, "chance": 24.5009, "maxChance": 30.3609}
+  ]
+}
