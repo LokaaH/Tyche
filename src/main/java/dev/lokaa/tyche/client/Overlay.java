@@ -740,7 +740,7 @@ public final class Overlay {
         if (r.slot1() != null) drops.add(r.slot1().item().name() + " " + fmtCoins(r.slot1().value(), false));
         if (r.slot2() != null) drops.add(r.slot2().item().name() + " " + fmtCoins(r.slot2().value(), false));
         for (ChestEvaluator.Extra x : r.extras()) drops.add(x.name() + " " + fmtCoins(x.afterTax(), false));
-        lastChest += ": " + (drops.isEmpty() ? "" : String.join(", ", drops) + ", ") + "guaranteed drops " + fmtCoins(r.guaranteed(), false) + (r.guaranteedFromChest() ? "" : " (table)")
+        lastChest += ": " + (drops.isEmpty() ? "" : String.join(", ", drops) + ", ") + "guaranteed drops " + fmtCoins(r.guaranteed(), false) + (r.guaranteedShown() == GuaranteedLoot.Shown.ALL ? "" : r.guaranteedShown() == GuaranteedLoot.Shown.PARTLY ? " (partly table)" : " (table)")
                 + ", key " + fmtCoins(r.keyCost(), false);
         profit(out, r.current());
         if (waiting == null && r.unknown().isEmpty() && !pick.guessed()) {

@@ -420,11 +420,11 @@ class RngMeterTest {
     void neverSendsYouAfterADropWithoutAPrice() {
         LootTables.Floor f7 = LootTables.floor("F7");
         PriceBook book = new PriceBook();
-        for (LootItem it : f7.items()) if (!it.tag().equals("PRECURSOR_GEAR")) book.putAverage(it.tag(), auction(it.tag().equals("GOLDOR_THE_FISH") ? 50_000_000_000.0 : 5_000_000));
+        for (LootItem it : f7.items()) if (!List.of("WITHER_HELMET", "WITHER_BLOOD").contains(it.tag())) book.putAverage(it.tag(), auction(it.tag().equals("GOLDOR_THE_FISH") ? 50_000_000_000.0 : 5_000_000));
         for (String selected : List.of("NECRON_HANDLE", "NONE")) {
             RngMeterState st = meter(100, selected, null);
             var r = RngMeterAdvisor.rank(f7, st, new Settings().normalise(), book);
-            assertEquals("PRECURSOR_GEAR", r.options().get(0).item().tag(), "or this proves nothing");
+            assertFalse(r.options().get(0).priced(), "or this proves nothing");
             assertTrue(RngMeterAdvisor.advise(f7, st, r).target().priced(), selected);
         }
     }
@@ -1091,5 +1091,30 @@ class RngMeterTest {
         }
         assertEquals(worth[0], worth[1], 1e-6);
         assertTrue(worth[0] > 0 && fresh[1] > fresh[0]);
+    }
+
+    /** A meter of three runs, with every way to play it worked out by hand: a round's copies by the runs it takes. */
+    @Test
+    void copiesAreToldApartByHowTheyCome() {
+        for (double p0 : new double[]{0, 0.02, 0.1, 0.4, 1}) {
+            RngMeterPolicy.Result r = RngMeterPolicy.solve(w -> MeterOdds.once(p0, w), 900, 300);
+            double early = MeterOdds.once(p0, 5 / 3.0), late = MeterOdds.once(p0, 7 / 3.0);
+            RngMeterPolicy.Copies best = null;
+            for (int play = 0; play < 4; play++) {
+                double first = (play & 1) != 0 ? early : 0, second = (play & 2) != 0 ? late : 0;
+                double runs = 1 + (1 - first) + (1 - first) * (1 - second);
+                double more1 = first > 0 ? early - p0 : 0, more2 = second > 0 ? (1 - first) * (late - p0) : 0;
+                var c = new RngMeterPolicy.Copies((1 - first) * (1 - second) * (1 - p0) / runs, (more1 + more2) / runs, (more1 * -1 / 3 + more2 / 3) / runs);
+                if (best == null || c.all() > best.all() + 1e-12) best = c;
+            }
+            assertEquals(best.all(), r.gainPerRun(), 1e-9, "" + p0);
+            assertEquals(best.sure(), r.gain().sure(), 1e-9, "" + p0);
+            assertEquals(best.lucky(), r.gain().lucky(), 1e-9, "" + p0);
+            assertEquals(best.tilt(), r.gain().tilt(), 1e-9, "" + p0);
+            assertEquals(0, r.progress(0).all(), 1e-9);
+        }
+        // 5 coins for one from a full meter, 7 for a lucky one at twice the weight and 9 at three times, so 7.5 at 2.25 times.
+        assertEquals(2 * 5 + 4 * 7.5, new RngMeterPolicy.Copies(2, 4, 4 * 0.25).coins(new RngMeterPolicy.Added(5, 7, 9)), 1e-12);
+        assertEquals(0, new RngMeterPolicy.Copies(1, 0, 0).coins(RngMeterPolicy.Added.always(-5)));
     }
 }

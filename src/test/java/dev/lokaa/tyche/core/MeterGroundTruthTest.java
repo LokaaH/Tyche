@@ -1,5 +1,6 @@
 package dev.lokaa.tyche.core;
 
+import java.util.Random;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -230,5 +231,96 @@ class MeterGroundTruthTest {
             sum += e.getValue()[0] * Math.max(0, price - cost);
         }
         return sum;
+    }
+
+    /** Coins a run makes from these chests when it can claim another chest for {@code other} instead. */
+    private static double average(LootTables.Floor floor, Chest c, Map<Long, double[]> sets, int at, double[] prices, double other) {
+        double sum = 0;
+        for (Map.Entry<Long, double[]> e : sets.entrySet()) {
+            double value = 0, cost = floor.cost(List.of());
+            for (int i = 0; i < c.ids().size(); i++) {
+                if ((e.getKey() & 1L << i) == 0) continue;
+                value += prices[i];
+                cost = Math.max(cost, floor.item(c.ids().get(i)).chestCost());
+            }
+            sum += e.getValue()[at] * Math.max(0, value - cost - other);
+        }
+        return sum;
+    }
+
+    /**
+     * What the advice says a meter earns, against playing it run by run with the average chest of each weight, as worked out here. The cheap
+     * drops are the hard ones: they earn by the loot they push out or leave room for, and that differs between a full meter, which puts
+     * them in first, and a lucky draw. Counting both the same was up to 15% off for M7's Recombobulator at the prices of 30 December 2026.
+     */
+    @Test
+    void theAdviceCountsTheCoinsThatTheMeterMakes() throws IOException {
+        Random random = new Random(3);
+        double apart = 0;
+        for (String id : List.of("F1", "F5", "M4", "M7")) {
+            Chest c = chests().stream().filter(f -> f.table().equals(id)).findFirst().orElseThrow();
+            LootTables.Floor floor = LootTables.floor(id);
+            Settings s = new Settings().normalise();
+            s.countEssence = false;
+            s.bzTaxPct = s.ahTaxPct = 0;
+            for (LootTables.Floor f : LootTables.tables()) if (f.id().equals(id)) for (LootItem it : f.items()) s.manualPrices.put(it.tag(), 0.0);
+            for (String shard : GuaranteedLoot.floor(id).shards()) s.manualPrices.put(shard, 0.0);
+            double[] prices = c.ids().stream().mapToDouble(key -> {
+                double price = random.nextDouble() * 2 * Math.max(200_000, floor.cost(List.of()));
+                s.manualPrices.put(floor.item(key).tag(), price);
+                return price;
+            }).toArray();
+            double other = 0;
+            for (LootTables.Floor f : LootTables.tables()) {
+                if (f.id().equals(id) && f != floor) other += KismetCalculator.compute(f, s, new PriceBook(), 0).fresh().gainOver(other);
+            }
+            int quality = ChestQuality.quality(id, s);
+            RngMeterState st = new RngMeterState();
+            for (LootItem it : RngMeterAdvisor.drops(floor, st)) MeterOdds.prepare(id, quality, it.key());
+            RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, s, new PriceBook());
+            for (String key : List.of("RECOMBOBULATOR_3000", id.equals("F1") ? "ENCHANTMENT_REJUVENATE_1" : id.equals("M4") ? "ENCHANTMENT_REJUVENATE_2" : "ENCHANTMENT_REJUVENATE_3")) {
+                int target = c.ids().indexOf(key);
+                RngMeterAdvisor.Option option = ranking.of(key);
+                int n = (int) Math.ceil(option.required() / 300 - 1 - 1e-9);
+                double[] filled = new double[n + 1];
+                for (int left = 1; left <= n; left++) filled[left] = 1 - left * 300 / option.required();
+                Map<Long, double[]> drawn = sets(c, quality, target, false, filled);
+                double usual = average(floor, c, sets(c, quality, target, false, 0), 0, prices, other);
+                double p0 = holding(sets(c, quality, target, false, 0), target);
+                double[] odds = new double[n + 1], coins = new double[n + 1], runs = new double[n + 1];
+                drawn.forEach((set, p) -> {
+                    if ((set & 1L << target) != 0) for (int x = 0; x <= n; x++) odds[x] += p[x];
+                });
+                // From a run that brings the drop for sure back to an empty meter: the runs of a round, and the coins above the usual ones.
+                double sure = average(floor, c, sets(c, quality, target, true, 0), 0, prices, other) - usual;
+                coins[0] = sure;
+                runs[0] = 1;
+                for (int left = 1; left <= n; left++) {
+                    boolean on = option.required() - (left + 1) * 300 < option.required() * option.offPercent() / 100;
+                    coins[left] = (on ? average(floor, c, drawn, left, prices, other) - usual : 0) + (on ? 1 - odds[left] : 1) * coins[left - 1];
+                    runs[left] = 1 + (on ? 1 - odds[left] : 1) * runs[left - 1];
+                }
+                double empty = option.required() / 300 - 1;
+                int low = (int) empty;
+                double share = empty - low;
+                int next = Math.min(low + 1, n);
+                double byHand = (coins[low] * (1 - share) + coins[next] * share) / (runs[low] * (1 - share) + runs[next] * share);
+                String at = id + " " + key;
+                assertEquals(Math.max(0, byHand), option.coinsPerRun(), Math.max(100, 0.015 * Math.abs(byHand)), at);
+
+                // One drop more, at half the meter and at a full one's weight.
+                Map<Long, double[]> raised = sets(c, quality, target, false, 0.5, 1);
+                RngMeterPolicy.Added one = KismetCalculator.compute(floor, s, new PriceBook(), 0).fresh().adds(key, id, quality, other);
+                double[] times = {0, 0};
+                raised.forEach((set, p) -> {
+                    if ((set & 1L << target) != 0) for (int x = 0; x < 2; x++) times[x] += p[x];
+                });
+                assertEquals((average(floor, c, raised, 0, prices, other) - usual) / (times[0] - p0), one.middle(), 5 + 1e-4 * Math.abs(one.middle()), at);
+                assertEquals((average(floor, c, raised, 1, prices, other) - usual) / (times[1] - p0), one.full(), 5 + 1e-4 * Math.abs(one.full()), at);
+                assertEquals(sure / (1 - p0), one.sure(), 5 + 1e-4 * Math.abs(one.sure()), at);
+                apart = Math.max(apart, Math.abs(one.middle() - one.sure()) / Math.abs(one.sure()));
+            }
+        }
+        assertTrue(apart > 0.05, "or this proves nothing: " + apart);
     }
 }

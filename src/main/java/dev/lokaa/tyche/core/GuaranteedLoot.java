@@ -15,6 +15,22 @@ public final class GuaranteedLoot {
     /** @param shards the chest holds one of these, each as likely as the others; empty on most floors */
     public record Entry(int undead, int wither, List<String> shards) {}
 
+    /** How much of a chest's guaranteed loot the chest showed. What it didn't counts as in an average chest. */
+    public enum Shown {
+        ALL(null), PARTLY("partly from the table"), NOTHING("from the table");
+
+        /** Where the rest is from, for the breakdown, or null. */
+        final String note;
+
+        Shown(String note) {
+            this.note = note;
+        }
+
+        static Shown of(boolean any, boolean all) {
+            return all ? ALL : any ? PARTLY : NOTHING;
+        }
+    }
+
     private static final Map<String, Entry> FLOORS = new HashMap<>();
 
     static {
@@ -37,11 +53,16 @@ public final class GuaranteedLoot {
      * spends leftover quality on. 0 when you chose not to count essence.
      */
     static double essence(LootTables.Floor floor, Settings s, PriceBook prices) {
+        return essence(UNDEAD, floor, s, prices) + essence(WITHER, floor, s, prices);
+    }
+
+    /** The same for one of the two kinds. Every chest with a table holds both. */
+    static double essence(String kind, LootTables.Floor floor, Settings s, PriceBook prices) {
         if (!s.countEssence) return 0;
         Entry e = floor(floor.table());
-        Map<String, Double> rolled = ChestRolls.chances(floor.table(), ChestQuality.quality(floor.table(), s));
-        return (e.undead() + rolled.get(ChestRolls.UNDEAD_ESSENCE)) * ChestEvaluator.extraUnitAfterTax(UNDEAD, s, prices)
-                + (e.wither() + rolled.get(ChestRolls.WITHER_ESSENCE)) * ChestEvaluator.extraUnitAfterTax(WITHER, s, prices);
+        boolean undead = kind.equals(UNDEAD);
+        double rolled = ChestRolls.chances(floor.table(), ChestQuality.quality(floor.table(), s)).get(undead ? ChestRolls.UNDEAD_ESSENCE : ChestRolls.WITHER_ESSENCE);
+        return ((undead ? e.undead() : e.wither()) + rolled) * ChestEvaluator.extraUnitAfterTax(kind, s, prices);
     }
 
     /** Average value after tax of a fresh chest's guaranteed shard, 0 on floors without one. */

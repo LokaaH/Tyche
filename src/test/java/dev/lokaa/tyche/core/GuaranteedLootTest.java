@@ -1,5 +1,6 @@
 package dev.lokaa.tyche.core;
 
+import dev.lokaa.tyche.core.GuaranteedLoot.Shown;
 import dev.lokaa.tyche.core.LootItem.Market;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,7 +75,7 @@ class GuaranteedLootTest {
 
     @Test
     void whatTheChestDoesNotShowIsTakenAsAverage() {
-        double shard = m7(0, item(null, "Undead Essence x130", 1)).guaranteedValue() - 130 * 400;
+        double shard = m7(0, item(null, "Undead Essence x130", 1), item(null, "Wither Essence x100", 1)).guaranteedValue() - 130 * 400 - 100 * 2000;
         assertEquals(400_000, shard, 1e-6);
         assertEquals(GuaranteedLoot.value(M7, s, book), m7(0).guaranteedValue(), 1e-6);
     }
@@ -128,5 +129,65 @@ class GuaranteedLootTest {
             ev.add(KuudraCalculator.evaluate(KuudraTables.tier("INFERNAL"), s, book, chest("Paid Chest", null)).rerollEv());
         }
         assertTrue(ev.get(0) > 500_000 && ev.get(1) < 10_000_000, ev.toString());
+    }
+
+    /** Each kind for itself: one that the menu didn't show counts as on average, and none of those it showed counts again. */
+    @Test
+    void aKindTheChestDoesNotShowDoesNotGoMissing() {
+        ChestReading.ChestItem undead = item(null, "Undead Essence x130", 1), wither = item(null, "Wither Essence x100", 1), shard = item("ATTRIBUTE_SHARD", "Apex Dragon Shard", 1);
+        double usualUndead = GuaranteedLoot.essence(GuaranteedLoot.UNDEAD, M7, s, book), usualWither = GuaranteedLoot.essence(GuaranteedLoot.WITHER, M7, s, book);
+        assertEquals(GuaranteedLoot.essence(M7, s, book), usualUndead + usualWither, 1e-6);
+        assertTrue(usualUndead > 400 * GuaranteedLoot.floor("M7").undead() && usualWither > 2000 * GuaranteedLoot.floor("M7").wither());
+        assertEquals(usualUndead + 200_000 + 300_000, m7(0, wither, shard).guaranteedValue(), 1e-6);
+        assertEquals(52_000 + usualWither + 300_000, m7(0, undead, shard).guaranteedValue(), 1e-6);
+        assertEquals(52_000 + 200_000 + 400_000, m7(0, undead, wither).guaranteedValue(), 1e-6);
+        for (ChestEvaluator.Evaluation ev : List.of(m7(0, wither, shard), m7(0, undead, shard), m7(0, undead, wither))) assertEquals(Shown.PARTLY, ev.guaranteedShown());
+        assertEquals(Shown.ALL, m7(0, undead, wither, shard).guaranteedShown());
+        assertEquals(Shown.NOTHING, m7(0).guaranteedShown());
+        // An amount nobody expects counts as it is, also in two stacks.
+        assertEquals(400 + 200_000 + 300_000, m7(0, item(null, "Undead Essence x1", 1), wither, shard).guaranteedValue(), 1e-6);
+        assertEquals(2 * 52_000 + 200_000 + 300_000, m7(0, undead, undead, wither, shard).guaranteedValue(), 1e-6);
+        // Essence that doesn't count isn't missed either.
+        s.countEssence = false;
+        assertEquals(300_000, m7(0, shard).guaranteedValue(), 1e-6);
+        assertEquals(Shown.ALL, m7(0, shard).guaranteedShown());
+    }
+
+    /** Infernal's three, each missing in turn. What isn't shown counts as on average, in this chest and in a fresh one. */
+    @Test
+    void kuudraFillsInOnlyWhatIsMissing() {
+        KuudraTables.Tier t = KuudraTables.tier("INFERNAL");
+        List<ChestReading.ChestItem> loot = List.of(item(null, "Crimson Essence x1900", 1), item("KUUDRA_TEETH", "Kuudra Teeth", 4), item("ATTRIBUTE_SHARD", "Kraken Shard", 2));
+        double[] shown = {1_900_000, 80_000, 400_000}, usual = {2_000_000, 70_000, 300_000};
+        for (int gone = 0; gone < 8; gone++) {
+            List<ChestReading.ChestItem> left = new ArrayList<>();
+            double here = 0, fresh = 0;
+            for (int i = 0; i < 3; i++) {
+                boolean there = (gone >> i & 1) == 0;
+                if (there) left.add(loot.get(i));
+                here += there ? shown[i] : usual[i];
+                // The essence is the same in every chest, so what this one shows is right for a fresh one too.
+                fresh += there && i == 0 ? shown[i] : usual[i];
+            }
+            KuudraCalculator.Result r = KuudraCalculator.evaluate(t, s, book, chest("Paid Chest", null, left.toArray(ChestReading.ChestItem[]::new)));
+            assertEquals(here, r.guaranteed(), 1e-6, "without " + gone);
+            assertEquals(fresh, r.freshGuaranteed(), 1e-6, "without " + gone);
+            assertEquals(gone == 0 ? Shown.ALL : gone == 7 ? Shown.NOTHING : Shown.PARTLY, r.guaranteedShown());
+            assertEquals(List.of("its rolled drops"), r.unknown());
+        }
+    }
+
+    /** The wiki doesn't say what the other tiers' chests all have, so nothing is made up there. Without its essence a chest isn't judged. */
+    @Test
+    void anotherTiersChestWithoutEssenceIsIncomplete() {
+        KuudraTables.Tier t = KuudraTables.tier("BURNING");
+        ChestReading.ChestItem teeth = item("KUUDRA_TEETH", "Kuudra Teeth", 2);
+        KuudraCalculator.Result r = KuudraCalculator.evaluate(t, s, book, chest("Paid Chest", null, teeth));
+        assertEquals(40_000, r.guaranteed(), 1e-6);
+        assertTrue(r.unknown().contains("its Crimson Essence"));
+        r = KuudraCalculator.evaluate(t, s, book, chest("Paid Chest", null, teeth, item(null, "Crimson Essence x300", 1)));
+        assertEquals(340_000, r.guaranteed(), 1e-6);
+        assertEquals(Shown.ALL, r.guaranteedShown());
+        assertEquals(List.of("its rolled drops"), r.unknown());
     }
 }

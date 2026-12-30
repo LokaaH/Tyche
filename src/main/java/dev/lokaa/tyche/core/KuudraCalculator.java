@@ -72,7 +72,9 @@ public final class KuudraCalculator {
     }
 
     /**
-     * @param guaranteed  value of the drops every Paid Chest of the tier has, in this chest
+     * @param guaranteed  value of the drops every Paid Chest of the tier has, in this chest. Each that it doesn't show counts as the tier's
+     *                    average. On a tier whose average isn't known, only missing essence is noticed, and is one of {@code unknown}
+     * @param guaranteedShown how much of them this chest shows
      * @param freshGuaranteed the same in an average fresh one
      * @param extras      other loot, such as a dye. Only this chest has it, so a reroll loses it
      * @param unknown     names of the loot that nothing says the worth of: no price, or not recognised
@@ -82,7 +84,7 @@ public final class KuudraCalculator {
      * @param rerollUnder reroll any chest making less than this, by enough (EV when the Kismet doesn't pay for itself)
      * @param kismetPays  false when a bought Kismet costs more than a reroll is worth on average
      */
-    public record Result(Tier tier, Pick slot1, Pick slot2, double guaranteed, double freshGuaranteed, boolean guaranteedFromChest,
+    public record Result(Tier tier, Pick slot1, Pick slot2, double guaranteed, double freshGuaranteed, GuaranteedLoot.Shown guaranteedShown,
                          List<ChestEvaluator.Extra> extras, List<String> unknown,
                          double keyCost, double current, double rerollEv, double kismet, double after,
                          double free, double delta, Kind kind, double rerollUnder, boolean kismetPays) {}
@@ -90,7 +92,10 @@ public final class KuudraCalculator {
     private static final Pattern KEY = Pattern.compile("\\b(basic|hot|burning|fiery|infernal)?\\s*kuudra key\\b");
     private static final Pattern VITALITY = Pattern.compile("^ENCHANTMENT_(STRONG_MANA|HARDENED_MANA|FEROCIOUS_MANA|MANA_VAMPIRE)_(\\d)$");
     static final String CRIMSON_ESSENCE = "ESSENCE_CRIMSON";
-    /** What a Paid Chest always has next to its two rolled drops, on every tier (wiki, Kuudra/Loot). */
+    /**
+     * What a Paid Chest has next to its two rolled drops. The wiki lists it for Infernal only (Kuudra/Loot), and the Basic chest that Lokaa
+     * showed on 30 December 2026 had all three as well.
+     */
     private static final Set<String> ALWAYS = Set.of(CRIMSON_ESSENCE, "KUUDRA_TEETH", "SHARD_KRAKEN");
     private static final String[] TIER_BY_LEVEL = {null, "BASIC", "HOT", "BURNING", "FIERY", "INFERNAL"};
 
@@ -302,10 +307,10 @@ public final class KuudraCalculator {
         Tier tier = odds(any, s, items);
         Placed placed = place(tier, s, prices, items);
         Pick p1 = placed.slot1(), p2 = placed.slot2();
-        // Guaranteed drops: as the chest shows them, else the tier's defaults. Anything else is only in this chest.
+        // Guaranteed drops: each as the chest shows it, else the tier's average. Anything else is only in this chest.
         double g = 0, extra = 0;
         Map<String, Integer> shown = new HashMap<>();
-        boolean fromChest = false;
+        Set<String> there = new HashSet<>();
         List<ChestEvaluator.Extra> extras = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
         for (Pick p : new Pick[]{p1, p2}) {
@@ -330,20 +335,24 @@ public final class KuudraCalculator {
                 }
                 continue;
             }
+            there.add(tag);
+            if (!KismetCalculator.hasPrice(tag, s, prices)) unknown.add(ChestEvaluator.label(ci.item()));
             double unit = ChestEvaluator.extraUnitAfterTax(tag, s, prices);
             if (unit <= 0) continue;
             int count = ci.count();
             g += unit * count * amountBoost(tag, s);
             shown.merge(tag, count, Integer::sum);
-            fromChest = true;
         }
         if (unplaced > 0) unknown.add(unplaced == 1 ? "a rolled drop" : "its rolled drops");
-        if (!fromChest) {
-            for (Guaranteed gd : tier.guaranteed()) {
-                Double p = prices.unit(gd.tag(), s);
-                g += KismetCalculator.afterTax(average(gd, s) * (p != null ? p : gd.defaultUnitPrice()), Market.BZ, s, prices);
-            }
+        boolean all = there.contains(CRIMSON_ESSENCE);
+        for (Guaranteed gd : tier.guaranteed()) {
+            if (there.contains(gd.tag())) continue;
+            all = false;
+            Double p = prices.unit(gd.tag(), s);
+            g += KismetCalculator.afterTax(average(gd, s) * (p != null ? p : gd.defaultUnitPrice()), Market.BZ, s, prices);
         }
+        // Nobody knows what the other tiers' chests all have, but none was seen without essence, and it pays for most of the key.
+        if (tier.guaranteed().isEmpty() && !all) unknown.add("its Crimson Essence");
         // A reroll rolls their amounts again. The essence is the same in every chest, so what this one shows is right for a fresh one too.
         double fresh = g;
         for (Guaranteed gd : tier.guaranteed()) {
@@ -384,7 +393,7 @@ public final class KuudraCalculator {
         double keep = Math.max(free, cur);
         double limit = after - MARGIN * kis;
         Kind kind = limit > keep ? Kind.KISMET : cur > 0 ? Kind.KEEP : Kind.DONT_KISMET;
-        return new Result(tier, p1, p2, g, fresh, fromChest, extras, unknown, key, cur, ev, kis, after, free, after - keep, kind,
+        return new Result(tier, p1, p2, g, fresh, GuaranteedLoot.Shown.of(!there.isEmpty(), all), extras, unknown, key, cur, ev, kis, after, free, after - keep, kind,
                 limit > free ? limit : ev, limit > free);
     }
 

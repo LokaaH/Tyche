@@ -30,7 +30,8 @@ public final class ChestEvaluator {
 
     /**
      * @param guaranteedValue essence (unless you don't count it) and the floor's guaranteed shard, as the chest shows them,
-     *                        or the floor's average for whichever of the two the chest doesn't show
+     *                        and the floor's average of each kind that the chest doesn't show
+     * @param guaranteedShown how much of that the chest shows
      * @param net             loot value minus the cost, below 0 for a chest that loses coins
      * @param currentProfit   profit used for the verdict, so what a reroll gives up: net, but at least 0 because a bad chest can be left closed
      * @param cost            the cost used (shown in the chest, else the table's)
@@ -40,7 +41,7 @@ public final class ChestEvaluator {
      * @param unpriced        ids and names of the drops that nothing gives a price for, extras included. They count as 0
      * @param unrecognised    names of the loot the mod could not identify
      */
-    public record Evaluation(List<Match> matches, List<Extra> extras, double tableValue, double guaranteedValue, double extraValue,
+    public record Evaluation(List<Match> matches, List<Extra> extras, double tableValue, double guaranteedValue, GuaranteedLoot.Shown guaranteedShown, double extraValue,
                              double cost, boolean costFromChest, double net, double currentProfit, String bestKey,
                              boolean hasRngTarget, Map<String, String> unpriced, List<String> unrecognised) {
 
@@ -52,6 +53,8 @@ public final class ChestEvaluator {
         }
     }
 
+    /** Stands for whichever of a floor's guaranteed shards the chest holds. */
+    private static final String SHARD_READ = "SHARD";
     private static final Pattern ESSENCE = Pattern.compile("^(\\w+) Essence(?: x(\\d+))?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern SHARD = Pattern.compile("^(.+) Shard(?: x\\d+)?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern COUNT_SUFFIX = Pattern.compile("\\s+x\\d+$");
@@ -156,7 +159,8 @@ public final class ChestEvaluator {
         List<String> unrecognised = new ArrayList<>();
         Map<String, String> unpriced = new LinkedHashMap<>();
         double tableValue = 0, extraValue = 0;
-        Double essence = null, shard = null;
+        double guaranteed = 0;
+        Set<String> sure = new HashSet<>();
         List<String> shards = GuaranteedLoot.floor(floor.table()).shards();
         String target = s.floor(floor.id()).rngTarget;
         boolean hasTarget = false;
@@ -179,11 +183,13 @@ public final class ChestEvaluator {
             int count = count(ci);
             double unit = extraUnitAfterTax(tag, s, prices);
             if (GuaranteedLoot.isEssence(tag)) {
-                essence = (essence == null ? 0 : essence) + (s.countEssence ? unit * count : 0);
+                guaranteed += s.countEssence ? unit * count : 0;
+                sure.add(tag);
                 continue;
             }
             if (shards.contains(tag)) {
-                shard = (shard == null ? 0 : shard) + unit * count;
+                guaranteed += unit * count;
+                sure.add(SHARD_READ);
                 continue;
             }
             extras.add(new Extra(tag, ci.name(), count, unit * count));
@@ -191,8 +197,17 @@ public final class ChestEvaluator {
             if (!KismetCalculator.hasPrice(tag, s, prices)) unpriced.put(tag, label(ci));
         }
 
-        double guaranteed = (essence != null ? essence : GuaranteedLoot.essence(floor, s, prices))
-                + (shard != null ? shard : GuaranteedLoot.shard(floor, s, prices));
+        // Each kind for itself, so that one the chest didn't show isn't taken for one it doesn't have.
+        boolean any = !sure.isEmpty(), all = true;
+        for (String kind : List.of(GuaranteedLoot.UNDEAD, GuaranteedLoot.WITHER)) {
+            if (sure.contains(kind)) continue;
+            guaranteed += GuaranteedLoot.essence(kind, floor, s, prices);
+            all &= !s.countEssence;
+        }
+        if (!shards.isEmpty() && !sure.contains(SHARD_READ)) {
+            guaranteed += GuaranteedLoot.shard(floor, s, prices);
+            all = false;
+        }
 
         Match best = null;
         double bestNet = -1, discount = ChestDiscount.multiplier(s, prices);
@@ -210,7 +225,7 @@ public final class ChestEvaluator {
         }
         double value = tableValue + guaranteed + extraValue;
         double net = value - cost;
-        return new Evaluation(matches, extras, tableValue, guaranteed, extraValue, cost, fromChest, net, Math.max(0, net),
+        return new Evaluation(matches, extras, tableValue, guaranteed, GuaranteedLoot.Shown.of(any, all), extraValue, cost, fromChest, net, Math.max(0, net),
                 best == null ? "DUD" : best.item().key(), hasTarget, unpriced, unrecognised);
     }
 

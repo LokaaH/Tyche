@@ -2,11 +2,11 @@ package dev.lokaa.tyche.core;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Reward chest quality, the budget a dungeon chest spends on loot, from the wiki's Dungeon Reward Chest page:
@@ -65,15 +65,13 @@ public final class ChestQuality {
             }
             needed.put(table, qualities);
         }
-        // Then what a meter does to each drop of the top chests, first to the selected ones: the meter's advice goes by it.
+        // Then what a meter does to the selected drops, which a verdict goes by. The others only matter once somebody looks at a floor's
+        // meter: see warmUpMeter.
         List<Runnable> meters = new ArrayList<>();
         for (LootTables.Floor f : LootTables.all().values()) {
             int quality = quality(f.table(), s.lootBoosts(), true);
             for (LootItem it : f.items()) {
-                if (!it.rngEligible() || !ChestRolls.rolls(f.table(), it.key())) continue;
-                Runnable curve = () -> MeterOdds.prepare(f.table(), quality, it.key());
-                if (it.key().equals(s.floor(f.id()).rngTarget)) meters.addFirst(curve);
-                else meters.add(curve);
+                if (it.key().equals(s.floor(f.id()).rngTarget)) meters.add(() -> MeterOdds.prepare(f.table(), quality, it.key()));
             }
         }
         background(() -> {
@@ -102,13 +100,26 @@ public final class ChestQuality {
         background(() -> chests.forEach(Runnable::run));
     }
 
-    /** The meters whose odds were asked for, by table and quality. */
-    private static final Set<String> METERS = ConcurrentHashMap.newKeySet();
+    private record Meter(String table, int quality) {}
 
-    /** Works out one floor's meter ahead of the others, because its advice waits for it. Asking again does nothing. */
+    /** How many meters to keep: every floor's, and two more for boosts that just changed. An M7 one takes about 4 MB, most far less. */
+    private static final int METERS_KEPT = 16;
+    /** The meters whose odds were asked for. */
+    private static final Map<Meter, Boolean> METERS = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Meter, Boolean> eldest) {
+            if (size() <= METERS_KEPT) return false;
+            MeterOdds.forget(eldest.getKey().table(), eldest.getKey().quality());
+            return true;
+        }
+    };
+
+    /** Works out one floor's meter in the background, because its advice waits for it. Asking again does nothing. */
     public static void warmUpMeter(LootTables.Floor f, Settings s) {
         int quality = quality(f.table(), s);
-        if (!METERS.add(f.table() + " " + quality)) return;
+        synchronized (METERS) {
+            if (METERS.put(new Meter(f.table(), quality), true) != null) return;
+        }
         background(() -> f.items().stream().filter(LootItem::rngEligible).forEach(it -> MeterOdds.prepare(f.table(), quality, it.key())));
     }
 
