@@ -390,6 +390,7 @@ this year's. Whenever you open `/dyes`, the mod reads them there too, and what i
 The mod reads your RNG meters itself, so there is nothing to type in:
 
 - Opening `/rng` or a floor's RNG meter menu gives it the exact score, the selected drop and the score each drop needs.
+- Selecting or resetting a drop counts from Hypixel's chat line, even when you close the menu right after the click.
 - Between visits it adds finished runs from the end-of-run chat: all of an S+ score, 70% of an S score, and up to 10% more
   with the Pity attribute, which `/tyche setup` reads. When your selected
   drop falls, it takes the drop's score off as the run ends, by [its sound](#selected-drop-alert). If it missed the sound, it does so at

@@ -1375,6 +1375,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectLine("Meter is at \\d+%, deselect for \\d+ runs? \\[Deselect]");
         expectTitle(context, "nothing");
         resetDrop(context);
+        selectAndClose(context);
         // Fill it with nothing selected: the next run says to claim, and the button opens the same menu.
         command(context, "mock meter M7 900000");
         context.waitTicks(15);
@@ -1436,6 +1437,20 @@ public final class RunThrough implements FabricClientGameTest {
         expectScreen(context, "(1/2) Catacombs (M7) RNG Meter");
         context.waitTicks(15);
         expectPanel(context, "LEAVE THE METER OFF");
+    }
+
+    /** Selects and resets the Handle, and closes the menu each time before the mod reads it again: the chat lines have to do. */
+    private static void selectAndClose(ClientGameTestContext context) {
+        for (String button : List.of("Necron's Handle", "Reset RNG Drop")) {
+            command(context, "tyche rng open M7");
+            expectScreen(context, "(1/2) Catacombs (M7) RNG Meter");
+            clickNow(context, button);
+            close(context);
+            context.waitTicks(6);
+            String expected = button.startsWith("Reset") ? "NONE" : "NECRON_HANDLE";
+            String selected = context.computeOnClient(mc -> KismetClient.meter("M7").selected);
+            if (!expected.equals(selected)) throw new AssertionError("After " + button + " and closing the menu, the mod has " + selected);
+        }
     }
 
     /** With the setting on, the dye is the drop to go for although the Handle is priced far above it. */
