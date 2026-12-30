@@ -177,11 +177,13 @@ public final class RngMeterTracker {
         if (floorId != null) {
             RngMeterState st = state(floorId);
             RngMeterReader.FloorReading r = RngMeterReader.readFloorMenu(title, items, st);
-            if (r != null) changed = RngMeterReader.apply(r, st);
+            if (r != null) changed = RngMeterReader.apply(st.afterChat(r, System.currentTimeMillis()), st);
         } else {
             for (ChestReading.ChestItem ci : items) {
                 RngMeterReader.FloorReading r = RngMeterReader.readFloorListItem(ci);
-                if (r != null) changed |= RngMeterReader.apply(r, state(r.floor()));
+                if (r == null) continue;
+                RngMeterState st = state(r.floor());
+                changed |= RngMeterReader.apply(st.afterChat(r, System.currentTimeMillis()), st);
             }
         }
         if (!changed) return;
@@ -279,6 +281,15 @@ public final class RngMeterTracker {
             st.lastNotice = null;
             changed();
             SoundWatcher.reselected();
+            return;
+        }
+        RngMeterReader.Chosen chosen = RngMeterReader.chosen(message);
+        if (chosen != null) {
+            LootTables.Floor floor = LootTables.floor(chosen.floor());
+            LootItem it = chosen.item() == null ? null : ChestEvaluator.identify(floor, new ChestReading.ChestItem(null, chosen.item(), List.of(), 1));
+            state(floor.id()).choose(it, chosen.item(), System.currentTimeMillis());
+            changed();
+            ChestQuality.warmUp(KismetClient.settings(), floor.id(), null);
             return;
         }
         RngMeterReader.RunEnd run = RUNS.accept(message);

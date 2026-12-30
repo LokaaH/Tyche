@@ -146,6 +146,49 @@ class RngMeterTest {
     }
 
     @Test
+    void selectionLinesInChat() {
+        var a = RngMeterReader.chosen("\u00a7aYou set your \u00a7cCatacombs (M5) \u00a7dRNG Meter \u00a7ato drop \u00a75Livid Dye\u00a7a!");
+        assertEquals(new RngMeterReader.Chosen("M5", "Livid Dye"), a);
+        // A chat mod put a count behind it.
+        assertEquals("Necron's Handle", RngMeterReader.chosen("You set your Catacombs (F7) RNG Meter to drop Necron's Handle! \u00a78(\u00a77x\u00a7r2\u00a78)").item());
+        assertEquals(new RngMeterReader.Chosen("M5", null), RngMeterReader.chosen("You reset your selected drop for your Catacombs (M5) RNG Meter!"));
+        assertNull(RngMeterReader.chosen("Party > A: You set your Catacombs (M5) RNG Meter to drop Livid Dye!"));
+        assertNull(RngMeterReader.chosen("You set your Zombie Slayer RNG Meter to drop Scythe Blade!"));
+    }
+
+    @Test
+    void everyDropIsKnownByItsNameInChat() {
+        for (LootTables.Floor floor : LootTables.all().values()) {
+            for (LootItem it : floor.items()) {
+                if (it.market() == LootItem.Market.NONE) continue;
+                boolean book = it.tag().startsWith("ENCHANTMENT_") && !it.aliases().isEmpty();
+                String name = book ? "Enchanted Book (" + it.aliases().get(0) + ")" : it.name();
+                assertEquals(it, ChestEvaluator.identify(floor, item(null, name)), floor.id() + " " + name);
+            }
+        }
+    }
+
+    @Test
+    void chatHoldsAgainstAMenuThatStillShowsTheOldSelection() {
+        RngMeterState st = new RngMeterState();
+        RngMeterReader.apply(RngMeterReader.readFloorMenu(F7, List.of(handle(true), implosion()), st), st);
+        st.choose(null, null, 10_000);
+        assertEquals("NONE", st.selected);
+        assertEquals("NECRON_HANDLE", st.lastSelected);
+        var old = RngMeterReader.readFloorMenu(F7, List.of(handle(true), implosion()), st);
+        RngMeterReader.apply(st.afterChat(old, 10_250), st);
+        assertEquals("NONE", st.selected);
+        // Later the menu has the last word again.
+        RngMeterReader.apply(st.afterChat(old, 10_000 + RngMeterState.MENU_CATCHES_UP), st);
+        assertEquals("NECRON_HANDLE", st.selected);
+        // Selected again, while the menu still shows nothing selected.
+        st.choose(null, null, 20_000);
+        st.choose(LootTables.floor("F7").item("NECRON_HANDLE"), "Necron's Handle", 21_000);
+        RngMeterReader.apply(st.afterChat(RngMeterReader.readFloorMenu(F7, List.of(handle(false)), st), 21_250), st);
+        assertEquals("NECRON_HANDLE", st.selected);
+    }
+
+    @Test
     void obtainingTheDropPaysOrEmpties() {
         RngMeterState st = new RngMeterState();
         st.stored = 287_000;

@@ -96,6 +96,7 @@ final class Meters {
             menu.put(10 + i / 7 * 9 + i % 7,
                     MockItem.loot(it, "", score(m.stored, it), "", selected ? "SELECTED" : "Click to select!"), () -> {
                         m.selected = selected ? null : it.key();
+                        tellSelection(player, floor, selected ? null : it);
                         fill(player, menu, floor, page, pages); // Hypixel changes the open menu in place
                     });
         }
@@ -105,8 +106,18 @@ final class Meters {
         // Its name is Lokaa's. Where it is and what it looks like is a guess, so the mod only goes by the name.
         menu.put(50, MockItem.of("barrier", "Reset RNG Drop", ChatFormatting.RED), () -> {
             m.selected = null;
+            tellSelection(player, floor, null);
             fill(player, menu, floor, page, pages);
         });
+    }
+
+    private static void tellSelection(ServerPlayer player, LootTables.Floor floor, LootItem it) {
+        String meter = "your Catacombs (" + floor.id() + ") RNG Meter";
+        Text.plain(player, it == null ? "You reset your selected drop for " + meter + "!" : "You set " + meter + " to drop " + chatName(it) + "!", ChatFormatting.GREEN);
+    }
+
+    private static String chatName(LootItem it) {
+        return it.tag().startsWith("ENCHANTMENT_") && !it.aliases().isEmpty() ? "Enchanted Book (" + it.aliases().get(0) + ")" : it.name();
     }
 
     /** The end of a run: the score goes on the meter, and a full meter or a lucky drop pays out the selected item. */
@@ -148,8 +159,7 @@ final class Meters {
             Meter m = meter(player, floor.id());
             LootItem it = m.dropped;
             m.dropped = null;
-            String name = it.tag().startsWith("ENCHANTMENT_") && !it.aliases().isEmpty() ? "Enchanted Book (" + it.aliases().get(0) + ")" : it.name();
-            Text.plain(player, "RNG METER! Reselected the " + name + " for Catacombs - Floor " + floor.id().charAt(1)
+            Text.plain(player, "RNG METER! Reselected the " + chatName(it) + " for Catacombs - Floor " + floor.id().charAt(1)
                     + (floor.id().startsWith("M") ? " (Master Mode)" : "") + "! CLICK HERE to select a new drop!", ChatFormatting.LIGHT_PURPLE);
         }
     }

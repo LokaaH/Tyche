@@ -379,7 +379,7 @@ From Lokaa's own chat logs, saved files and screenshots, December 2026:
 | Rerolls | "You used a Kismet Feather!" |
 | The High Class Archfiend Helmet | "JACKPOT! You just DOUBLED a ..." and "WOMP WOMP! You just DELETED a ...", before or after the chest's own line |
 | The end of a run | "Team Score: 305 (S+)" and "KUUDRA DOWN!" |
-| The RNG meter | its menus with your progress, and "RNG METER! Reselected the Second Master Star for Catacombs - Floor 4 (Master Mode)!" |
+| The RNG meter | its menus with your progress, and "RNG METER! Reselected the Second Master Star for Catacombs - Floor 4 (Master Mode)!", "You set your Catacombs (M5) RNG Meter to drop Livid Dye!" and "You reset your selected drop for your Catacombs (M5) RNG Meter!" |
 | The Dungeon Sack | "[Sacks] +2 items, -48 items. (Last 9s.)", with the names and amounts when hovered |
 | A Paid Chest's essence | shown without your bonus: 250 on Hot gave 339 |
 | The boost menus | all five were read right, a fully upgraded Bazaar Flipper included |
