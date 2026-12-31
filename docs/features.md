@@ -633,7 +633,8 @@ and in Croesus's menus it moves aside or shrinks so that it covers neither the m
   rerolls gained switch too. Loot from before the tracker noted both stays at the one price it was counted at.
   Kismets and keys count at the Bazaar price even if you got them another way.
 - **What your rerolls gained** has a line of its own once a chest was seen before and after its reroll, as in `Reroll profit +8.40M`. It is what the chest makes after
-  the reroll, less what it made before and the Kismet. A chest that loses coins counts as 0, because you can leave it closed. A star after it means that some rerolls
+  the reroll, less what it made before and the Kismet. A chest that loses coins counts as 0, because you can leave it closed. In Kuudra a
+  Paid Chest that makes less than the run's Free Chest counts as that one, because you could take it instead. A star after it means that some rerolls
   aren't in it, and the menu's page says how many are, as in `9 of 12 rerolls`. Left out are those from before this was counted, those whose new items you never saw, those with something that has no price, and
   those that gave the very same items while the feather didn't say that the chest was rerolled. It
   only explains the profit and is already part of it, so don't add the two up.

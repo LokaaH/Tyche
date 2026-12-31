@@ -760,6 +760,59 @@ class KuudraTrackerTest {
         assertEquals(REROLLED_PROFIT - GOOD_PROFIT - KISMET, tracker.view().gained);
     }
 
+    /** Rerolls an Infernal chest that loses 1M into {@link #GOOD}'s loot. */
+    private void rerollALosingChest() {
+        settings.kuudraKeyCost.put("INFERNAL", ALWAYS + 1_000_000);
+        ChestReading bad = paid("Infernal", false), good = paid("Infernal", true, item("AURORA_BOOTS", 1), item("ENCHANTMENT_STRONG_MANA_5", 1));
+        Object menu = new Object();
+        open("Paid", bad, menu);
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        for (int i = 0; i <= SeenChests.STILL; i++) open("Paid", good, menu);
+        assertEquals(1, tracker.view().judged);
+    }
+
+    @Test
+    void aRerollIsWorthOnlyWhatItMakesAboveTheFreeChest() {
+        // Opened, in the run's menu, and neither: then it is the tier's usual one.
+        vesuvius("Infernal");
+        open("Free", FREE, new Object());
+        rerollALosingChest();
+        assertEquals(3_000_000 - 1_000_000 - 200_000 - KISMET, tracker.view().gained);
+
+        tracker.resetSession();
+        vesuvius("Infernal");
+        tracker.freeChest(new ChestReading("Free Chest", List.of(essence(500)), 0.0, false, false, false, false, List.of("Contents")));
+        tracker.freeChest(null);
+        rerollALosingChest();
+        assertEquals(3_000_000 - 1_000_000 - 500_000 - KISMET, tracker.view().gained);
+
+        tracker.resetSession();
+        vesuvius("Infernal");
+        rerollALosingChest();
+        assertEquals(3_000_000 - 1_000_000 - KuudraTables.tier("INFERNAL").freeEssence() * 1_000 - KISMET, tracker.view().gained, 0.01);
+    }
+
+    @Test
+    void theFreeChestIsKeptWhileAPriceIsMissing() {
+        medianLoading.add("ENCHANTMENT_STRONG_MANA_5");
+        vesuvius("Infernal");
+        open("Free", FREE, new Object());
+        settings.kuudraKeyCost.put("INFERNAL", ALWAYS + 1_000_000);
+        Object menu = new Object();
+        open("Paid", paid("Infernal", false), menu);
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        for (int i = 0; i <= SeenChests.STILL; i++) open("Paid", paid("Infernal", true, item("AURORA_BOOTS", 1), item("ENCHANTMENT_STRONG_MANA_5", 1)), menu);
+        assertEquals(0, tracker.view().judged);
+        restart();
+        medianLoading.clear();
+        tracker.fillPrices();
+        settings.kuudraTrackerPeriod = Settings.TrackerPeriod.LIFETIME;
+        assertEquals(1, tracker.view().judged);
+        assertEquals(3_000_000 - 1_000_000 - 200_000 - KISMET, tracker.view().gained);
+    }
+
     @Test
     void theArchfiendHelmetCounts() {
         ChestReading r = paid("Infernal", false, new ChestItem("AURORA_BOOTS", "Aurora Boots", List.of(), 1), new ChestItem("MANDRAA", "Mandraa", List.of(), 1));

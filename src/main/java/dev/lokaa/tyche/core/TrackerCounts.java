@@ -134,22 +134,27 @@ final class TrackerCounts {
 
     /**
      * Counts what a reroll gained: what the chest makes after it, less what it made before and the Kismet. A chest that loses coins counts
-     * as 0 on both sides, because you can leave it closed. It waits until everything has a price, and is never judged if something gets none.
+     * as 0 on both sides, because you can leave it closed, and one that makes less than what you could take instead counts as that. It waits until everything has a price, and is never judged if something gets none.
+     *
+     * @param instead what the run offered in place of the chest, or null for nothing
      */
-    void swap(String key, Side before, Side after) {
+    void swap(String key, Side before, Side after, Side instead) {
         Swap s = new Swap();
         s.at = clock.getAsLong();
         s.floor = key;
         s.before = before;
         s.after = after;
+        s.instead = instead;
         s.session = true;
         if (!judge(s)) stats.swaps.add(s);
         save.run();
     }
 
     private boolean judge(Swap s) {
-        Coins kismet = prices.unit(Kind.KISMET, TrackerPrices.KISMET), before = makes(s.before), after = makes(s.after);
-        if (kismet == null || before == null || after == null) return false;
+        Coins kismet = prices.unit(Kind.KISMET, TrackerPrices.KISMET), other = s.instead == null ? new Coins(0, 0) : makes(s.instead, new Coins(0, 0));
+        if (kismet == null || other == null) return false;
+        Coins before = makes(s.before, other), after = makes(s.after, other);
+        if (before == null || after == null) return false;
         for (Bucket b : of(s.floor, s.session, s.sessionOnly)) {
             b.judged++;
             b.gained += after.offer() - before.offer() - kismet.offer();
@@ -158,8 +163,8 @@ final class TrackerCounts {
         return true;
     }
 
-    /** What opening the chest would make, at least 0, or null while something has no price. */
-    private Coins makes(Side side) {
+    /** What opening the chest would make, at least {@code least}, or null while something has no price. */
+    private Coins makes(Side side, Coins least) {
         double offer = -side.coins(), insta = offer;
         for (TrackerStats.Part p : side.parts()) {
             Coins unit = prices.unit(p.kind(), p.tag());
@@ -168,7 +173,7 @@ final class TrackerCounts {
             offer += unit.offer() * count;
             insta += unit.insta() * count;
         }
-        return new Coins(Math.max(0, offer), Math.max(0, insta));
+        return new Coins(Math.max(least.offer(), offer), Math.max(least.insta(), insta));
     }
 
     /** The sums that something counted earlier is still in. */
@@ -207,7 +212,9 @@ final class TrackerCounts {
         Set<String> tags = new TreeSet<>();
         for (Pending p : stats.pending) if (p.kind == Kind.LOOT) tags.add(p.tag);
         for (Swap s : stats.swaps) {
-            for (Side side : List.of(s.before, s.after)) for (TrackerStats.Part p : side.parts()) if (p.kind() == Kind.LOOT) tags.add(p.tag());
+            for (Side side : s.instead == null ? List.of(s.before, s.after) : List.of(s.before, s.after, s.instead)) {
+                for (TrackerStats.Part p : side.parts()) if (p.kind() == Kind.LOOT) tags.add(p.tag());
+            }
         }
         return tags;
     }

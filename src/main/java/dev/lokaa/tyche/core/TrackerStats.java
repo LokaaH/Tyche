@@ -146,6 +146,8 @@ public final class TrackerStats {
         long at;
         String floor;
         Side before, after;
+        /** What the run offered instead of that chest: Kuudra's Free Chest. Null for nothing. */
+        Side instead;
         /** As in {@link Pending}. */
         transient boolean session;
         boolean sessionOnly;
@@ -154,6 +156,8 @@ public final class TrackerStats {
     /** A run in the dungeon, or one run's chests at Croesus. */
     static final class Run {
         String floor;
+        /** What the Free Chest of a Kuudra run held when last seen, or null. */
+        transient ChestReading free;
         String server;
         /** Its summary was in chat. */
         boolean ended;
@@ -185,7 +189,7 @@ public final class TrackerStats {
         if (pending == null) pending = new ArrayList<>();
         pending.removeIf(p -> p == null || p.floor == null || p.kind == null || p.tag == null || !(p.count > 0));
         if (swaps == null) swaps = new ArrayList<>();
-        swaps.removeIf(s -> s == null || s.floor == null || s.before == null || s.after == null || !s.before.valid() || !s.after.valid());
+        swaps.removeIf(s -> s == null || s.floor == null || s.before == null || s.after == null || !s.before.valid() || !s.after.valid() || s.instead != null && !s.instead.valid());
         if (run != null) {
             if (run.bought == null) run.bought = new HashSet<>();
             run.bought.removeIf(Objects::isNull);

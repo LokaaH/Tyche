@@ -4149,8 +4149,8 @@ public final class RunThrough implements FabricClientGameTest {
         expectWidgetAt(context, 4, 20, 1);
         expectScreen(context, "Kuudra - Infernal");
         command(context, "tyche set croesusProfits true");
+        rerollAboveFreeChest(context);
         command(context, "tyche kuudra key INFERNAL default");
-        click(context, "Paid Chest");
         click(context, "Open Reward Chest");
         command(context, "mock croesus");
         context.runOnClient(mc -> {
@@ -4167,6 +4167,26 @@ public final class RunThrough implements FabricClientGameTest {
         kismetPrice(context, null);
         close(context);
         command(context, "mock reset");
+    }
+
+    /** From a run's menu: the reroll of a Paid Chest that makes half as much as the Free Chest listed there only counts for what it makes above that one. */
+    private static void rerollAboveFreeChest(ClientGameTestContext context) {
+        command(context, "tyche kuudra key INFERNAL 0");
+        double free = ConfigIO.parseCoins(profits(context).stream().filter(r -> r.startsWith("Free Chest +")).findFirst().orElseThrow().substring("Free Chest +".length()));
+        click(context, "Paid Chest");
+        waitForPrices(context);
+        command(context, "tyche kuudra key INFERNAL " + (long) (kuudraProfit(context) - free / 2));
+        TrackerStats.Bucket before = context.computeOnClient(mc -> TrackerWatcher.kuudra().view());
+        int judged = before.judged;
+        double gained = before.gained;
+        rerollAnyway(context);
+        waitForPrices(context);
+        for (int i = 0; i < 60 && context.computeOnClient(mc -> TrackerWatcher.kuudra().view().judged) == judged; i++) context.waitTicks(10);
+        TrackerStats.Bucket after = context.computeOnClient(mc -> TrackerWatcher.kuudra().view());
+        double paid = kuudraProfit(context), is = after.gained - gained, expected = Math.max(free, paid) - free - 1e12;
+        LOG.info("REROLL above a Free Chest of {}: Paid makes {}, counted {}", free, paid, is);
+        // The Free Chest is read off the panel, which rounds it.
+        if (after.judged != judged + 1 || Math.abs(is - expected) > 10_000) throw new AssertionError("The reroll counts as " + is + ", not " + expected);
     }
 
     /** Waits for a row of the panel, such as "Oldest unclaimed is number 59 of 60", that starts like this. */

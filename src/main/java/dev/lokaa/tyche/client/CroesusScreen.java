@@ -378,9 +378,8 @@ final class CroesusScreen {
         return found;
     }
 
-    /** The same lines and green slot for a Kuudra run. */
-    static void buildKuudra(List<Overlay.Line> out, AbstractContainerScreen<?> screen, Settings s) {
-        marks = List.of();
+    /** The Free and the Paid Chest that a Kuudra run's menu lists. */
+    static List<CroesusProfits.Seen> kuudraChests(AbstractContainerScreen<?> screen) {
         List<CroesusProfits.Seen> chests = new ArrayList<>();
         for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
             if (slot.getItem().isEmpty()) continue;
@@ -388,6 +387,13 @@ final class CroesusScreen {
             ChestReading chest = TrackerText.isKuudraChest(name) ? CroesusReader.kuudraChest(name, lore(slot.getItem())) : null;
             if (chest != null) chests.add(new CroesusProfits.Seen(slot.index, chest));
         }
+        return chests;
+    }
+
+    /** The same lines and green slot for a Kuudra run. */
+    static void buildKuudra(List<Overlay.Line> out, AbstractContainerScreen<?> screen, Settings s) {
+        marks = List.of();
+        List<CroesusProfits.Seen> chests = kuudraChests(screen);
         for (CroesusProfits.Seen c : chests) ChestLogger.see(c.reading());
         // The panel beside the Paid Chest weighs it against this one, with or without the list here.
         ChestReading free = KuudraProfits.free(chests);
