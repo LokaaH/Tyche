@@ -168,6 +168,15 @@ public final class KuudraTracker {
         return run;
     }
 
+    /** The menu with one run's chests shows this Free Chest, or null for none. Its loot is what a Paid Chest has to beat. */
+    public void freeChest(ChestReading free) {
+        saw(here(), free);
+    }
+
+    private static void saw(Run run, ChestReading free) {
+        if (free != null && !free.alreadyOpened() && !free.items().isEmpty()) run.free = free;
+    }
+
     /** The run a chest opened now belongs to. */
     private Run here() {
         if (visit != null) return visit;
@@ -192,6 +201,7 @@ public final class KuudraTracker {
     public void look(String chest, ChestReading reading, Object menu) {
         if (reading.openLore().isEmpty()) return; // not all here yet, or some other menu with that title
         if (chests.look(chest, reading, menu, this::here)) countRerolls(chests.current().run, reading);
+        if (!chest.equals(PAID)) saw(chests.current().run, reading);
     }
 
     private static boolean showsCost(ChestReading r) {
@@ -240,12 +250,12 @@ public final class KuudraTracker {
         return helmets.computeIfAbsent(profile.get(), k -> new DoubleOrNothing(counts(k)));
     }
 
-    /** A chest was seen before and after its reroll. */
+    /** A chest was seen before and after its reroll. You could have taken the Free Chest either way. */
     private void rerolled(Chest c, ChestReading before, ChestReading after) {
         KuudraTables.Tier tier = KuudraTables.tier(tier(c.run, after));
         if (tier == null || !c.name.equals(PAID)) return;
-        TrackerStats.Side was = side(tier, before), is = side(tier, after);
-        if (was != null && is != null) counts().swap(tier.id(), was, is);
+        TrackerStats.Side was = side(tier, before), is = side(tier, after), free = free(tier, c.run.free);
+        if (was != null && is != null && free != null) counts().swap(tier.id(), was, is, free);
     }
 
     /** What a Paid Chest held, with its key, or null when something in it can't be told. */
@@ -253,9 +263,27 @@ public final class KuudraTracker {
         List<TrackerStats.Part> parts = new ArrayList<>(List.of(new TrackerStats.Part(Kind.KEY, tier.id(), 1)));
         for (KuudraCalculator.Amount a : KuudraCalculator.paid(tier, settings.get(), book, r)) {
             if (a.tag() == null) return null;
-            for (KuudraCalculator.Amount p : KuudraSalvage.counted(a, settings.get())) parts.add(new TrackerStats.Part(Kind.LOOT, p.tag(), p.count()));
+            add(parts, a);
         }
         return new TrackerStats.Side(parts, 0);
+    }
+
+    /** What the run's Free Chest held, or the tier's average one if it wasn't seen, as for the verdict. Null when something in it can't be told. */
+    private TrackerStats.Side free(KuudraTables.Tier tier, ChestReading r) {
+        List<TrackerStats.Part> parts = new ArrayList<>();
+        if (r == null) {
+            if (tier.freeEssence() > 0) parts.add(new TrackerStats.Part(Kind.LOOT, KuudraCalculator.CRIMSON_ESSENCE, tier.freeEssence()));
+            return new TrackerStats.Side(parts, 0);
+        }
+        for (KuudraCalculator.Amount a : KuudraCalculator.free(r)) {
+            if (a.tag() == null) return null;
+            add(parts, a);
+        }
+        return new TrackerStats.Side(parts, 0);
+    }
+
+    private void add(List<TrackerStats.Part> parts, KuudraCalculator.Amount loot) {
+        for (KuudraCalculator.Amount p : KuudraSalvage.counted(loot, settings.get())) parts.add(new TrackerStats.Part(Kind.LOOT, p.tag(), p.count()));
     }
 
     /** Tells the helmet what was in the chest, each item in the amounts it was counted at. */

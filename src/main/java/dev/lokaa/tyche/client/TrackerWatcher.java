@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import dev.lokaa.tyche.config.JsonFile;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.CroesusEntry;
+import dev.lokaa.tyche.core.KuudraProfits;
 import dev.lokaa.tyche.core.KuudraTracker;
 import dev.lokaa.tyche.core.Place;
 import dev.lokaa.tyche.core.PricesAhead;
@@ -230,6 +231,7 @@ public final class TrackerWatcher {
             CroesusScreen.picked(screen, screen.getMenu().slots.get(slot));
         } else {
             look(screen); // what is in the chest when it is bought or rerolled
+            if (CroesusScreen.isKuudraRun(screen)) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
             CroesusScreen.clicked(screen);
             ChestLogger.close();
             if (!ChestScanner.isRerollSlot(screen, slot)) return;

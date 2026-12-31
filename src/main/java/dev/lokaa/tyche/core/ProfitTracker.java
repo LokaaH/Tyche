@@ -243,7 +243,7 @@ public final class ProfitTracker {
     private void rerolled(Chest c, ChestReading before, ChestReading after) {
         if (!counts(c.run)) return;
         TrackerStats.Side was = side(c, before), is = side(c, after);
-        if (was != null && is != null) counts.swap(key(c.run.floor), was, is);
+        if (was != null && is != null) counts.swap(key(c.run.floor), was, is, null);
     }
 
     /** What a chest held and cost, or null when something in it or its cost can't be told. */
