@@ -15,6 +15,6 @@ abstract class ClientCommonPacketListenerMixin {
     /** At the end, because the game first moves the packet to its own thread, by leaving this method early. */
     @Inject(method = "handlePing", at = @At("TAIL"))
     private void tyche$countPing(ClientboundPingPacket packet, CallbackInfo ci) {
-        ServerTicks.ping();
+        ServerTicks.ping(packet.getId());
     }
 }

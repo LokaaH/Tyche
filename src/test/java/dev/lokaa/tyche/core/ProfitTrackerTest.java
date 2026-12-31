@@ -979,6 +979,41 @@ class ProfitTrackerTest {
         assertEquals(judged + " judged, " + gained, b.judged + " judged, " + b.gained);
     }
 
+    /** At Croesus a reroll goes back to the run's menu, and the chest itself may stay closed from then on. */
+    @Test
+    void theRunsMenuShowsWhatARerollGained() {
+        visitCroesus("M7");
+        ChestReading before = chest(2e6, false, item("HOT_POTATO_BOOK"));
+        look("Bedrock", before, new Object());
+        assertFalse(tracker.unjudged());
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        assertTrue(tracker.unjudged());
+        tracker.croesusRun("M7");
+        tracker.listed("Obsidian", BETTER);
+        expectGain(session(), 0, 0);
+        tracker.listed("Bedrock", BETTER);
+        expectGain(session(), 1, 6_600_000);
+        assertFalse(tracker.unjudged());
+        // Once is enough, also when it is opened after all.
+        tracker.listed("Bedrock", BETTER);
+        look("Bedrock", BETTER, new Object());
+        buy("Bedrock", BETTER);
+        expectGain(session(), 1, 6_600_000);
+    }
+
+    /** The next run has a chest of the same name, which says nothing about the first one's reroll. */
+    @Test
+    void anotherRunsMenuJudgesNoReroll() {
+        visitCroesus("M7");
+        look("Bedrock", chest(2e6, false, item("HOT_POTATO_BOOK")), new Object());
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        visitCroesus("M7");
+        tracker.listed("Bedrock", BETTER);
+        expectGain(session(), 0, 0);
+    }
+
     @Test
     void aRerollIsWorthWhatTheChestGained() {
         visitCroesus("M7");

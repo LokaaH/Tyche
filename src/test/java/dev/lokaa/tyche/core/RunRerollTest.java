@@ -189,4 +189,29 @@ class RunRerollTest {
         r.chat(line);
         assertTrue(r.tookFree());
     }
+
+    /** Whether the run's menu or the chat line comes first, what the chest held before isn't there any more. */
+    @Test
+    void theOldLootOfARerolledChestIsForgotten() {
+        LootTables.Floor bedrock = LootTables.floor("M7");
+        ChestReading loot = new ChestReading("Bedrock", List.of(), 0.0, false, true, false, false, List.of());
+        ChestReading fresh = new ChestReading("Bedrock", List.of(), 5.0, false, true, true, false, List.of());
+        for (boolean chatFirst : new boolean[]{true, false}) {
+            RunReroll r = new RunReroll();
+            r.menuOpened(M7, "M7");
+            r.menuOpened("Bedrock", null);
+            r.chests().see(bedrock, loot);
+            if (chatFirst) {
+                r.chat("You used a Kismet Feather!");
+                r.chests().see(bedrock, loot); // the panel reads it once more before the menu changes
+                r.menuOpened(M7, "M7");
+            } else {
+                r.menuOpened(M7, "M7");
+                r.chat("You used a Kismet Feather!");
+            }
+            assertTrue(r.used());
+            r.chests().list(bedrock, fresh); // as the run's menu shows it now
+            assertTrue(r.chests().all().stream().anyMatch(s -> s.reading().equals(fresh)), "chat first: " + chatFirst);
+        }
+    }
 }

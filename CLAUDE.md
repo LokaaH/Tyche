@@ -71,6 +71,7 @@ showed, because you claim one of the two.
 and marks the ones to open. `CroesusReader` reads each chest from the lore of its item there, and `CroesusProfits` values and ranks them with the
 same `ChestEvaluator`. The chests also go into the run's `RunChests`, which says which one to reroll first there and beside each open chest.
 In the list of runs `CroesusScreen` colours the slots by whether a run's chests were opened or one is worth a key (`CroesusRuns`).
+After a reroll there the trackers read the new loot from the run's menu (`SeenChests.listed`), because the chest may never be opened again.
 
 **Loot data** is one JSON file per chest in `src/main/resources/tyche/loot`, copied from the Hypixel SkyBlock Wiki. `docs/loot-data.md` has
 the fields and how to check a file against the wiki. Nothing in the repo regenerates them, but `tools/check-loot.py` names what differs from the wiki. `LootData` loads and checks them, and

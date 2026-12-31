@@ -362,7 +362,7 @@ These words come from other mods or the wiki. If Hypixel's differ, only what is 
 
 - "Opened Chest:" and the crossed-out Kismet Feather, which colour the runs at Croesus.
 - The Ice Essence Shop's own words for your level of Cooled Forges. `/tyche setup` reads it from the tasks in `/sblevels` instead, whose words are from screenshots for finished perks and from the wiki for the others.
-- That Hypixel sends a ping with every tick, by which the boost check knows that a menu's page is all there. Without one it waits 0.75 seconds. An item that comes later still corrects the saved boost, and the check's result in chat while it is on.
+- That Hypixel sends a ping with every tick, never with the number 0 or that of the ping before it, by which the boost check knows that a menu's page is all there. Without one it waits 0.75 seconds. An item that comes later still corrects the saved boost, and the check's result in chat while it is on.
 - That Vesuvius's list has the same Kuudra runs as Croesus's, which corrects the count of unclaimed chests. Hypixel's post of October 21, 2025 says so.
 
 A chest is found by its title or by its "Open Reward Chest" button, so either may change, but not both.

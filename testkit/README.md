@@ -38,6 +38,7 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock chest F6 EMERALD [ITEM_ID ...]` | Another of the floor's chests: WOOD, GOLD, DIAMOND, EMERALD or OBSIDIAN. Works with `reward` too |
 | `/mock reward M7 [ITEM_ID ...]` | The same chest as at the end of a run, without a Croesus screen first |
 | `/mock kuudra INFERNAL [ITEM_ID ...]` | A Kuudra paid chest |
+| `/mock goback on` | A reroll goes back to the run's menu, as at Croesus on Hypixel. Off, the open chest shows the new loot |
 | `/mock kuudragone` | A Fiery paid chest right after the fight, whose free chest you took. It says so only when you click its button |
 | `/mock stars 7` | How many stars the armour in the next Kuudra chests has, 0 to 10 |
 | `/mock vesuvius` | Vesuvius's list in the Forgotten Skull: the same Kuudra runs without the dungeons'. Of a run's two chests you can claim one |

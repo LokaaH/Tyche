@@ -294,6 +294,7 @@ final class Chests {
         } else reroll(player, menu, rerolled, () -> {
             if (croesus) croesusRun(floor).rerolled = true;
             fill(player, menu, floor, loot(floor, roll(floor)), croesus, true);
+            if (croesus && goBack) run(player, LootTables.floor(floor.id()));
         });
         if (croesus) menu.put(BACK, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> run(player, LootTables.floor(floor.id())));
         else menu.put(BACK, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
@@ -415,7 +416,10 @@ final class Chests {
             KUUDRA_DONE.add(tier.id());
             claim(player, "Paid Chest", shown);
         });
-        reroll(player, menu, rerolled, () -> fillKuudra(player, menu, tier, kuudraLoot(tier, List.of(pick(tier.slot1()), pick(tier.slot2()))), true));
+        reroll(player, menu, rerolled, () -> {
+            fillKuudra(player, menu, tier, kuudraLoot(tier, List.of(pick(tier.slot1()), pick(tier.slot2()))), true);
+            if (goBack) kuudraRun(player, tier);
+        });
         menu.put(BACK, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> kuudraRun(player, tier));
     }
 
@@ -449,6 +453,9 @@ final class Chests {
         int n = Math.min(shown.size(), 7), half = n / 2;
         for (int i = 0; i < n; i++) menu.put(13 - half + i + (n % 2 == 0 && i >= half ? 1 : 0), shown.get(i));
     }
+
+    /** A reroll at Croesus goes back to the run's menu, as on Hypixel, instead of showing the new loot in the open chest. */
+    static boolean goBack = false;
 
     /** The button of a rerolled chest doesn't say so, in case Hypixel words it in a way the mod can't read. */
     static boolean quiet = false;
