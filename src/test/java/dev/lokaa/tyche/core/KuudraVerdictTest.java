@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -542,5 +543,14 @@ class KuudraVerdictTest {
     void aGuaranteedDropWithoutAPriceIsNamed() {
         s.manualPrices.remove("SHARD_KRAKEN");
         assertEquals(List.of("Kraken Shard"), look(poor(), null).unknown());
+    }
+
+    /** Only Infernal's table lists them, and a price that isn't checked yet must hold the verdict back on every tier. */
+    @Test
+    void guaranteedDropsAreNamedOnEveryTier() {
+        Set<String> all = Set.of("ESSENCE_CRIMSON", "KUUDRA_TEETH", "SHARD_KRAKEN");
+        for (KuudraTables.Tier tier : KuudraTables.all().values()) {
+            assertEquals(all, KuudraCalculator.guaranteedTags(tier, paid(3, 1, "AURORA_BOOTS", "WHEEL_OF_FATE")), tier.id());
+        }
     }
 }

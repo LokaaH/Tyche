@@ -154,7 +154,7 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `trackerShown` | `true` | Show dungeons in the profit tracker: after a run until you leave its lobby, in dungeon reward chests and in the Dungeon Hub |
-| `kuudraTrackerShown` | `true` | Show Kuudra in it: after a fight until you leave it, in the menus about Kuudra's runs and in the Forgotten Skull. The tracker is gone while it would show one that is off |
+| `kuudraTrackerShown` | `true` | Show Kuudra in it: after a fight until you leave it, in the menus about Kuudra's runs, in the Forgotten Skull, and in the Dungeon Hub if Kuudra came last. The tracker is gone while it would show one that is off |
 | `trackerGame` | `DUNGEONS` | Whose statistics it shows now, `DUNGEONS` or `KUUDRA`. It [switches by itself](features.md#dungeons-or-kuudra) |
 | `trackerOnlyAtChests` | `false` | Show it only in Croesus's and Vesuvius's menus and in reward chests, with its buttons |
 | `trackerSlim` | `false` | Show the profit tracker as one thin line until a menu is open |

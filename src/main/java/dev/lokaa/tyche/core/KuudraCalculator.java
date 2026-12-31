@@ -286,6 +286,17 @@ public final class KuudraCalculator {
         return out;
     }
 
+    /** Ids of the guaranteed drops that {@link #evaluate} counts: the tier's, and those that only this chest shows. */
+    public static Set<String> guaranteedTags(Tier tier, ChestReading chest) {
+        Set<String> out = new LinkedHashSet<>();
+        for (Guaranteed g : tier.guaranteed()) out.add(g.tag());
+        for (ChestReading.ChestItem ci : chest.items()) {
+            String tag = ChestEvaluator.extraTag(ci);
+            if (tag != null && (ALWAYS.contains(tag) || GuaranteedLoot.isEssence(tag))) out.add(tag);
+        }
+        return out;
+    }
+
     /** The same for a Free Chest, as {@link #freeProfit} counts it. */
     public static List<Amount> free(ChestReading chest) {
         return chest.items().stream().map(KuudraCalculator::amount).toList();

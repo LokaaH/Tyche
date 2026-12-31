@@ -633,6 +633,7 @@ public final class RunThrough implements FabricClientGameTest {
         rerollAnyway(context);
         expectNoSecondReroll(context);
         expectWhatToOpen(context);
+        expectPanel(context, "For exact profits, run /tyche setup");
         shot(context, "kuudra-rerolled");
         kismetPrice(context, null);
         context.getInput().setCursorPos(2, 2);
@@ -1061,7 +1062,7 @@ public final class RunThrough implements FabricClientGameTest {
             clickFeather(context);
             expectPanel(context, "Reroll blocked. Hold Left Control to reroll anyway.");
             // The only sign that the block rests on odds without the RNG meter or boosts.
-            expectPanel(context, chest.startsWith("chest") ? "For exact odds, run /tyche setup and /rng (" + chest.substring(6, 8) + ")" : "For exact odds, run /tyche setup");
+            expectPanel(context, chest.startsWith("chest") ? "For exact odds, run /tyche setup and /tyche rng open " + chest.substring(6, 8) : "For exact odds, run /tyche setup");
             expectPanelWithout(context, "ALREADY REROLLED");
             shot(context, "blocked-" + chest.replace(' ', '-'));
             // Pressing a number key on it would count as a click too.
@@ -4118,6 +4119,8 @@ public final class RunThrough implements FabricClientGameTest {
             List<String> rows = profits(context);
             if (rows.size() != 2 || rows.stream().noneMatch(r -> r.startsWith("Free Chest +"))) throw new AssertionError("Not both chests: " + rows);
             String paid = rows.stream().filter(r -> r.startsWith("Paid Chest ")).findFirst().orElseThrow().substring("Paid Chest ".length()).replace("*", "");
+            // The essence that pays for the key counts without its bonus until the boosts are read, and that can mark the wrong chest.
+            expectPanel(context, "For exact profits, run /tyche setup");
             expectBesideChest(context);
             click(context, "Paid Chest");
             expectScreen(context, "Paid Chest");
@@ -4160,6 +4163,7 @@ public final class RunThrough implements FabricClientGameTest {
         if (!profits(context).equals(List.of("Paid Chest Opened", "Free Chest Can't open")) || !marks(context).isEmpty()) {
             throw new AssertionError("After opening it: " + profits(context) + ", green " + marks(context));
         }
+        expectPanelWithout(context, "/tyche setup");
         kismetPrice(context, null);
         close(context);
         command(context, "mock reset");

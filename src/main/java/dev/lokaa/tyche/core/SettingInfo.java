@@ -140,7 +140,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         under("unclaimedShown", "unclaimedBackground", "Unclaimed opacity", "How solid the background is", "At 0% only the text is left.");
 
         c = MenuCategory.RNG_METER;
-        add(c, "Messages", "rngMessages", "Send chat reminders", "When a meter needs something from you", "To turn it off, claim it or select a drop.");
+        add(c, "Messages", "rngMessages", "Send chat reminders", "When a meter needs something from you", "Such as when to select or deselect a drop, or to claim a full meter.");
         add(c, "Messages", "rngAlerts", "Play a sound and show a title", "For urgent reminders and your selected drop", "Urgent ones are those to act on now.");
         add(c, "Messages", "rngDropAlert", "Announce your selected drop", "As soon as the run ends", "It goes by the sound that Hypixel plays for the drop.");
         add(c, "Best drop", "preferLividDye", "Prefer Livid Dye", "On M5, even if another drop earns more", "The advice for M5's meter then always goes for it.");

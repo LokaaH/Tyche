@@ -262,7 +262,7 @@ final class KismetCommands {
         KismetClient.saveSettings();
         return reply(c, Chat.line("Kuudra in the profit tracker ").onOff(s.kuudraTrackerShown)
                 .text(!s.kuudraTrackerShown ? ". It still counts." : s.trackerOnlyAtChests ? ". It shows at Vesuvius and in Kuudra's chests."
-                        : ". It shows after a fight, in Kuudra's chests and in the Forgotten Skull."));
+                        : ". It shows after a fight, in Kuudra's chests, in the Forgotten Skull, and in the Dungeon Hub if Kuudra came last."));
     }
 
     private static LiteralArgumentBuilder<FabricClientCommandSource> kuudraTracker() {
@@ -422,13 +422,13 @@ final class KismetCommands {
 
     private static int sounds(CommandContext<FabricClientCommandSource> c) {
         int runs = SoundWatcher.runs();
-        String off = KismetClient.settings().recordRunSounds ? "" : " Recording is off in Settings.";
+        String off = KismetClient.settings().recordRunSounds ? "" : " Recording is off in the menu, under Advanced.";
         if (runs == 0) return say(c, "No sounds noted yet. Finish a dungeon run first." + off);
         return reply(c, Chat.line("Sounds from your last " + (runs == 1 ? "run" : runs + " runs") + ": ").copyButton(SoundWatcher.text()).text(off));
     }
 
     private static int log(CommandContext<FabricClientCommandSource> c) {
-        String off = KismetClient.settings().chestLog ? "" : " The log is off in Settings.";
+        String off = KismetClient.settings().chestLog ? "" : " The log is off in the menu, under Advanced.";
         if (!Files.exists(ChestLogger.path())) return say(c, "No chests logged yet." + off);
         return reply(c, Chat.line(ChestLogger.summary() + " ").button("Open", new ClickEvent.OpenFile(ChestLogger.path()), "Open " + ChestLogger.path().getFileName(), Chat.GOOD).text(off));
     }

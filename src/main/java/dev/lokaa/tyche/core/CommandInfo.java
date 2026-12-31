@@ -34,7 +34,7 @@ public record CommandInfo(String section, String usage, String what, boolean imp
             new CommandInfo("Dungeon profit tracker", "/tyche tracker session|lifetime", "Set the period it covers"),
             new CommandInfo("Dungeon profit tracker", "/tyche tracker floor <all|M7|M1/3/7>", "Set the floors it covers"),
             new CommandInfo("Dungeon profit tracker", "/tyche tracker reset session|lifetime", "Start those statistics over"),
-            new CommandInfo("Kuudra", "/tyche kuudra tier <BASIC..INFERNAL|auto>", "Force the Kuudra tier"),
+            new CommandInfo("Kuudra", "/tyche kuudra tier <BASIC..INFERNAL|auto>", "Set the tier of chests that don't show theirs"),
             new CommandInfo("Kuudra", "/tyche kuudra key <tier> <coins|default>", "Set what a key costs you"),
             new CommandInfo("Kuudra", "/tyche kuudra mandible <yes|no>", "Say if you unlocked the Kuudra Mandible"),
             new CommandInfo("Kuudra", "/tyche kuudra tracker", "Open Kuudra's statistics"),
