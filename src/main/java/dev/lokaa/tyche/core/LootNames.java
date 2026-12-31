@@ -20,6 +20,7 @@ public final class LootNames {
             for (KuudraTables.SlotItem it : t.slot2()) NAMES.putIfAbsent(it.tag(), it.name());
             for (KuudraTables.SlotItem it : t.dyes()) NAMES.putIfAbsent(it.tag(), it.name());
         }
+        for (Slayers.Slayer s : Slayers.all()) for (LootItem it : s.meter().items()) NAMES.putIfAbsent(it.tag(), it.name());
         NAMES.put(RunChests.KEY, "Dungeon Chest Key");
         NAMES.put(KuudraKey.MYCELIUM, "Enchanted Mycelium");
         NAMES.put(KuudraKey.RED_SAND, "Enchanted Red Sand");

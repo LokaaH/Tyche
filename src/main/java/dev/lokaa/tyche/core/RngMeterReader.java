@@ -1,9 +1,12 @@
 package dev.lokaa.tyche.core;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,24 +16,27 @@ import java.util.regex.Pattern;
  * "You don't have an RNG drop" on the floor list, "RNG METER! Reselected the X for Catacombs - Floor 1!"
  * ("Floor 1 (Master Mode)!" on M1), "You set your Catacombs (M5) RNG Meter to drop X!", "You reset your selected drop for your
  * Catacombs (M5) RNG Meter!" and "Team Score: 305 (S+)" in chat.
+ *
+ * <p>The slayers' menus are "Slayer RNG Meter" and "Revenant Horror RNG Meter", with "Slayer XP: 0/5,000" on drops and "Stored Slayer XP: 0"
+ * (wiki, December 2026). The chat has "You set your Zombie Slayer RNG Meter to drop X!".
  */
 public final class RngMeterReader {
 
     private RngMeterReader() {}
 
     private static final String NUM = "([\\d,]+(?:\\.\\d+)?[kKmM]?)";
-    private static final Pattern SCORE = Pattern.compile("Dungeon Score:?\\s*" + NUM + "\\s*(?:/\\s*" + NUM + ")?", Pattern.CASE_INSENSITIVE);
-    private static final Pattern FRACTION = Pattern.compile("(?:^|\\s)" + NUM + "\\s*/\\s*" + NUM + "\\s*$");
+    private static final Pattern SCORE = Pattern.compile("(?:Dungeon Score|Slayer XP):?\\s*" + NUM + "\\s*(?:/\\s*" + NUM + ")?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern FRACTION = Pattern.compile("(?:^|[\\s-])" + NUM + "\\s*/\\s*" + NUM + "\\s*$");
     private static final Pattern FLOOR_LINE = Pattern.compile("^Catacombs \\(([FM][1-7])\\)$");
-    private static final Pattern FLOOR_MENU = Pattern.compile("Catacombs \\(([FM][1-7])\\) RNG Meter");
+    private static final Pattern FLOOR_MENU = Pattern.compile("(Catacombs \\([FM][1-7]\\)|[A-Z]\\w+ [A-Z]\\w+) RNG Meter");
     private static final Pattern PAGE = Pattern.compile("\\((\\d)/(\\d)\\)");
 
     private static final Pattern RUN_TITLE = Pattern.compile("^\\s*(?:Master Mode )?(?:The )?Catacombs - Floor [IVX\\d]+\\s*$");
     private static final Pattern STATS_TITLE = Pattern.compile("^\\s*(?:Master Mode )?(?:The )?Catacombs - .+ Stats\\s*$");
     private static final Pattern TEAM_SCORE = Pattern.compile("^\\s*Team Score: (\\d+) \\((.{1,2})\\)\\s*(?:\\(NEW RECORD!\\))?\\s*$");
-    private static final Pattern RESELECTED = Pattern.compile("^\\s*RNG METER! Reselected the (.+) for ((?:Master Mode )?(?:The )?Catacombs - Floor [IVX\\d]+(?: \\(Master Mode\\))?)!.*$");
-    private static final Pattern CHOSE = Pattern.compile("^\\s*You set your Catacombs \\(([FM][1-7])\\) RNG Meter to drop (.+)!\\s*$");
-    private static final Pattern DESELECTED = Pattern.compile("^\\s*You reset your selected drop for your Catacombs \\(([FM][1-7])\\) RNG Meter!\\s*$");
+    private static final Pattern RESELECTED = Pattern.compile("^\\s*RNG METER! Reselected the (.+) for ((?:Master Mode )?(?:The )?Catacombs - Floor [IVX\\d]+(?: \\(Master Mode\\))?|\\w+ \\w+)!.*$");
+    private static final Pattern CHOSE = Pattern.compile("^\\s*You set your (Catacombs \\([FM][1-7]\\)|\\w+ \\w+) RNG Meter to drop (.+)!\\s*$");
+    private static final Pattern DESELECTED = Pattern.compile("^\\s*You reset your selected drop for your (Catacombs \\([FM][1-7]\\)|\\w+ \\w+) RNG Meter!\\s*$");
     private static final Pattern PROFILE = Pattern.compile("^Profile ID: ([0-9a-fA-F-]{32,36})$");
 
     /** @param unit what one step of the last digit is worth when the menu shortened it, so 100 for "12.3k", else 0 */
@@ -58,6 +64,7 @@ public final class RngMeterReader {
 
     public record RunEnd(String floor, int score, String grade) {}
 
+    /** The selected drop was obtained. @param floor the floor, or the slayer's id */
     public record Reselected(String floor, String item) {}
 
     /** A drop the player selected in a floor's menu. @param item its name, or null when they deselected it */
@@ -67,15 +74,28 @@ public final class RngMeterReader {
         return s == null ? "" : ChestDetector.withoutCodes(s).trim();
     }
 
-    /** "Catacombs RNG Meter", the list of floors. */
-    public static boolean isFloorList(String title) {
-        return clean(title).equals("Catacombs RNG Meter");
+    /** The id of the meter that a menu or chat line calls "Catacombs (M7)", "Zombie Slayer" or "Revenant Horror", or null. */
+    private static String meterId(String name) {
+        Matcher m = FLOOR_LINE.matcher(name);
+        if (m.matches()) return m.group(1);
+        Slayers.Slayer s = Slayers.named(name);
+        return s == null ? null : s.id();
     }
 
-    /** The floor of a "Catacombs (M7) RNG Meter" menu, or null. */
+    /** "Slayer RNG Meter", the list of slayers. */
+    public static boolean isSlayerList(String title) {
+        return clean(title).matches("Slayer RNG Meters?");
+    }
+
+    /** That one, or "Catacombs RNG Meter", the list of floors. */
+    public static boolean isFloorList(String title) {
+        return clean(title).equals("Catacombs RNG Meter") || isSlayerList(title);
+    }
+
+    /** The floor of a "Catacombs (M7) RNG Meter" menu, the slayer of a "Revenant Horror RNG Meter" one, or null. */
     public static String floorOfMenu(String title) {
         Matcher m = FLOOR_MENU.matcher(clean(title));
-        return m.find() ? m.group(1) : null;
+        return m.find() ? meterId(m.group(1)) : null;
     }
 
     public static boolean isMeterMenu(String title) {
@@ -102,9 +122,27 @@ public final class RngMeterReader {
         return known <= 0 || Math.abs(known - need.value()) > need.unit();
     }
 
+    /** What is stored and needed as a drop's lore says it: "Slayer XP: 0/5,000", or "Progress: 13.2%" and below it a bar with "3,301,000/25M". */
+    private static List<Matcher> progress(ChestReading.ChestItem ci) {
+        List<Matcher> out = new ArrayList<>();
+        boolean bar = false;
+        for (String line : ci.lore()) {
+            String l = clean(line);
+            Matcher m = SCORE.matcher(l);
+            boolean found = m.find();
+            if (!found && bar) {
+                m = FRACTION.matcher(l);
+                found = m.find();
+            }
+            if (found) out.add(m);
+            bar = l.startsWith("Progress:");
+        }
+        return out;
+    }
+
     /** Reads one floor's menu. Returns null until its drops have arrived. */
     public static FloorReading readFloorMenu(String title, List<ChestReading.ChestItem> items, RngMeterState before) {
-        LootTables.Floor floor = LootTables.floor(floorOfMenu(title));
+        LootTables.Floor floor = RngMeterTable.meter(floorOfMenu(title));
         if (floor == null) return null;
         Amount stored = null;
         String selected = null, selectedName = null;
@@ -118,11 +156,8 @@ public final class RngMeterReader {
             if (name.equalsIgnoreCase("Previous Page")) previous = true;
             Amount need = null;
             boolean marked = false;
-            for (String line : ci.lore()) {
-                String l = clean(line);
-                if (l.equals("SELECTED")) marked = true;
-                Matcher m = SCORE.matcher(l);
-                if (!m.find()) continue;
+            for (String line : ci.lore()) if (clean(line).equals("SELECTED")) marked = true;
+            for (Matcher m : progress(ci)) {
                 Amount a = amount(m.group(1));
                 if (stored == null || stored.approx() && !a.approx()) stored = a;
                 if (m.group(2) != null) need = amount(m.group(2));
@@ -151,6 +186,16 @@ public final class RngMeterReader {
                 selected, selectedName, required, page, pages);
     }
 
+    /** Price ids of a slayer's drops that its open menu has with what they need, so of those that can be selected. */
+    public static Set<String> offered(LootTables.Floor slayer, List<ChestReading.ChestItem> items) {
+        Set<String> out = new HashSet<>();
+        for (ChestReading.ChestItem ci : items) {
+            LootItem it = ChestEvaluator.identify(slayer, ci);
+            if (it != null && progress(ci).stream().anyMatch(m -> m.group(2) != null)) out.add(it.tag());
+        }
+        return out;
+    }
+
     /** Reads one entry of the floor list, or null when the item isn't a floor's meter. */
     public static FloorReading readFloorListItem(ChestReading.ChestItem ci) {
         LootTables.Floor floor = null;
@@ -159,9 +204,9 @@ public final class RngMeterReader {
         boolean nextIsDrop = false;
         for (String line : ci.lore()) {
             String l = clean(line);
-            Matcher f = FLOOR_LINE.matcher(l);
-            if (f.matches()) {
-                floor = LootTables.floor(f.group(1));
+            LootTables.Floor named = RngMeterTable.meter(meterId(l));
+            if (named != null) {
+                floor = named;
                 continue;
             }
             if (floor == null) continue;
@@ -236,16 +281,20 @@ public final class RngMeterReader {
     public static Reselected reselected(String message) {
         Matcher m = RESELECTED.matcher(clean(message));
         // The floor comes from the end of the line only: drop names such as "Fifth Master Star" contain "Master".
-        return m.matches() ? new Reselected(FloorDetector.fromTitle(m.group(2)), m.group(1)) : null;
+        if (!m.matches()) return null;
+        String slayer = meterId(m.group(2));
+        return new Reselected(slayer != null ? slayer : FloorDetector.fromTitle(m.group(2)), m.group(1));
     }
 
     /** What the player selected or deselected, or null when the line says neither. */
     public static Chosen chosen(String message) {
         String l = StackedLines.without(message);
         Matcher m = CHOSE.matcher(l);
-        if (m.matches()) return new Chosen(m.group(1), m.group(2));
+        String meter = m.matches() ? meterId(m.group(1)) : null;
+        if (meter != null) return new Chosen(meter, m.group(2));
         m = DESELECTED.matcher(l);
-        return m.matches() ? new Chosen(m.group(1), null) : null;
+        meter = m.matches() ? meterId(m.group(1)) : null;
+        return meter == null ? null : new Chosen(meter, null);
     }
 
     /** Follows the end-of-run summary: the floor's title line, then its score. */

@@ -4,12 +4,12 @@
 
 What the mod knows about each reward chest, where the numbers come from, and how to check them.
 
-**On this page:** [Dungeon chests](#dungeon-chests) · [Kuudra's Paid Chest](#kuudras-paid-chest) · [Seen in the game](#seen-in-the-game) · [After a loot change on Hypixel](#after-a-loot-change-on-hypixel)
+**On this page:** [Dungeon chests](#dungeon-chests) · [Kuudra's Paid Chest](#kuudras-paid-chest) · [Slayers](#slayers) · [Seen in the game](#seen-in-the-game) · [After a loot change on Hypixel](#after-a-loot-change-on-hypixel)
 
 ---
 
 `src/main/resources/tyche/loot` holds what the mod knows about each reward chest, one file per chest: `m7/bedrock.json`,
-`f1/wood.json`, `kuudra/infernal.json`.
+`f1/wood.json`, `kuudra/infernal.json`. The slayers' drops are beside them, in `slayer/zombie.json` and so on.
 
 - `items.json` has each item's name, market and, for drops of the Catacombs, its rarity once, for all of them. The rarity is only the colour of the name in chat.
 - The numbers are the [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki)'s, except the usual prices and Infernal's guaranteed drops, which are
@@ -55,6 +55,25 @@ Each drop has its `id`, and `addedCost`, `quality`, `weight`, `chance` ("No Bonu
 
 ---
 
+## Slayers
+
+What an RNG meter of a slayer offers, for the [advice](how-it-works.md#slayer-meters). The rest of a boss's loot isn't in here.
+
+| Field | What it is on the wiki's page of the boss |
+| --- | --- |
+| `source`, `checked`, `boss` | the page, the day it was read, and the boss's name in the menus and the sidebar |
+| `xp` | the Slayer XP that each tier puts into the meter. Tiers I and II give none |
+| `xpPerDrop` | what a drop needs is this x 100 / its best chance in percent: 500, and 225 for the Vampire |
+| `drops` | `id`, the Slayer Level it needs, and for each tier its chance in percent and the amount |
+| `key` | the id of an Enchanted Book Bundle, whose `id` is that of the book in it |
+| `needed` | what a dye needs, which doesn't follow from its chance |
+| `unsold` | drops that can't be sold |
+
+All six were read on 31 December 2026. The wiki's copy of the Blaze's menu is older than its loot table: it asks for 75,000,000 for the Flame Dye
+and lacks four drops. The files go by the tables.
+
+---
+
 ## Seen in the game
 
 What a real chest showed, where the wiki leaves a doubt:
@@ -77,6 +96,7 @@ What a real chest showed, where the wiki leaves a doubt:
 ## After a loot change on Hypixel
 
 `python3 tools/check-loot.py` compares every file with the wiki in a few seconds and prints what differs. It knows about M1's and M2's costs and the quality of M5's Wood Chest.
+It doesn't look at the slayers, whose pages you have to compare by hand.
 
 1. Compare the chest with its page.
 2. Change the numbers and the `checked` date.

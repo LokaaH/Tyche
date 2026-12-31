@@ -88,7 +88,7 @@ class RngMeterTest {
     void recognisesMenuTitles() {
         assertTrue(RngMeterReader.isMeterMenu("Catacombs RNG Meter"));
         assertEquals("M7", RngMeterReader.floorOfMenu("(1/2) Catacombs (M7) RNG Meter"));
-        assertFalse(RngMeterReader.isMeterMenu("Zombie Slayer RNG Meter"));
+        assertFalse(RngMeterReader.isMeterMenu("Frozen Corpses RNG Meter"));
         assertFalse(RngMeterReader.isMeterMenu("Bedrock"));
     }
 
@@ -153,7 +153,7 @@ class RngMeterTest {
         assertEquals("Necron's Handle", RngMeterReader.chosen("You set your Catacombs (F7) RNG Meter to drop Necron's Handle! \u00a78(\u00a77x\u00a7r2\u00a78)").item());
         assertEquals(new RngMeterReader.Chosen("M5", null), RngMeterReader.chosen("You reset your selected drop for your Catacombs (M5) RNG Meter!"));
         assertNull(RngMeterReader.chosen("Party > A: You set your Catacombs (M5) RNG Meter to drop Livid Dye!"));
-        assertNull(RngMeterReader.chosen("You set your Zombie Slayer RNG Meter to drop Scythe Blade!"));
+        assertNull(RngMeterReader.chosen("You set your Frozen Corpses RNG Meter to drop Dwarven Diamond!"));
     }
 
     @Test
@@ -799,7 +799,7 @@ class RngMeterTest {
             for (int i = 0; i < 3; i++) {
                 RngMeterState st = meter(stored[i], of[0], of[0].equals("NONE") ? "RECOMBOBULATOR_3000" : of[0]);
                 var a = advise(m1, st, book);
-                assertEquals(of[i + 1], a.inShort(st));
+                assertEquals(of[i + 1], a.inShort(st, "run"));
                 RngMeterNotice n = notice(m1, st, book, false);
                 assertEquals(a.urgent(), n != null && n.button() != null && n.kind() != RngMeterNotice.Kind.NOTHING_SELECTED, of[0] + " at " + stored[i]);
             }

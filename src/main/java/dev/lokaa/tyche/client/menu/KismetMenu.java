@@ -14,6 +14,7 @@ import dev.lokaa.tyche.core.DropBoosts;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootNames;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.core.MenuCategory;
 import dev.lokaa.tyche.core.SettingInfo;
 import net.fabricmc.loader.api.FabricLoader;
@@ -233,6 +234,8 @@ public final class KismetMenu extends PagedMenu {
 
         List<Row> meters = at(rows, MenuCategory.RNG_METER, "Your meters");
         for (LootTables.Floor f : LootTables.all().values()) meters.add(new Rows.Meter(this, f));
+        List<Row> slayers = at(rows, MenuCategory.RNG_METER, "Your slayer meters");
+        for (Slayers.Slayer s : Slayers.all()) slayers.add(new Rows.Meter(this, s.meter()));
 
         trackers(rows);
 

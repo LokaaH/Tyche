@@ -390,7 +390,8 @@ this year's. Whenever you open `/dyes`, the mod reads them there too, and what i
   <img src="images/rng-meter.png" alt="Advice in an RNG meter menu">
 </p>
 
-The mod reads your RNG meters itself, so there is nothing to type in:
+The mod reads your RNG meters itself, so there is nothing to type in. What follows is about the dungeons' meters.
+[Slayer meters](#slayer-meters) work the same, with a few differences.
 
 - Opening `/rng` or a floor's RNG meter menu gives it the exact score, the selected drop and the score each drop needs.
 - Selecting or resetting a drop counts from Hypixel's chat line, even when you close the menu right after the click.
@@ -423,6 +424,13 @@ Two switches, both off by default, make the advice always go for a dye, whatever
 **Prefer Livid Dye** (`preferLividDye`) on M5 and **Prefer Necron Dye** (`preferNecronDye`) on M7.
 The other floors have no dye and keep their most profitable drop.
 
+**Prefer slayer dyes** (`preferSlayerDyes`) does the same for the slayers you tick. All six have a dye: Matcha (Zombie), Brick Red (Spider),
+Celeste (Wolf), Byzantium (Enderman), Sangria (Vampire) and Flame (Blaze).
+
+**Keep dyes selected** (`keepDyeSelected`) is for when you only want one. The advice then never says to deselect a dye while its meter fills.
+Deselecting it past [some point](#when-to-turn-the-meter-off) brings more dyes over many runs, but none before the meter is full. It counts for
+the dyes of M5, M7 and the slayers. Kuudra has no RNG meter, so there is nothing to select for its Tentacle Dye.
+
 ### When to turn the meter off
 
 A selected drop's weight rises to at most 3x as the meter fills, but getting it before the
@@ -447,6 +455,25 @@ The number of runs left goes by your recent scores and your Pity level. Until Pi
 
 Required scores are worked out from the drops' [weights](loot-data.md) and
 replaced by the ones in your own menu. That one shortens them, as in "8k", so there the mod only takes a number that contradicts the one it has.
+
+### Slayer meters
+
+The Zombie, Spider, Wolf, Enderman, Vampire and Blaze Slayer meters get the same advice: the best drop outlined in the
+meter's menu, when to turn the meter off, the chat lines, and a row for each under **RNG Meter** › **Your slayer meters**. `/rng slayer`
+opens them, and so does `/tyche rng open zombie`.
+
+- The best drop is the one for which the meter adds the most coins per boss at average prices. Every slayer drop is rolled on its own and has no
+  chest to pay for, so one more counts for all it sells for.
+- **Tier:** higher tiers drop more and fill the meter faster, and some drops need them. The mod goes by the tier of your last quest, which it
+  reads in the sidebar, and by the highest tier until then. The panel names the tier it counts with.
+- **Magic Find** changes when to turn the meter off. The mod takes it from the chat line of your last rare slayer drop, and counts none until then.
+- **Slayer Level:** a drop that your level doesn't allow yet is never the best one. Until a quest showed your level, the panel says from which
+  level its pick drops, if that is above 3.
+- After a boss it takes your stored XP from the chat. Bosses below tier III don't fill the meter, so nothing is said after them.
+- A wrong drop, or a meter to turn off, is repeated every 10 bosses and not after each.
+- McGrubber's Burger and Unfanged Vampire Part can't be sold, so they aren't compared. For the Vampire's two Enchanted Book Bundles the book in them
+  counts. Both have the same name in chat, so after you picked one the mod only knows which when it sees the menu.
+- There is no alert for a selected slayer drop, because the chat names it anyway.
 
 ### Selected drop alert
 
@@ -526,7 +553,7 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
 | **Prices** | How many Kismets you have and their price, live or the last one known with its age, how you buy Kismets and sell loot, what Kuudra armour counts at, what Kuudra's keys cost, and prices you fix for an item |
 | **Croesus** | The reroll block and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
 | **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, and below them how the tracker on screen looks |
-| **RNG Meter** | Every floor's drop, score and progress |
+| **RNG Meter** | Every floor's and slayer's drop, progress and score or XP |
 
 ### Sharing and looks
 

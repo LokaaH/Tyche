@@ -60,7 +60,7 @@ Yellow and grey lines are things to know or do, such as a price still loading.
 | :-- | :-- |
 | **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
 | **Unclaimed chests** | On screen as **12/60**, with a warning before Croesus throws a run out |
-| **RNG meter advice** | Outlines the drop that adds the most coins per run, says when to turn the meter off, and alerts you when your selected drop falls |
+| **RNG meter advice** | For every floor and all six slayers: outlines the drop that adds the most coins, says when to turn the meter off, and alerts you when your selected drop falls |
 | **Profit tracker** | What your dungeon and Kuudra chests made, this session or all time, by floor or tier. It switches between the two with what you play |
 | **Chat shortcuts** | `/f1`-`/f7`, `/m1`-`/m7` and `/t1`-`/t5` queue for a floor or Kuudra tier, `/dh` warps to the Dungeon Hub |
 
@@ -96,7 +96,7 @@ Everything in detail: **[Features](docs/features.md)**
 ### For exact odds, do these once
 
 - [ ] Run `/tyche setup`, open each menu with its button and click the outlined items. It reads what boosts your chest loot.
-- [ ] Open the RNG meter of each floor you play. `/rng` opens them.
+- [ ] Open the RNG meter of each floor and slayer you play. `/rng` and `/rng slayer` open them.
 - [ ] Under **Prices** in the menu, pick how you buy Kismets and sell loot. It starts with insta-buy and sell offers. With Insta-sell loot counts for less, so
       KISMET shows less often.
 - [ ] If you salvage Kuudra armour, set **Armour pieces** to Salvage under Prices, Loot, and run `/tyche setup`, which reads your Cooled Forges level.

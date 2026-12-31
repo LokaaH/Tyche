@@ -8,7 +8,9 @@ import dev.lokaa.tyche.core.RngMeterAdvisor.Action;
 import dev.lokaa.tyche.core.RngMeterAdvisor.Option;
 import dev.lokaa.tyche.core.RngMeterReader;
 import dev.lokaa.tyche.core.RngMeterState;
+import dev.lokaa.tyche.core.RngMeterTable;
 import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.Slayers;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -44,12 +46,13 @@ final class RngMeterPanel {
         MARKS.clear();
         String floorId = RngMeterReader.floorOfMenu(title);
         if (floorId == null) {
-            floorList(out);
+            floorList(out, RngMeterReader.isSlayerList(title));
             return INDIGO;
         }
-        LootTables.Floor floor = LootTables.floor(floorId);
+        LootTables.Floor floor = RngMeterTable.meter(floorId);
+        Slayers.Slayer slayer = Slayers.of(floorId);
         RngMeterState st = RngMeterTracker.state(floorId);
-        add(out, floorId + " RNG meter", INDIGO);
+        add(out, (slayer == null ? floorId : floor.name()) + " RNG meter", INDIGO);
         RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, s, KismetClient.book());
         int loading = RngMeterTracker.loadPrices(floor, ranking);
         if (st.stored < 0) {
@@ -57,7 +60,7 @@ final class RngMeterPanel {
             return INDIGO;
         }
         if (loading > 0) {
-            add(out, "Stored score: " + score(st), WHITE);
+            add(out, stored(floor) + score(st), WHITE);
             add(out, ranking.ready() ? "Checking average prices (" + loading + " left)..." : "Working out the odds...", AMBER);
             return INDIGO;
         }
@@ -67,14 +70,15 @@ final class RngMeterPanel {
         RngMeterAdvisor.Advice advice = RngMeterAdvisor.advise(floor, st, ranking);
         if (advice == null) {
             // The menu has two pages, and the selected drop can be on the other one.
-            add(out, st.selected == null ? "Open the other page, to see what's selected." : st.hasSelection() ? "Can't read what " + st.selectedName + " needs." : "No drop here is worth more than its chest.", GREY);
+            add(out, st.selected == null ? "Open the other page, to see what's selected." : st.hasSelection() ? "Can't read what " + st.selectedName + " needs." : slayer != null ? "No drop here is worth anything." : "No drop here is worth more than its chest.", GREY);
         } else {
             Option target = advice.target();
             border = advice(out, screen, floor, st, ranking, advice);
-            add(out, "Stored score: " + score(st) + " (" + st.percent(target.required()) + "% of " + target.item().name() + ")", WHITE);
+            add(out, stored(floor) + score(st) + " (" + st.percent(target.required()) + "% of " + target.item().name() + ")", WHITE);
             if (st.stored < target.required()) {
-                add(out, target.everOff() ? "Deselect from " + target.offPercent() + "% until it's full." : "Never worth deselecting, it fills so fast.", GREY);
+                add(out, s.keeps(target.item().tag()) ? "It stays selected until it drops." : target.everOff() ? "Deselect from " + target.offPercent() + "% until it's full." : "Never worth deselecting, it fills so fast.", GREY);
             }
+            if (slayer != null) countedWith(out, slayer, st, target);
             String tag = target.item().tag();
             boolean known = ranking.of(target.item().key()) != null;
             if (known && ranking.preferred() == null && failed == 0 && KismetClient.book().average(tag) == null && !s.manualPrices.containsKey(tag)) {
@@ -85,11 +89,24 @@ final class RngMeterPanel {
                 Option best = ranking.best();
                 add(out, "No value known for " + target.item().name() + (best == null ? "." : ". Best of the others: " + best.item().name() + "."), AMBER);
             }
-            if (s.boosts.pity == null) Overlay.warn(out, "For exact run counts, run /tyche setup", "setup");
+            if (s.boosts.pity == null) Overlay.warn(out, "For exact " + Slayers.unit(floor.id()) + " counts, run /tyche setup", "setup");
         }
         if (failed > 0) add(out, failed + (failed == 1 ? " price" : " prices") + " failed to load, this may not be the best drop.", AMBER);
         if (!ranking.notCompared().isEmpty()) add(out, "Not compared: " + names(ranking.notCompared()), GREY);
         return border;
+    }
+
+    /** What the advice on a slayer's meter goes by, as far as it isn't in the menu. */
+    private static void countedWith(List<Overlay.Line> out, Slayers.Slayer slayer, RngMeterState st, Option target) {
+        boolean seen = slayer.xp(st.tier) > 0;
+        add(out, "For tier " + slayer.tier(st) + " bosses" + (st.magicFind > 0 ? " and " + st.magicFind + " Magic Find." : "."), GREY);
+        if (!seen) add(out, "That is a guess until you finish a quest.", AMBER);
+        Slayers.Drop drop = slayer.drop(target.item().key());
+        if (drop != null && drop.level() > 3 && st.level == 0) add(out, "Only drops from " + slayer.meter().name() + " level " + drop.level() + ".", GREY);
+    }
+
+    private static String stored(LootTables.Floor floor) {
+        return Slayers.of(floor.id()) == null ? "Stored score: " : "Stored XP: ";
     }
 
     private static String score(RngMeterState st) {
@@ -101,9 +118,10 @@ final class RngMeterPanel {
         Option target = advice.target();
         String name = target.item().name();
         int left = ranking.runsTo(st, target.required());
-        String whenFull = " when it's full, in about " + runs(left) + ".";
+        String next = "The meter is full: your next " + Slayers.unit(floor.id()) + " guarantees it.";
+        String whenFull = " when it's full, in about " + runs(left, floor) + ".";
         boolean select = advice.action() == Action.SELECT || advice.action() == Action.CLAIM;
-        String effect = advice.action() == Action.CLAIM ? "The meter is full: your next run guarantees it." : "Switching drops keeps your score.";
+        String effect = advice.action() == Action.CLAIM ? next : "Switching drops keeps your " + (Slayers.of(floor.id()) == null ? "score." : "XP.");
         if (advice.wrong() != null) {
             // Only about the drop to work towards: how far the wrong one is doesn't matter.
             Option wrong = advice.wrong();
@@ -128,9 +146,9 @@ final class RngMeterPanel {
         if (advice.action() == Action.KEEP) {
             mark(screen, floor, target, GREEN);
             addBold(out, "KEEP " + upper(name), GREEN);
-            if (st.stored >= target.required()) add(out, "The meter is full: your next run guarantees it.", GREEN);
-            else if (target.everOff()) add(out, "Deselect in " + runs(ranking.runsTo(st, target.offScore())), GREY);
-            else add(out, "Full in about " + runs(left) + ".", GREY);
+            if (st.stored >= target.required()) add(out, next, GREEN);
+            else if (target.everOff()) add(out, "Deselect in " + runs(ranking.runsTo(st, target.offScore()), floor), GREY);
+            else add(out, "Full in about " + runs(left, floor) + ".", GREY);
             return GREEN;
         }
         if (advice.action() == Action.TURN_OFF) {
@@ -145,22 +163,23 @@ final class RngMeterPanel {
         return AMBER;
     }
 
-    private static String runs(int n) {
-        return n + (n == 1 ? " run" : " runs");
+    private static String runs(int n, LootTables.Floor floor) {
+        return Slayers.count(n, floor.id());
     }
 
     private static String upper(String s) {
         return s.toUpperCase(java.util.Locale.ROOT);
     }
 
-    /** The list of floors: what is stored and selected on each. */
-    private static void floorList(List<Overlay.Line> out) {
+    /** The list of floors or slayers: what is stored and selected on each. */
+    private static void floorList(List<Overlay.Line> out, boolean slayers) {
         add(out, "RNG meters", INDIGO);
-        for (LootTables.Floor floor : LootTables.all().values()) {
+        for (LootTables.Floor floor : RngMeterTable.meters()) {
+            if (Slayers.of(floor.id()) != null != slayers) continue;
             String line = status(floor);
             if (line != null) add(out, line, WHITE);
         }
-        add(out, "Open a floor to see its best drop.", GREY);
+        add(out, slayers ? "Open a slayer to see its best drop." : "Open a floor to see its best drop.", GREY);
     }
 
     /** One line about a floor's meter, or null when it hasn't been read. */
@@ -168,10 +187,10 @@ final class RngMeterPanel {
         RngMeterState st = RngMeterTracker.state(floor.id());
         if (!st.known()) return null;
         String score = score(st) + (st.runsSinceMenu > 0 ? " (estimate)" : "");
-        if (!st.hasSelection()) return floor.id() + ": off, " + score;
+        if (!st.hasSelection()) return Slayers.label(floor) + ": off, " + score;
         LootItem it = floor.item(st.selected);
-        if (it == null) return floor.id() + ": " + st.selectedName + ", " + score;
-        return floor.id() + ": " + it.name() + " " + st.percent(st.required(floor.id(), it.tag())) + "%, " + score;
+        if (it == null) return Slayers.label(floor) + ": " + st.selectedName + ", " + score;
+        return Slayers.label(floor) + ": " + it.name() + " " + st.percent(st.required(floor.id(), it.tag())) + "%, " + score;
     }
 
     private static String names(List<String> tags) {

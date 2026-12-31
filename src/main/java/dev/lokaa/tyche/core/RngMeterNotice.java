@@ -15,6 +15,9 @@ import dev.lokaa.tyche.core.RngMeterAdvisor.Option;
  */
 public record RngMeterNotice(Kind kind, String text, String button, String drop, String news, String title, String subtitle) {
 
+    /** What costs progress or a sure drop is said again after this many slayer bosses. */
+    static final int REPEAT_BOSSES = 10;
+
     public enum Kind { UNREAD, WRONG_DROP, DESELECT, FULL, FULL_SELECTED, NOTHING_SELECTED, DROPPED }
 
     /** The run's last sounds say that the selected drop fell. See {@link DropSound}. The drop is null when its name isn't known. */
@@ -34,7 +37,7 @@ public record RngMeterNotice(Kind kind, String text, String button, String drop,
         if (a == null) {
             // Read, nothing selected and no drop worth it.
             if (st.known() && !st.hasSelection()) return null;
-            return news(st, "UNREAD") ? new RngMeterNotice(Kind.UNREAD, "Open your " + floor.id() + " meter once so I can read it",
+            return news(st, "UNREAD") ? new RngMeterNotice(Kind.UNREAD, "Open your " + Slayers.label(floor) + " meter once so I can read it",
                     "Open", null, null, null, null) : null;
         }
         Option o = a.target();
@@ -44,7 +47,12 @@ public record RngMeterNotice(Kind kind, String text, String button, String drop,
         String name = o.item().name();
         String pct = st.percent(o.required()) + "%";
         int left = ranking.runsTo(st, o.required());
-        String runs = left + (left == 1 ? " run" : " runs");
+        String runs = Slayers.count(left, floor.id()), next = "your next " + Slayers.unit(floor.id()), label = Slayers.label(floor);
+        // Bosses follow each other within a minute, so not after each one.
+        if (Slayers.of(floor.id()) != null) {
+            if (!news && ++st.bossesSinceNotice < REPEAT_BOSSES) return null;
+            st.bossesSinceNotice = 0;
+        }
         if (a.wrong() != null) {
             String wrong = a.wrong().item().name();
             boolean wait = a.action() == RngMeterAdvisor.Action.WAIT;
@@ -56,11 +64,11 @@ public record RngMeterNotice(Kind kind, String text, String button, String drop,
         String why = unnamed ? " (some prices failed to load)" : "";
         return switch (a.action()) {
             case TURN_OFF -> new RngMeterNotice(Kind.DESELECT, "Meter is at " + pct + ", deselect for " + runs, "Deselect", name, "deselect",
-                    news ? "Deselect meter" : null, floor.id() + " is at " + pct + ", for " + runs);
+                    news ? "Deselect meter" : null, label + " is at " + pct + ", for " + runs);
             case CLAIM -> new RngMeterNotice(Kind.FULL, "Meter is full, select to claim" + why, "Select", unnamed ? null : name, "full",
                     "Meter full", "Select " + (unnamed ? "a drop" : name) + " to claim");
-            case KEEP -> news && full ? new RngMeterNotice(Kind.FULL_SELECTED, "Meter is full, your next run drops " + name, null, name, "full",
-                    "Meter full", "Your next run drops " + name) : null;
+            case KEEP -> news && full ? new RngMeterNotice(Kind.FULL_SELECTED, "Meter is full, " + next + " drops " + name, null, name, "full",
+                    "Meter full", "Your next " + Slayers.unit(floor.id()) + " drops " + name) : null;
             case SELECT -> news ? new RngMeterNotice(Kind.NOTHING_SELECTED, "Meter is at " + pct + " with nothing selected" + why, "Select",
                     unnamed ? null : name, "nothing selected", null, null) : null;
             case WAIT -> null;

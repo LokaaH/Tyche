@@ -6,6 +6,7 @@ import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterState;
+import dev.lokaa.tyche.core.Slayers;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -49,7 +50,7 @@ public final class MenuData {
     }
 
     /**
-     * One floor's RNG meter.
+     * One floor's or slayer's RNG meter.
      *
      * @param score       what is stored, or -1 while the meter was never read
      * @param estimate    whether runs were added to it since the menu was last open
@@ -107,8 +108,8 @@ public final class MenuData {
         // As in the chat: without a drop of the player's own, prices alone pick it.
         boolean failed = st.known() && st.chosen() == null && RngMeterTracker.pricesFailed(ranking) > 0;
         RngMeterAdvisor.Advice advice = loading || !prices || failed ? null : RngMeterAdvisor.advise(floor, st, ranking);
-        String todo = !st.known() ? "open both its pages once" : loading ? "checking prices" : !prices ? "no live prices yet"
-                : failed ? "some prices failed to load" : advice == null ? "no best drop known" : advice.inShort(st);
+        String todo = !st.known() ? Slayers.of(floor.id()) != null ? "open it once" : "open both its pages once" : loading ? "checking prices" : !prices ? "no live prices yet"
+                : failed ? "some prices failed to load" : advice == null ? "no best drop known" : advice.inShort(st, Slayers.unit(floor.id()));
         return new Meter(st.stored, st.runsSinceMenu > 0, selected, selectedPct, st.known(), advice == null ? null : advice.target().item().name(),
                 advice == null ? -1 : st.percent(advice.target().required()), advice != null && advice.wrong() != null, todo,
                 advice != null && advice.urgent());

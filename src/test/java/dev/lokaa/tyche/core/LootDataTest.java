@@ -55,6 +55,7 @@ class LootDataTest {
         assertEquals(List.of(), LootData.problems());
         assertEquals(14 * 5 + 6, LootData.BUNDLED.chests().size());
         assertEquals(5, LootData.BUNDLED.tiers().size());
+        assertEquals(6, LootData.BUNDLED.slayers().size());
     }
 
     /** The wiki's "locked" and "unlocked" columns, on a few rows. */
@@ -92,14 +93,15 @@ class LootDataTest {
             if (path.equals("items.json")) continue;
             LootData data = without(path);
             assertEquals(List.of(path + ": the file is missing"), data.problemList());
-            boolean kuudra = path.startsWith("kuudra/");
-            assertEquals(kuudra ? 76 : 75, data.chests().size(), path);
+            boolean kuudra = path.startsWith("kuudra/"), slayer = path.startsWith("slayer/");
+            assertEquals(kuudra || slayer ? 76 : 75, data.chests().size(), path);
             assertEquals(kuudra ? 4 : 5, data.tiers().size(), path);
+            assertEquals(slayer ? 5 : 6, data.slayers().size(), path);
         }
         LootData nothing = LootData.load(path -> null);
         assertEquals(LootData.files().size(), nothing.problemList().size());
-        assertEquals(0, nothing.chests().size() + nothing.tiers().size());
-        assertEquals(1 + 76 + 5, without("items.json").problemList().size(), "Nothing has a name or market without the item list");
+        assertEquals(0, nothing.chests().size() + nothing.tiers().size() + nothing.slayers().size());
+        assertEquals(1 + 76 + 5 + 6, without("items.json").problemList().size(), "Nothing has a name or market without the item list");
     }
 
     /** The tables of what is left still load, because the game must start whatever is wrong with the files. */
@@ -142,6 +144,11 @@ class LootDataTest {
             "kuudra/infernal.json | \"oneIn\": 10000 | \"oneIn\": 0.5 | dyes, TENTACLE_DYE: oneIn is no whole number",
             "kuudra/infernal.json | \"oneIn\": 10000 | \"oneIn\": 1 | dyes, TENTACLE_DYE: oneIn is below 2",
             "kuudra/infernal.json | \"oneIn\": 10000 | \"chance\": 0.01 | dyes, TENTACLE_DYE: oneIn is missing",
+            "slayer/zombie.json | \"xp\": [0, 0, 100, 500, 1500] | \"xp\": [0, 0, 100, 500] | chances is no list, or not one of 4",
+            "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0, 0] | drops, WARDEN_HEART: chances have none above 0",
+            "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0.02, 0.02] | drops, WARDEN_HEART: only one of chance and amount is 0",
+            "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0, \"2\"] | drops, WARDEN_HEART: chances has something other than numbers",
+            "slayer/zombie.json | \"boss\": | \"bos\": | boss is missing",
             "items.json | \"market\": \"BZ\" | \"market\": \"NONE\" | market is neither BZ nor AH",
     })
     void aWrongFileIsNamed(String path, String from, String to, String problem) throws IOException {
@@ -151,7 +158,7 @@ class LootDataTest {
         assertTrue(data.problemList().get(0).startsWith(path + ": ") && data.problemList().get(0).contains(problem), data.problemList().get(0));
         if (!path.equals("items.json")) {
             assertEquals(1, data.problemList().size());
-            assertEquals(76 + 5 - 1, data.chests().size() + data.tiers().size());
+            assertEquals(76 + 5 + 6 - 1, data.chests().size() + data.tiers().size() + data.slayers().size());
         }
     }
 
@@ -175,6 +182,7 @@ class LootDataTest {
         for (KuudraTables.Tier t : LootData.BUNDLED.tiers()) {
             Stream.of(t.slot1(), t.slot2(), t.dyes()).flatMap(List::stream).forEach(it -> used.add(it.tag()));
         }
+        for (Slayers.Slayer s : LootData.BUNDLED.slayers()) s.drops().forEach(d -> used.add(d.item().tag()));
         // One item a line, starting with its id.
         List<String> listed = text("items.json").lines().filter(l -> l.startsWith("  \"")).map(l -> l.split("\"")[1]).toList();
         assertEquals(listed.stream().sorted().toList(), listed);

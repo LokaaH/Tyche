@@ -1,11 +1,13 @@
 package dev.lokaa.tyche.core;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.TreeSet;
 
 /**
@@ -103,6 +105,10 @@ public class Settings implements Cloneable {
     /** Go for the dye in M5's and in M7's RNG meter, whatever the other drops earn. */
     public boolean preferLividDye = false;
     public boolean preferNecronDye = false;
+    /** The slayers in whose meter to go for the dye, such as "ZOMBIE,BLAZE". */
+    public String preferSlayerDyes = "";
+    /** Never say to deselect a dye while its meter fills. That brings more dyes in the long run, but no sooner the first one. */
+    public boolean keepDyeSelected = false;
     /** Say in chat when an RNG meter should be turned off, claimed or selected again. */
     public boolean rngMessages = true;
     /** Play a ding and show a title with the messages that need you to change the meter. */
@@ -382,6 +388,28 @@ public class Settings implements Cloneable {
         return preferLividDye && tag.equals("DYE_LIVID") || preferNecronDye && tag.equals("DYE_NECRON");
     }
 
+    /** The same for a slayer's drop. */
+    boolean prefers(Slayers.Slayer slayer, String tag) {
+        return tag.startsWith("DYE_") && List.of(preferSlayerDyes.split(",")).contains(slayer.id());
+    }
+
+    /** Whether the RNG meter advice leaves this drop selected all along the meter. */
+    public boolean keeps(String tag) {
+        return keepDyeSelected && tag.startsWith("DYE_");
+    }
+
+    /** Slayers as {@link #preferSlayerDyes} has them, each once and in the order of their meters, or null when one doesn't exist. */
+    public static String slayers(String text) {
+        Set<String> ids = new HashSet<>();
+        for (String name : text.split("[,/ ]+")) {
+            if (name.isEmpty()) continue;
+            Slayers.Slayer s = Slayers.of(name);
+            if (s == null) return null;
+            ids.add(s.id());
+        }
+        return Slayers.all().stream().map(Slayers.Slayer::id).filter(ids::contains).collect(Collectors.joining(","));
+    }
+
     /** These settings for what is counted over many runs, such as an RNG meter: without Vincent's dyes, who paints others after five days. */
     Settings overManyRuns() {
         Settings s = copy();
@@ -543,6 +571,7 @@ public class Settings implements Cloneable {
         sackKismets.values().removeIf(n -> n == null || n < 0);
         if (kuudraTier == null || KuudraTables.tier(kuudraTier) == null) kuudraTier = "INFERNAL";
         kuudraTier = kuudraTier.toUpperCase(java.util.Locale.ROOT);
+        preferSlayerDyes = preferSlayerDyes == null || slayers(preferSlayerDyes) == null ? "" : slayers(preferSlayerDyes);
         if (bedrockDefaultFloor == null || LootTables.floor(bedrockDefaultFloor) == null) bedrockDefaultFloor = "M7";
         if (bazaarUrl == null || bazaarUrl.isBlank()) bazaarUrl = "https://api.hypixel.net/v2/skyblock/bazaar";
         if (coflBaseUrl == null || coflBaseUrl.isBlank()) coflBaseUrl = "https://sky.coflnet.com/api";

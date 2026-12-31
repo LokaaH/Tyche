@@ -1,0 +1,30 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Inferno_Demonlord",
+  "checked": "2026-12-31",
+  "boss": "Inferno Demonlord",
+  "xp": [0, 0, 100, 500],
+  "xpPerDrop": 500,
+  "drops": [
+    {"id": "DYE_FLAME", "level": 0, "chances": [4e-05, 0.0001, 0.0002, 0.0004], "amounts": [1, 1, 1, 1], "needed": 25000000},
+    {"id": "ENCHANTED_BLAZE_POWDER", "level": 1, "chances": [0, 5, 5, 5], "amounts": [0, 2, 8, 16]},
+    {"id": "ARROW_BUNDLE_MAGMA", "level": 1, "chances": [0, 5, 5, 5], "amounts": [0, 1, 1, 1]},
+    {"id": "POTION_wisp_ice", "level": 1, "chances": [0, 2.5, 2.5, 2.5], "amounts": [0, 1, 1, 1]},
+    {"id": "RUNE_LAVATEARS", "level": 2, "chances": [0, 2.5, 2.5, 2.5], "amounts": [0, 1, 1, 1]},
+    {"id": "MANA_DISINTEGRATOR", "level": 2, "chances": [0, 2.5, 2.5, 2.5], "amounts": [0, 1, 1, 1]},
+    {"id": "SCORCHED_BOOKS", "level": 2, "chances": [0, 1, 1, 1], "amounts": [0, 1, 1, 1]},
+    {"id": "CRUDE_GABAGOOL_DISTILLATE", "level": 3, "chances": [0, 5, 5, 5], "amounts": [0, 4, 16, 32]},
+    {"id": "KELVIN_INVERTER", "level": 3, "chances": [0, 2.5, 2.5, 2.5], "amounts": [0, 1, 1, 1]},
+    {"id": "SHARD_BURNINGSOUL", "level": 3, "chances": [0, 2, 2, 2], "amounts": [0, 1, 1, 1]},
+    {"id": "SCORCHED_POWER_CRYSTAL", "level": 4, "chances": [0, 0, 2.5, 2.5], "amounts": [0, 0, 1, 1]},
+    {"id": "ARCHFIEND_DICE", "level": 4, "chances": [0, 0, 1, 1], "amounts": [0, 0, 1, 1]},
+    {"id": "ENCHANTMENT_SMOLDERING_6", "level": 4, "chances": [0, 0, 0.25, 0.25], "amounts": [0, 0, 1, 1]},
+    {"id": "FINE_OPAL_GEM", "level": 5, "chances": [0, 0, 0, 2.5], "amounts": [0, 0, 0, 1.5]},
+    {"id": "SHARD_PARAGON", "level": 5, "chances": [0, 0, 0, 0.1], "amounts": [0, 0, 0, 1]},
+    {"id": "ENCHANTMENT_ULTIMATE_REITERATE_1", "level": 6, "chances": [0, 0, 0, 2], "amounts": [0, 0, 0, 1]},
+    {"id": "RUNE_FIERY_BURST", "level": 6, "chances": [0, 0, 0, 0.25], "amounts": [0, 0, 0, 1]},
+    {"id": "HIGH_CLASS_ARCHFIEND_DICE", "level": 7, "chances": [0, 0, 0, 0.25], "amounts": [0, 0, 0, 1]},
+    {"id": "SUBZERO_INVERTER", "level": 7, "chances": [0, 0, 0, 0.1], "amounts": [0, 0, 0, 1]},
+    {"id": "WILSON_ENGINEERING_PLANS", "level": 7, "chances": [0, 0, 0, 0.1], "amounts": [0, 0, 0, 1]},
+    {"id": "ENCHANTMENT_SHARPNESS_7", "level": 7, "chances": [0, 0, 0, 0.05], "amounts": [0, 0, 0, 1]}
+  ]
+}

@@ -15,10 +15,12 @@ import dev.lokaa.tyche.core.KuudraKey;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.RngMeterTable;
 import dev.lokaa.tyche.core.MayorTaxes;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.SettingInfo;
 import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.Slayers;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.client.Minecraft;
@@ -175,10 +177,10 @@ final class KismetCommands {
                 .then(ClientCommands.literal("rng").executes(KismetCommands::rngStatus)
                         .then(ClientCommands.literal("open")
                                 .then(ClientCommands.argument("floor", StringArgumentType.word())
-                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(LootTables.all().keySet(), b))
+                                        .suggests((c, b) -> SharedSuggestionProvider.suggest(RngMeterTable.meters().stream().map(f -> Slayers.of(f.id()) == null ? f.id() : f.id().toLowerCase(Locale.ROOT)), b))
                                         .executes(c -> {
-                                            LootTables.Floor f = LootTables.floor(StringArgumentType.getString(c, "floor"));
-                                            if (f == null) return err(c, "Use F1-F7 or M1-M7.");
+                                            LootTables.Floor f = RngMeterTable.meter(StringArgumentType.getString(c, "floor"));
+                                            if (f == null) return err(c, "Use F1-F7, M1-M7 or a slayer such as zombie.");
                                             RngMeterTracker.open(f);
                                             return 1;
                                         }))))
@@ -312,7 +314,7 @@ final class KismetCommands {
     }
 
     private static int rngStatus(CommandContext<FabricClientCommandSource> c) {
-        List<String> meters = LootTables.all().values().stream().map(RngMeterPanel::status).filter(Objects::nonNull).toList();
+        List<String> meters = RngMeterTable.meters().stream().map(RngMeterPanel::status).filter(Objects::nonNull).toList();
         if (meters.isEmpty()) return say(c, "No RNG meter read yet. Open it once with /rng.");
         say(c, "Your RNG meters:");
         for (String m : meters) row(c, m.substring(0, m.indexOf(' ')), m.substring(m.indexOf(' ')));

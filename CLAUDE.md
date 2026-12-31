@@ -80,6 +80,9 @@ the tests and turns the mod off in the game. Dyes are rolled apart from the rest
 Lokaa's original calculator page covered (top chests of M4, M6, M7, and Infernal) and the dyes say what a drop usually goes for (`usualPrice`), which `CostlyDrops` and
 `DropWeight` use and which never counts as a price. No chest shows a verdict until live prices load.
 
+**Slayers** have only RNG meter advice. `loot/slayer` has a file for each, which `Slayers` hands out. A slayer's meter is a `LootTables.Floor` of its own (`RngMeterTable.meter`, id `ZOMBIE`), so that the
+menus, the advice and the messages treat it like a floor's. It isn't among `LootTables.all()`. `SlayerMeter` ranks its drops, and `SlayerWatch` reads finished quests, the tier and Magic Find.
+
 `ChestCosts` learns from the player's own chests whether every costly drop adds to a chest's cost or only the dearest, and `LootTables.Floor.cost` and `FreshChest` go by it.
 
 **Prices.** `PriceFetcher` fills the shared `PriceBook` in the background, with one class for each source: `BazaarPrices` (one request to

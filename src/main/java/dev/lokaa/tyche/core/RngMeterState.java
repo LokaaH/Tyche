@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** What the mod knows about one floor's RNG meter on one profile. Saved as JSON, so fields stay simple. */
+/** What the mod knows about one floor's or slayer's RNG meter on one profile. Saved as JSON, so fields stay simple. */
 public class RngMeterState {
 
     public static final double DEFAULT_RUN_SCORE = 300;
 
-    /** Dungeon score stored in the meter, or -1 while it has never been read. */
+    /** Dungeon score, or Slayer XP, stored in the meter, or -1 while it has never been read. */
     public double stored = -1;
     /** Calculator key of the selected drop, NONE when nothing is selected, or null while unknown. */
     public String selected = null;
@@ -36,6 +36,12 @@ public class RngMeterState {
     public String wrong = null;
     /** When drops were heard that are off the meter already, but whose "Reselected" chat line hasn't come: see {@link #dropHeard}. */
     public List<Long> heardDrops = new ArrayList<>();
+    /** For a slayer, the tier last killed, the Slayer Level and the Magic Find that a drop showed. 0 while not seen. */
+    public int tier = 0, level = 0, magicFind = 0;
+    /** For a slayer, price ids of the drops its menu had. Empty while it wasn't read. */
+    public Set<String> offered = new HashSet<>();
+    /** For a slayer, the bosses since the last advice in chat. */
+    int bossesSinceNotice = 0;
     /** Pages of the floor's menu that showed no selected drop since one was last seen or a run ended. */
     final transient Set<Integer> pagesWithout = new HashSet<>();
     /** The "Reselected" line came since the last run ended. */
@@ -113,6 +119,24 @@ public class RngMeterState {
         runsSinceMenu++;
     }
 
+    /** @param xp what a slayer boss puts in the meter, with everything that raises it */
+    public void addBoss(double xp) {
+        readSinceRun = false;
+        pagesWithout.clear();
+        if (stored < 0 || xp <= 0) return;
+        stored += xp;
+        runsSinceMenu++;
+    }
+
+    /** The chat after a slayer boss said what the meter holds now. Returns whether that is new. */
+    public boolean storedNow(double xp) {
+        boolean changed = stored != xp || runsSinceMenu != 0;
+        stored = xp;
+        runsSinceMenu = 0;
+        readSinceRun = true;
+        return changed;
+    }
+
     /**
      * The selected drop was obtained. A meter that had reached the requirement pays it and keeps the rest;
      * a meter that hadn't goes back to zero.
@@ -150,6 +174,7 @@ public class RngMeterState {
 
     public void normalise() {
         if (required == null) required = new HashMap<>();
+        if (offered == null) offered = new HashSet<>();
         if (heardDrops == null) heardDrops = new ArrayList<>();
         heardDrops.removeIf(java.util.Objects::isNull);
         if (!(runScore > 0)) runScore = DEFAULT_RUN_SCORE;

@@ -15,6 +15,7 @@ import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.SettingInfo;
 import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.core.TrackerStats;
 
 import net.minecraft.client.Minecraft;
@@ -468,14 +469,19 @@ final class Rows {
         }
     }
 
-    /** One floor's RNG meter. */
+    /** One floor's or slayer's RNG meter. */
     static final class Meter extends Row {
         private static final float BAR = 56;
         private final LootTables.Floor floor;
+        private final boolean slayer;
+        /** The button's. A slayer's name takes more room than a floor's. */
+        private final float wide;
 
         Meter(MenuScreen m, LootTables.Floor floor) {
-            super(m, "meter:" + floor.id(), floor.id());
+            super(m, "meter:" + floor.id(), Slayers.label(floor));
             this.floor = floor;
+            slayer = Slayers.of(floor.id()) != null;
+            wide = slayer ? 46 : 22;
             words("rng meter " + floor.name() + " selected drop score progress");
         }
 
@@ -497,7 +503,7 @@ final class Rows {
             var c = m.c;
             MenuData.Meter t = MenuData.meter(floor);
             floorButton(x + PAD_X, y + h / 2 - 7);
-            float tx = x + PAD_X + 30, tw = w - PAD_X * 2 - 30 - BAR - 40;
+            float tx = x + PAD_X + wide + 8, tw = w - PAD_X * 2 - wide - 8 - BAR - 40;
             if (t.score() < 0) {
                 c.text("Not read yet", tx, y + h / 2 - 5, Theme.NAME, true, Theme.FAINT);
                 c.text(c.fit("Open its RNG meter once", Theme.HELP, false, tw), tx, y + h / 2 + 5.5f, Theme.HELP, false, Theme.FAINT);
@@ -506,7 +512,7 @@ final class Rows {
             // Without a selection the meter still fills, so the row shows how far it is for the drop to go for.
             boolean selected = t.selected() != null;
             c.text(c.fit(selected ? t.selected() : t.read() ? "Nothing selected" : "Selection not read yet", Theme.NAME, true, tw), tx, y + h / 2 - 5, Theme.NAME, true, selected ? Theme.TEXT : Theme.SOFT);
-            String score = String.format(Locale.ROOT, "%,.0f", t.score()) + (t.estimate() ? " score, about" : " score");
+            String score = String.format(Locale.ROOT, "%,.0f", t.score()) + (t.estimate() ? (slayer ? " XP, about" : " score, about") : slayer ? " XP" : " score");
             // The wrong drop's own progress would only mislead.
             boolean own = selected && !t.wrong();
             c.text(c.fit(t.wrong() ? t.todo() : score + " \u2022 " + t.todo(), Theme.HELP, false, tw + 6), tx, y + h / 2 + 5.5f, Theme.HELP, false, t.urgent() ? Theme.WARN : Theme.MUTED);
@@ -524,15 +530,15 @@ final class Rows {
         private void floorButton(float x, float y) {
             var c = m.c;
             String id = "meter:" + floor.id() + ":open";
-            int ink = floor.id().startsWith("M") ? Theme.BAD : Theme.accentText();
-            boolean over = m.over(x, y, 22, 14);
+            int ink = !slayer && floor.id().startsWith("M") ? Theme.BAD : Theme.accentText();
+            boolean over = m.over(x, y, wide, 14);
             float hover = m.motion.fade(id + ":hover", over, 0.1f);
-            float grow = hover, w = 22 + 2 * grow, h = 14 + 2 * grow;
+            float grow = hover, w = wide + 2 * grow, h = 14 + 2 * grow;
             c.fill(x - grow, y - grow, w, h, 4 + grow, Argb.alpha(ink, 0.16f + 0.24f * hover));
             if (hover > 0) c.outline(x - grow, y - grow, w, h, 4 + grow, 0.8f, Argb.alpha(ink, hover));
-            c.centered(floor.id(), x, 22, y + 7, Theme.CONTROL, true, Argb.lerp(ink, 0xFFFFFFFF, 0.6f * hover));
-            if (over) m.tip("Open the " + floor.id() + " RNG meter");
-            m.click(id, x, y, 22, 14, () -> MenuData.openMeter(floor));
+            c.centered(Slayers.label(floor), x, wide, y + 7, Theme.CONTROL, true, Argb.lerp(ink, 0xFFFFFFFF, 0.6f * hover));
+            if (over) m.tip("Open the " + Slayers.label(floor) + " RNG meter");
+            m.click(id, x, y, wide, 14, () -> MenuData.openMeter(floor));
         }
 
         @Override

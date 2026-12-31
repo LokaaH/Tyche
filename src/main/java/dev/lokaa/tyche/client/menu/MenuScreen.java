@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * A window of the menu and the controls in it. Screens draw themselves anew every frame in {@link #body}, and each control says
@@ -386,6 +387,15 @@ public abstract class MenuScreen extends Screen {
 
     /** A box that opens a list. */
     final void dropdown(String id, String shown, float x, float middle, float w, List<Item> items) {
+        dropdown(id, shown, x, middle, w, () -> items, false);
+    }
+
+    /** A box that opens a list with a box to tick in front of each line. It stays open for the next one. */
+    final void checklist(String id, String shown, float x, float middle, float w, Supplier<List<Item>> items) {
+        dropdown(id, shown, x, middle, w, items, true);
+    }
+
+    private void dropdown(String id, String shown, float x, float middle, float w, Supplier<List<Item>> items, boolean many) {
         float h = CONTROL_H, y = middle - h / 2;
         boolean open = id.equals(popupId), over = over(x, y, w, h);
         c.framed(x, y, w, h, 4.5f, over || open ? 0x24FFFFFF : Theme.WELL, 0.7f, open ? Theme.accent() : Theme.LINE);
@@ -394,21 +404,24 @@ public abstract class MenuScreen extends Screen {
         c.rotate((float) Math.PI * (0.5f - motion.slide(id + ":arrow", open, 0.12f)));
         c.icon(Icon.CHEVRON, -4, -4, 8, Theme.MUTED);
         c.pop();
-        click(id, x, y, w, h, () -> openList(id, x, y, w, h, items));
+        click(id, x, y, w, h, () -> openList(id, x, y, w, h, items, many));
     }
 
     /**
      * Opens a list below something, or above it where there is more room.
      *
-     * @param id name of what it belongs to. Its lines are named after it and their label.
+     * @param id   name of what it belongs to. Its lines are named after it and their label.
+     * @param now  its lines as they are at the moment
+     * @param many whether several can be ticked, so that a click doesn't close it
      */
-    final void openList(String id, float x, float y, float w, float h, List<Item> items) {
+    private void openList(String id, float x, float y, float w, float h, Supplier<List<Item>> now, boolean many) {
         motion.set(id + ":list", 0);
         popupId = id;
         popup = new Popup() {
             static final int MOST = 8;
             static final float STEP = 15;
-            int first = firstShown(items);
+            List<Item> items = now.get();
+            int first = many ? 0 : firstShown(items);
 
             private int firstShown(List<Item> items) {
                 for (int i = 0; i < items.size(); i++) if (items.get(i).chosen()) return Math.clamp(i - MOST / 2, 0, Math.max(0, items.size() - MOST));
@@ -422,10 +435,12 @@ public abstract class MenuScreen extends Screen {
 
             @Override
             public void draw() {
+                items = now.get();
                 int count = Math.min(MOST, items.size());
                 boolean more = items.size() > MOST, icons = items.stream().anyMatch(i -> i.icon() != null);
+                boolean left = icons || many;
                 float lw = w;
-                for (Item i : items) lw = Math.max(lw, c.width(i.label(), Theme.CONTROL, true) + (icons ? 38 : 28));
+                for (Item i : items) lw = Math.max(lw, c.width(i.label(), Theme.CONTROL, true) + (left ? 38 : 28));
                 lw = Math.min(lw, winW - 12);
                 float lh = count * STEP + 6;
                 float lx = Math.clamp(x + w - lw, 6, Math.max(6, winW - lw - 6));
@@ -438,14 +453,17 @@ public abstract class MenuScreen extends Screen {
                     Item item = items.get(first + i);
                     float iy = ly + 3 + i * STEP;
                     boolean over = item.run() != null && over(lx + 3, iy, lw - 6, STEP);
-                    if (over || item.chosen()) c.fill(lx + 3, iy, lw - 6, STEP, 3.5f, over ? 0x1CFFFFFF : Argb.alpha(Theme.accent(), 0.18f));
+                    if (over || item.chosen() && !many) c.fill(lx + 3, iy, lw - 6, STEP, 3.5f, over ? 0x1CFFFFFF : Argb.alpha(Theme.accent(), 0.18f));
                     int ink = item.run() == null ? Theme.FAINT : over || item.chosen() ? Theme.TEXT : Theme.SOFT;
                     if (item.icon() != null) c.icon(item.icon(), lx + 8, iy + STEP / 2 - 4, 8, ink);
-                    c.text(c.fit(item.label(), Theme.CONTROL, true, lw - (icons ? 38 : 28)), lx + (icons ? 21 : 9), iy + STEP / 2, Theme.CONTROL, true, ink);
-                    if (item.chosen()) c.icon(Icon.CHECK, lx + lw - 16, iy + STEP / 2 - 4, 8, Theme.accentText());
+                    c.text(c.fit(item.label(), Theme.CONTROL, true, lw - (left ? 38 : 28)), lx + (left ? 21 : 9), iy + STEP / 2, Theme.CONTROL, true, ink);
+                    if (many) {
+                        c.framed(lx + 8, iy + STEP / 2 - 4.5f, 9, 9, 2.5f, item.chosen() ? Theme.accent() : Theme.WELL, 0.7f, item.chosen() ? Theme.accent() : Theme.FAINT);
+                        if (item.chosen()) c.icon(Icon.CHECK, lx + 9, iy + STEP / 2 - 3.5f, 7, 0xFFFFFFFF);
+                    } else if (item.chosen()) c.icon(Icon.CHECK, lx + lw - 16, iy + STEP / 2 - 4, 8, Theme.accentText());
                     if (over) tip(item.help());
                     click(id + ":" + item.label(), lx + 3, iy, lw - 6, STEP, item.run() == null ? null : () -> {
-                        closePopup();
+                        if (!many) closePopup();
                         item.run().run();
                     });
                 }
@@ -474,7 +492,7 @@ public abstract class MenuScreen extends Screen {
 
     /** What a right click on a row opens. */
     final void contextMenu(List<Item> items) {
-        openList("menu", mx, my - 2, 0, 0, items);
+        openList("menu", mx, my - 2, 0, 0, () -> items, false);
     }
 
     /**

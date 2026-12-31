@@ -68,6 +68,10 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | --- | --- |
 | `/rng`, `/rng cata M7` | The RNG meter menus. Click a drop to select or deselect it, or **Reset RNG Drop** to deselect it |
 | `/mock meter M7 150000` | Set a floor's stored score and open its meter |
+| `/rng slayer`, `/rng slayer zombie` | The slayers' RNG meter menus |
+| `/mock slayer zombie stored 2000000` | Set a slayer's stored XP and open its meter |
+| `/mock slayer zombie 5` | A tier 5 quest: the boss in the sidebar, and two seconds later the chat of the finished quest. It fills the meter |
+| `/mock slayer zombie 5 drop` | The same, and your selected drop fell |
 | `/dyes` | Vincent's menu with this SkyBlock year's three dyes |
 | `/mock dyes` | The same with Tentacle at 3x, and Livid and Necron at 2x, as if Hypixel had changed its dyes. The mod goes by that until `/dyes` |
 
