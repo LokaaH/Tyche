@@ -52,6 +52,8 @@ tasks.matching { it.name == 'runClientGameTest' }.configureEach {
     def agent = rootProject.file('testclock/build/libs/testclock.jar')
     dependsOn ':testclock:jar'
     jvmArgs "-javaagent:$agent"
+    // Ask Coflnet itself, and not StoredPrices.
+    if (project.hasProperty('livePrices')) jvmArgs "-Dtyche.livePrices=true"
 }
 
 processResources {

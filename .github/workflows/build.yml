@@ -6,6 +6,11 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      live-prices:
+        description: Also look up a few prices at Hypixel and Coflnet
+        type: boolean
+        default: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +28,15 @@ jobs:
         with:
           name: tyche-jar
           path: build/libs/*.jar
+  # No other job asks Coflnet for anything. For changes to how the mod gets prices, and before a release.
+  live-prices:
+    if: inputs.live-prices
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x ./gradlew && ./gradlew :checkLivePrices --stacktrace

@@ -18,6 +18,7 @@ Needs JDK 25. Keep the leading `:`, because the `testkit` subproject has tasks o
 ./gradlew :testkit:build                              # test kit jar in testkit/build/libs
 ./gradlew :testkit:runClientGameTest                  # real client: plays through chests, meters, boosts and tracker (about 4 minutes)
 ./gradlew :testkit:runClient                          # Minecraft with both mods, to try by hand with /mock
+./gradlew :checkLivePrices                            # asks Hypixel and Coflnet for a few real prices, only when started by hand
 ```
 
 All of them build for Minecraft 26.3. Add `-Pminecraft_version=26.2` for 26.2, whose jar ends in `+26.2.jar`.
@@ -26,7 +27,9 @@ There is no linter. On a machine without a display, the client tests need `xvfb`
 `.github/workflows/game-tests.yml`), and run as `xvfb-run -a -s "-screen 0 1280x1024x24 +extension GLX" ./gradlew :runClientGameTest`.
 That runs on Vulkan. For OpenGL set `SDL_VIDEO_FORCE_EGL=1` and install Mesa's EGL packages.
 Run `./gradlew downloadAssets` on its own before starting both at once. Their screenshots land in `build/run/clientGameTest/screenshots` and
-`testkit/build/run/clientGameTest/screenshots`. The play-through fetches real prices, so it needs `api.hypixel.net` and `sky.coflnet.com`.
+`testkit/build/run/clientGameTest/screenshots`. Both take auction prices from
+`gametest/resources/tyche-stored-prices.json` (`StoredPrices`, through `SiteMixin`) and never ask Coflnet, which shuts out an address that asks too much. Only `-PlivePrices`
+changes that. The Bazaar's prices are real, so they need `api.hypixel.net`. After a change to how prices are fetched, and before a release, run `:checkLivePrices` once.
 
 GitHub Actions runs `build` on pull requests, `main` and `v*` tags, and `game-tests` on pull requests that change more than docs and on `v*` tags, there for 26.2 too. `game-tests` doesn't run on
 `main` by itself, but both can be started by hand (`workflow_dispatch`). A `Show: menu-general kit-tracker` line in the

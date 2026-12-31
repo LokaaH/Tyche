@@ -48,6 +48,10 @@ lines of the shaders that 26.2 words differently. `gradle.properties` has the Fa
 
 GitHub Actions runs both on every pull request and every release tag (`.github/workflows/game-tests.yml`). A pull request runs them on 26.3 only, a release tag on 26.2 too.
 
+Both use stored auction prices (`gametest/resources/tyche-stored-prices.json`), because Coflnet refuses an address that asks for too much. A new auction drop needs a price
+there, and the second run names the ones that are missing. To check that the mod still understands the real price sites, look up a few prices with
+`./gradlew :checkLivePrices`, or tick **live-prices** when you start the **build** workflow by hand. Do that after changing how prices are fetched, and before a release.
+
 Both skip the time in which the game would only wait, so you'll see it run several times faster than normal.
 
 ---
