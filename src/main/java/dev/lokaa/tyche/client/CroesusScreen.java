@@ -276,7 +276,7 @@ final class CroesusScreen {
 
     // ---- the chests of a run ----
 
-    private static List<CroesusProfits.Seen> chests(AbstractContainerScreen<?> screen) {
+    static List<CroesusProfits.Seen> chests(AbstractContainerScreen<?> screen) {
         List<CroesusProfits.Seen> chests = new ArrayList<>();
         for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
             if (slot.getItem().isEmpty()) continue;

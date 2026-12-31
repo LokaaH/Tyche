@@ -148,6 +148,21 @@ final class SeenChests {
         rerolled.judge(c, before, c.reading);
     }
 
+    /** Whether a chest was rerolled whose new loot wasn't seen yet, so that the run's menu is worth reading. */
+    boolean unjudged() {
+        return chests.values().stream().anyMatch(c -> c.before != null && !c.bought);
+    }
+
+    /** The run's menu lists a chest. A reroll at Croesus goes back there, and the chest itself may never be opened again. */
+    void listed(String name, ChestReading reading) {
+        Chest c = chests.get(name);
+        if (c == null || c.before == null || c.bought || reading.alreadyOpened() || reading.items().isEmpty() || !showsCost.test(reading)) return;
+        ChestReading before = c.before;
+        c.before = null;
+        c.judged = true;
+        rerolled.judge(c, before, reading);
+    }
+
     /** The open chest's feather is clicked. Its new items may come before the chat says that it was rerolled. */
     void rerollClicked() {
         if (current == null) return;

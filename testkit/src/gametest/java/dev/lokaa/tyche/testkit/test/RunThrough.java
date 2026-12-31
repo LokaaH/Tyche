@@ -80,6 +80,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Plays through the test kit in a real client with Tyche loaded, and checks what the mod shows.
@@ -123,6 +124,7 @@ public final class RunThrough implements FabricClientGameTest {
                 croesus(context);
                 croesusList(context);
                 kuudraRun(context);
+                rerollGoesBack(context);
             });
             kismetCount(context);
             boosts(context);
@@ -4187,6 +4189,30 @@ public final class RunThrough implements FabricClientGameTest {
         LOG.info("REROLL above a Free Chest of {}: Paid makes {}, counted {}", free, paid, is);
         // The Free Chest is read off the panel, which rounds it.
         if (after.judged != judged + 1 || Math.abs(is - expected) > 10_000) throw new AssertionError("The reroll counts as " + is + ", not " + expected);
+    }
+
+    /** After a reroll that goes back to the run's menu, the trackers read the new loot there, without the chest being opened again. */
+    private static void rerollGoesBack(ClientGameTestContext context) {
+        kismetPrice(context, 1_000_000.0);
+        command(context, "mock goback on");
+        goesBack(context, "chest M7", "Master Catacombs - Floor VII", () -> TrackerWatcher.tracker().view());
+        goesBack(context, "kuudra INFERNAL", "Kuudra - Infernal", () -> TrackerWatcher.kuudra().view());
+        command(context, "mock goback off");
+        kismetPrice(context, null);
+        command(context, "mock reset");
+    }
+
+    private static void goesBack(ClientGameTestContext context, String chest, String run, Supplier<TrackerStats.Bucket> view) {
+        command(context, "mock croesus");
+        command(context, "mock " + chest);
+        waitForPrices(context);
+        int judged = context.computeOnClient(mc -> view.get().judged), rerolls = context.computeOnClient(mc -> view.get().rerolls);
+        rerollAnyway(context);
+        expectScreen(context, run);
+        for (int i = 0; i < 60 && context.computeOnClient(mc -> view.get().judged) == judged; i++) context.waitTicks(10);
+        int now = context.computeOnClient(mc -> view.get().judged), used = context.computeOnClient(mc -> view.get().rerolls);
+        if (now != judged + 1 || used != rerolls + 1) throw new AssertionError(run + " shows " + (now - judged) + " judged of " + (used - rerolls) + " rerolls, not 1 of 1");
+        close(context);
     }
 
     /** Waits for a row of the panel, such as "Oldest unclaimed is number 59 of 60", that starts like this. */

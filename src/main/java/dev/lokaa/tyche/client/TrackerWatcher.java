@@ -3,8 +3,10 @@ package dev.lokaa.tyche.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.lokaa.tyche.config.JsonFile;
+import dev.lokaa.tyche.core.ChestDetector;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.CroesusEntry;
+import dev.lokaa.tyche.core.CroesusProfits;
 import dev.lokaa.tyche.core.KuudraProfits;
 import dev.lokaa.tyche.core.KuudraTracker;
 import dev.lokaa.tyche.core.Place;
@@ -181,8 +183,16 @@ public final class TrackerWatcher {
             kuudra.list();
         } else if (TrackerText.kuudraRun(title) != null) {
             kuudra.runMenu(TrackerText.kuudraRun(title));
+            ScreenEvents.afterTick(screen).register(s -> {
+                if (!kuudra.unjudged()) return;
+                for (CroesusProfits.Seen c : CroesusScreen.kuudraChests(screen)) if (c.reading().title().equals(ChestDetector.PAID)) kuudra.listedPaid(c.reading());
+            });
         } else if (TrackerText.isCroesusRun(title)) {
             tracker.croesusRun(TrackerText.runFloor(title));
+            ScreenEvents.afterTick(screen).register(s -> {
+                if (!tracker.unjudged()) return;
+                for (CroesusProfits.Seen c : CroesusScreen.chests(screen)) tracker.listed(c.reading().title(), c.reading());
+            });
         } else if (isChest(title)) {
             kuudra.opened(TrackerText.isKuudraChest(title));
             if (TrackerText.isKuudraChest(title)) tracker.kuudraChest();

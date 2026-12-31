@@ -193,6 +193,16 @@ public final class ProfitTracker {
         if (chests.look(chest, reading, menu, this::here)) countRerolls(chests.current().run);
     }
 
+    /** Whether the run's menu can tell what a reroll changed. */
+    public boolean unjudged() {
+        return chests.unjudged();
+    }
+
+    /** The run's menu at Croesus lists this chest. */
+    public void listed(String chest, ChestReading reading) {
+        chests.listed(chest, reading);
+    }
+
     /** A second chest that is free otherwise shows only the key. */
     private static boolean showsCost(ChestReading r) {
         return r.shownCost() != null || r.needsChestKey();

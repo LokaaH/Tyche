@@ -277,6 +277,20 @@ class KuudraTrackerTest {
         expect(1, 1, 1, REROLLED_PROFIT - KISMET);
     }
 
+    /** Vesuvius goes back to the run's menu after a reroll. */
+    @Test
+    void theRunsMenuShowsWhatARerollGained() {
+        vesuvius("INFERNAL");
+        open("Paid", GOOD, new Object());
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        assertTrue(tracker.unjudged());
+        tracker.runMenu("INFERNAL");
+        tracker.listedPaid(REROLLED);
+        assertFalse(tracker.unjudged());
+        assertEquals(1, session().judged);
+    }
+
     /** The feather changes and no line comes, or the line comes late. */
     @Test
     void theFeatherAloneTellsOfAReroll() {

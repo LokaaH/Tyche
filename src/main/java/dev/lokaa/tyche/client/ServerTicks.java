@@ -9,8 +9,12 @@ public final class ServerTicks {
     private ServerTicks() {}
 
     private static long count = 0;
+    private static int last = 0;
 
-    public static void ping() {
+    /** @param id the ping's own number. Other mods found that 0, or the same one twice in a row, isn't the ping of a tick. */
+    public static void ping(int id) {
+        if (id == 0 || id == last) return;
+        last = id;
         count++;
     }
 

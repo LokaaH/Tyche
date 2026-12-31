@@ -173,6 +173,16 @@ public final class KuudraTracker {
         saw(here(), free);
     }
 
+    /** Whether the run's menu can tell what a reroll changed. */
+    public boolean unjudged() {
+        return chests.unjudged();
+    }
+
+    /** The run's menu lists its Paid Chest. */
+    public void listedPaid(ChestReading paid) {
+        chests.listed(PAID, paid);
+    }
+
     private static void saw(Run run, ChestReading free) {
         if (free != null && !free.alreadyOpened() && !free.items().isEmpty()) run.free = free;
     }

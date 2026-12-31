@@ -26,6 +26,8 @@ public final class RunReroll {
     /** The last menu's title, and whether a feather was used in it. */
     private String menu = null;
     private boolean usedHere = false;
+    /** The last dungeon chest opened from the run's menu, and one that was rerolled and whose new loot that menu hasn't shown yet, or null. */
+    private String lastChest = null, rerolledChest = null;
     /** The Free Chest that the Kuudra run's menu showed, or null when that wasn't seen. */
     private ChestReading freeChest = null;
     /** The chat said that this Kuudra run's Free Chest was claimed, or that another of its chests was opened. */
@@ -47,12 +49,17 @@ public final class RunReroll {
         if (floor != null || TrackerText.isCroesusRun(title)) {
             // Coming back from one of its chests, it is still the same run. When it was picked from the list, that started over already.
             if (!picked && !title.equals(run)) forget();
+            // Between the chat line and now, the open chest may have been read with its old loot again.
+            if (rerolledChest != null) chests.changed(rerolledChest);
+            rerolledChest = null;
             run = title;
             this.floor = floor;
         } else if (!CHEST.matcher(ChestDetector.plain(title)).matches()) {
             run = this.floor = null;
         }
         picked = false;
+        if (TrackerText.chest(title) != null) lastChest = TrackerText.chest(title);
+        else if (run == null) lastChest = null;
     }
 
     /**
@@ -79,6 +86,7 @@ public final class RunReroll {
     private void forget() {
         used = freeTaken = false;
         freeChest = null;
+        lastChest = rerolledChest = null;
         chests.forget();
     }
 
@@ -115,6 +123,8 @@ public final class RunReroll {
         if (ChestDetector.plain(line).startsWith("You used a Kismet Feather")) {
             used = usedHere = true;
             String chest = menu == null ? null : TrackerText.chest(menu);
+            if (chest != null) rerolledChest = chest;
+            else if (menu != null && menu.equals(run)) chest = lastChest; // the run's menu was back before this line
             if (chest != null) chests.changed(chest);
         }
         if (CroesusEntry.finishesKuudra(line)) freeTaken = false;

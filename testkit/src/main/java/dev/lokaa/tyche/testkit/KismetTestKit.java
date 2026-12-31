@@ -122,6 +122,9 @@ public final class KismetTestKit implements ModInitializer {
                 .then(Commands.literal("quiet")
                         .then(Commands.literal("on").executes(c -> act(c, p -> Chests.quiet = true)))
                         .then(Commands.literal("off").executes(c -> act(c, p -> Chests.quiet = false))))
+                .then(Commands.literal("goback")
+                        .then(Commands.literal("on").executes(c -> act(c, p -> Chests.goBack = true)))
+                        .then(Commands.literal("off").executes(c -> act(c, p -> Chests.goBack = false))))
                 .then(Commands.literal("helmet")
                         .then(Commands.literal("double").executes(c -> act(c, p -> Chests.helmet = "JACKPOT! You just DOUBLED")))
                         .then(Commands.literal("delete").executes(c -> act(c, p -> Chests.helmet = "WOMP WOMP! You just DELETED")))
@@ -176,6 +179,7 @@ public final class KismetTestKit implements ModInitializer {
                 .then(Commands.literal("reset").executes(c -> act(c, p -> {
                     Meters.reset(p);
                     Chests.helmet = null;
+                    Chests.goBack = false;
                     Boosts.reset(p);
                     Npcs.clear();
                     TabList.hide(p);
