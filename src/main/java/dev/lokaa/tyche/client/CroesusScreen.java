@@ -364,8 +364,11 @@ final class CroesusScreen {
         return new Reroll(run.chests().first(s, KismetClient.book()), false);
     }
 
-    /** Whether this is the menu of a Kuudra run, going by its items: it has a Free or Paid Chest, and isn't one of them itself. */
-    static boolean isKuudraRun(AbstractContainerScreen<?> screen) {
+    /**
+     * Whether this is the menu of a Kuudra run, going by its items: it has a Free or Paid Chest, and isn't one of them itself. Reads them
+     * all, so ask {@link ChestScanner#isKuudraRun}, which remembers it.
+     */
+    static boolean looksLikeKuudraRun(AbstractContainerScreen<?> screen) {
         if (TrackerText.isKuudraChest(screen.getTitle().getString())) return false;
         boolean found = false;
         for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {

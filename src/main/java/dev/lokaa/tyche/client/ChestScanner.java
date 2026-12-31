@@ -94,6 +94,9 @@ public final class ChestScanner {
         long foundAt = 0;
         String chest = null;
         ChestReading reading = null;
+        /** Whether it is a Kuudra run's menu, or null until somebody asks. */
+        Boolean kuudraRun = null;
+        long askedAt = 0;
 
         Look(String title, List<Slot> slots) {
             this.title = title;
@@ -128,6 +131,17 @@ public final class ChestScanner {
         List<Slot> slots = screen.getMenu().slots.subList(0, top(screen));
         if (last == null || !last.still(title, slots)) last = new Look(title, slots);
         return last;
+    }
+
+    /** Whether this is the menu of a Kuudra run. The panel and the tracker each ask that of every chest menu, a few times a second. */
+    static boolean isKuudraRun(AbstractContainerScreen<?> screen) {
+        Look look = look(screen);
+        long now = System.currentTimeMillis();
+        if (look.kuudraRun == null || Every.due(now, look.askedAt, RECHECK_MS)) {
+            look.kuudraRun = CroesusScreen.looksLikeKuudraRun(screen);
+            look.askedAt = now;
+        }
+        return look.kuudraRun;
     }
 
     /**

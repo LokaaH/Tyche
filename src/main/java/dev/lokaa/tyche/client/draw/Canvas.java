@@ -4,13 +4,17 @@ import dev.lokaa.tyche.core.Argb;
 import dev.lokaa.tyche.core.TextSizes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Smooth shapes and text for the mod's own screens. This package is the only place that touches Minecraft's rendering types, which
@@ -95,13 +99,47 @@ public final class Canvas {
             shapes.run();
             return;
         }
+        GuiElementRenderState all = collect(shapes);
+        if (all != null) g.guiRenderState.addGuiElement(all);
+    }
+
+    /** All the shapes that this draws as one, or null when nothing of them shows. */
+    private GuiElementRenderState collect(Runnable shapes) {
         List<Shape> all = group = new ArrayList<>();
         try {
             shapes.run();
         } finally {
             group = null;
         }
-        if (!all.isEmpty()) g.guiRenderState.addGuiElement(all.size() == 1 ? all.getFirst() : Shape.Group.of(all));
+        return all.isEmpty() ? null : all.size() == 1 ? all.getFirst() : Shape.Group.of(all);
+    }
+
+    /** A picture of many shapes, and all that decides how it comes out on the screen. */
+    private record Picture(Object what, int color, float fade, Matrix3x2f pose, double guiScale, ScreenRectangle clip) {}
+
+    /** More than a menu shows at once. One takes about 5 kB. */
+    private static final int PICTURES_KEPT = 64;
+    private static final Map<Picture, GuiElementRenderState> PICTURES = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Picture, GuiElementRenderState> eldest) {
+            return size() > PICTURES_KEPT;
+        }
+    };
+
+    /** Like {@link #together}, for shapes that only change with their colour and place. They are kept, as most pictures stay as they are. */
+    private void picture(Object what, int color, Runnable shapes) {
+        if (group != null) {
+            shapes.run();
+            return;
+        }
+        Picture wanted = new Picture(what, color, fade, new Matrix3x2f(g.pose()), Minecraft.getInstance().getWindow().getGuiScale(), g.scissorStack.peek());
+        GuiElementRenderState known = PICTURES.get(wanted);
+        if (known == null) {
+            known = collect(shapes);
+            if (known == null) return;
+            PICTURES.put(wanted, known);
+        }
+        g.guiRenderState.addGuiElement(known);
     }
 
     private int ink(int color) {
@@ -194,7 +232,7 @@ public final class Canvas {
 
     public void icon(Icon icon, float x, float y, float size, int color) {
         push(x, y, size / Icon.GRID, 1);
-        together(() -> icon.draw(this, color));
+        picture(icon, color, () -> icon.draw(this, color));
         pop();
     }
 
@@ -207,7 +245,7 @@ public final class Canvas {
     public void chest(float x, float y, float size) {
         int dark = 0xFF3A2212, gold = 0xFFF5C451;
         push(x, y, size / 24, 1);
-        together(() -> {
+        picture("chest", 0, () -> {
             // The dark shape behind it is its outline and the gap below the lid.
             fill(1.5f, 2.75f, 21, 18.5f, new float[]{5.5f, 5.5f, 2.5f, 2.5f}, dark);
             gradient(3, 4.25f, 18, 7, 3.5f, true, 0xFFD9954A, 0xFFB06F2E);

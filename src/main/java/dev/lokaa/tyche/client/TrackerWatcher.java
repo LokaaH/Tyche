@@ -231,7 +231,7 @@ public final class TrackerWatcher {
             CroesusScreen.picked(screen, screen.getMenu().slots.get(slot));
         } else {
             look(screen); // what is in the chest when it is bought or rerolled
-            if (CroesusScreen.isKuudraRun(screen)) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
+            if (ChestScanner.isKuudraRun(screen)) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
             CroesusScreen.clicked(screen);
             ChestLogger.close();
             if (!ChestScanner.isRerollSlot(screen, slot)) return;
