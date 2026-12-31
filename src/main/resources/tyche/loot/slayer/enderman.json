@@ -1,0 +1,30 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Voidgloom_Seraph",
+  "checked": "2026-12-31",
+  "boss": "Voidgloom Seraph",
+  "xp": [0, 0, 100, 500],
+  "xpPerDrop": 500,
+  "drops": [
+    {"id": "DYE_BYZANTIUM", "level": 0, "chances": [4e-05, 0.0001, 0.0002, 0.0004], "amounts": [1, 1, 1, 1], "needed": 25000000},
+    {"id": "TWILIGHT_ARROW_POISON", "level": 1, "chances": [0, 5, 5, 5], "amounts": [0, 16, 32, 64]},
+    {"id": "SUMMONING_EYE", "level": 2, "chances": [0, 1, 1, 1], "amounts": [0, 1, 1, 1]},
+    {"id": "RUNE_ENDERSNAKE", "level": 2, "chances": [0, 0.25, 0.25, 0.25], "amounts": [0, 1, 1, 1]},
+    {"id": "ENCHANTMENT_MANA_STEAL_1", "level": 2, "chances": [0, 0, 2.5, 2.5], "amounts": [0, 0, 1, 1]},
+    {"id": "TRANSMISSION_TUNER", "level": 3, "chances": [0, 0, 2.5, 2.5], "amounts": [0, 0, 1, 1]},
+    {"id": "NULL_ATOM", "level": 4, "chances": [0, 0, 5, 5], "amounts": [0, 0, 1, 1]},
+    {"id": "HAZMAT_ENDERMAN", "level": 4, "chances": [0, 0, 1, 1], "amounts": [0, 0, 1, 1]},
+    {"id": "ENCHANTMENT_BIG_BRAIN_3", "level": 4, "chances": [0, 0, 0.25, 0.25], "amounts": [0, 0, 1, 1]},
+    {"id": "POCKET_ESPRESSO_MACHINE", "level": 4, "chances": [0, 0, 0, 0.5], "amounts": [0, 0, 0, 1]},
+    {"id": "ENCHANTMENT_SMARTY_PANTS_1", "level": 5, "chances": [0, 0, 0, 2], "amounts": [0, 0, 0, 1]},
+    {"id": "RUNE_DRAGON", "level": 5, "chances": [0, 0, 0, 0.5], "amounts": [0, 0, 0, 1]},
+    {"id": "HANDY_BLOOD_CHALICE", "level": 5, "chances": [0, 0, 0, 0.25], "amounts": [0, 0, 0, 1]},
+    {"id": "SHARD_PARAGON", "level": 5, "chances": [0, 0, 0, 0.1], "amounts": [0, 0, 0, 1]},
+    {"id": "SINFUL_DICE", "level": 6, "chances": [0, 0, 0, 0.25], "amounts": [0, 0, 0, 1]},
+    {"id": "EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER", "level": 6, "chances": [0, 0, 0, 0.05], "amounts": [0, 0, 0, 1]},
+    {"id": "ETHERWARP_MERGER", "level": 7, "chances": [0, 0, 0, 0.5], "amounts": [0, 0, 0, 1]},
+    {"id": "PET_SKIN_ENDERMAN_SLAYER", "level": 7, "chances": [0, 0, 0, 0.25], "amounts": [0, 0, 0, 1]},
+    {"id": "RUNE_ENCHANT", "level": 7, "chances": [0, 0, 0, 0.075], "amounts": [0, 0, 0, 1]},
+    {"id": "ENDSTONE_IDOL", "level": 7, "chances": [0, 0, 0, 0.075], "amounts": [0, 0, 0, 1]},
+    {"id": "JUDGEMENT_CORE", "level": 7, "chances": [0, 0, 0, 0.075], "amounts": [0, 0, 0, 1]}
+  ]
+}

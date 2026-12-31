@@ -1,7 +1,9 @@
 package dev.lokaa.tyche.core;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -11,6 +13,8 @@ import java.util.Set;
  * <p>Worked out from the weights in the loot files by the wiki's formula: 300 points for each draw that the drop takes on average, so 300 times
  * the weight of everything in the floor's top chest over the drop's own. It gives what the NotEnoughUpdates item repo lists, except where the
  * loot changed since. On M4 that list still had the Spirit Mask at 22,200, and Hypixel's menu says 87,900 (Lokaa, 28 December 2026).
+ *
+ * <p>A slayer's drops are here too, by {@link Slayers.Slayer#id}, with the Slayer XP they need.
  *
  * <p>These are only the starting values: the number shown in the player's own RNG meter menu replaces them once it has been seen.
  */
@@ -37,6 +41,24 @@ public final class RngMeterTable {
             }
             REQUIRED.put(c.floor(), scores);
         }
+        for (Slayers.Slayer s : Slayers.all()) {
+            Map<String, Integer> xp = new LinkedHashMap<>();
+            for (Slayers.Drop d : s.drops()) xp.put(d.item().tag(), d.needed());
+            REQUIRED.put(s.id(), xp);
+        }
+    }
+
+    /** What has an RNG meter: a floor with the table of its top chest, or a slayer. Null for anything else. */
+    public static LootTables.Floor meter(String id) {
+        Slayers.Slayer s = Slayers.of(id);
+        return s == null ? LootTables.floor(id) : s.meter();
+    }
+
+    /** Every meter, the floors' first. */
+    public static List<LootTables.Floor> meters() {
+        List<LootTables.Floor> out = new ArrayList<>(LootTables.all().values());
+        for (Slayers.Slayer s : Slayers.all()) out.add(s.meter());
+        return out;
     }
 
     /** Every meter drop of a floor with the score it needs. */

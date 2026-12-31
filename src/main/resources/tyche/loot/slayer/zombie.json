@@ -1,0 +1,25 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Revenant_Horror",
+  "checked": "2026-12-31",
+  "boss": "Revenant Horror",
+  "xp": [0, 0, 100, 500, 1500],
+  "xpPerDrop": 500,
+  "drops": [
+    {"id": "DYE_MATCHA", "level": 0, "chances": [4e-05, 0.0001, 0.0002, 0.0004, 0.001], "amounts": [1, 1, 1, 1, 1], "needed": 25000000},
+    {"id": "FOUL_FLESH", "level": 0, "chances": [0, 10, 10, 10, 10], "amounts": [0, 1, 1, 2, 3]},
+    {"id": "UNDEAD_CATALYST", "level": 3, "chances": [0, 1, 1, 1, 1], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "REVENANT_CATALYST", "level": 6, "chances": [0, 0.5, 0.5, 0.5, 0.5], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "RUNE_ZOMBIE_SLAYER", "level": 2, "chances": [0, 0.25, 0.25, 0.25, 0.25], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "SHARD_REVENANT", "level": 3, "chances": [0, 0, 1, 1, 1], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "ENCHANTMENT_SMITE_6", "level": 4, "chances": [0, 0, 0.25, 0.25, 0.25], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "BEHEADED_HORROR", "level": 5, "chances": [0, 0, 0.1, 0.1, 0.1], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "SHARD_PARAGON", "level": 5, "chances": [0, 0, 0, 0.1, 0.2], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "RUNE_SNAKE", "level": 6, "chances": [0, 0, 0, 0.15, 0.15], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "FESTERING_MAGGOT", "level": 6, "chances": [0, 0, 0, 0.1, 0.1], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "SCYTHE_BLADE", "level": 7, "chances": [0, 0, 0, 0.1, 0.2], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "REVENANT_VISCERA", "level": 7, "chances": [0, 0, 0, 0, 10], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "SHARD_OF_THE_SHREDDED", "level": 7, "chances": [0, 0, 0, 0, 0.1], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "SEVERED_HAND", "level": 7, "chances": [0, 0, 0, 0, 0.075], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "WARDEN_HEART", "level": 7, "chances": [0, 0, 0, 0, 0.02], "amounts": [0, 0, 0, 0, 1]}
+  ]
+}

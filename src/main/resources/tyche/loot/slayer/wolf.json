@@ -1,0 +1,29 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Sven_Packmaster",
+  "checked": "2026-12-31",
+  "boss": "Sven Packmaster",
+  "xp": [0, 0, 100, 500, 1500],
+  "xpPerDrop": 500,
+  "drops": [
+    {"id": "DYE_CELESTE", "level": 0, "chances": [4e-05, 0.0001, 0.0002, 0.0004, 0.001], "amounts": [1, 1, 1, 1, 1], "needed": 25000000},
+    {"id": "HAMSTER_WHEEL", "level": 2, "chances": [0, 5, 5, 5, 5], "amounts": [0, 1, 2, 3, 4]},
+    {"id": "RUNE_SPIRIT", "level": 2, "chances": [0, 0.25, 0.25, 0.25, 0.25], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "FURBALL", "level": 3, "chances": [0, 0, 1, 1, 1], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "ENCHANTMENT_CRITICAL_6", "level": 4, "chances": [0, 0, 0.25, 0.25, 0.25], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "ENCHANTMENT_BUTCHER_6", "level": 4, "chances": [0, 0, 0.25, 0.25, 0.25], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "RED_CLAW_EGG", "level": 5, "chances": [0, 0, 0.2, 0.2, 0.2], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "SLAYENT_RING", "level": 6, "chances": [0, 0, 0.15, 0.15, 0.15], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "SHARD_PARAGON", "level": 5, "chances": [0, 0, 0, 0.1, 0.2], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "RUNE_COUTURE", "level": 6, "chances": [0, 0, 0, 0.15, 0.15], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "BOWL_OF_FRESH_AIR", "level": 6, "chances": [0, 0, 0, 0.1, 0.1], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "GRIZZLY_BAIT", "level": 7, "chances": [0, 0, 0, 0.1, 0.1], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "OVERFLUX_CAPACITOR", "level": 7, "chances": [0, 0, 0, 0.1, 0.1], "amounts": [0, 0, 0, 1, 1]},
+    {"id": "GOLDEN_TOOTH", "level": 7, "chances": [0, 0, 0, 0, 10], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "SHARD_PACKMASTER", "level": 7, "chances": [0, 0, 0, 0, 1], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "EVER_REGENERATING_HEART", "level": 7, "chances": [0, 0, 0, 0, 0.15], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "NATURE_SPIRIT", "level": 7, "chances": [0, 0, 0, 0, 0.075], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "POINTY_EYE", "level": 7, "chances": [0, 0, 0, 0, 0.075], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "SOUL_OF_THE_OMEGA", "level": 7, "chances": [0, 0, 0, 0, 0.03], "amounts": [0, 0, 0, 0, 1]},
+    {"id": "PLASMA_NUCLEUS", "level": 8, "chances": [0, 0, 0, 0, 0.02], "amounts": [0, 0, 0, 0, 1]}
+  ]
+}

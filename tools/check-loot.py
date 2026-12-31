@@ -4,7 +4,7 @@
 Run it with:  python3 tools/check-loot.py [loot folder]
 The folder defaults to src/main/resources/tyche/loot. Each difference is one line: chest, drop, field, ours, wiki.
 It exits with 0 if nothing differs, 1 if something does, and 2 if a page or table could not be read.
-It skips usualPrice, meterDrop, Infernal's guaranteed drops, the dyes of Kuudra and the key prices.
+It skips usualPrice, meterDrop, Infernal's guaranteed drops, the dyes of Kuudra, the key prices and the slayers.
 """
 import json, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
@@ -136,7 +136,7 @@ def main():
         names = lookup(json.loads((root / "items.json").read_text()))
     except (OSError, ValueError) as error:
         sys.exit(print(f"FAILED: items.json: {error}") or 2)
-    files = sorted(path for path in root.glob("*/*.json"))
+    files = sorted(path for path in root.glob("*/*.json") if path.parent.name != "slayer")
     expected = 7 * 5 + 7 * 5 + 6 + 5  # F1-F7 and M1-M7, a Bedrock chest on floors 5-7 of each, and Kuudra
     if len(files) != expected:
         failures.append(f"{root}: found {len(files)} chest files, expected {expected}")

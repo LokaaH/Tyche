@@ -31,6 +31,11 @@ final class Sidebar {
         show(player, " \u23e3 Forgotten ", "Skull");
     }
 
+    /** A slayer quest. Hypixel has "Slayer Quest" above this line. */
+    static void slayer(ServerPlayer player, String boss, int tier) {
+        show(player, boss.substring(0, 5), boss.substring(5) + " " + Text.roman(tier));
+    }
+
     private static void show(ServerPlayer player, String start, String end) {
         hide(player);
         run(player, "scoreboard objectives add " + NAME + " dummy \"SKYBLOCK\"");

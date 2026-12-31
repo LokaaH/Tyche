@@ -10,6 +10,7 @@ import dev.lokaa.tyche.core.DropBoosts;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.SettingInfo;
+import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.core.Settings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -191,6 +192,10 @@ public final class ConfigIO {
                 if (name.equals("bedrockDefaultFloor") && LootTables.floor(v) == null) return "Use one of: " + String.join(", ", LootTables.all().keySet());
                 if (name.equals("trackerFloor") && !v.equalsIgnoreCase(Settings.ALL_FLOORS) && !Settings.numbers(v, 7)) return "Use ALL, or floors such as 7 or 1/3/7. trackerMaster says whether they are Master Mode ones.";
                 if (name.equals("kuudraTrackerTier") && !v.equalsIgnoreCase(Settings.ALL_FLOORS) && !Settings.numbers(v, 5)) return "Use ALL, or tiers such as 5 or 4/5, from 1 for Basic to 5 for Infernal.";
+                if (name.equals("preferSlayerDyes")) {
+                    if (v.equalsIgnoreCase("clear") || v.equalsIgnoreCase("none")) v = "";
+                    if (Settings.slayers(v) == null) return "Use none, or slayers such as zombie or zombie,blaze. There are: " + String.join(", ", Slayers.all().stream().map(sl -> sl.id().toLowerCase(Locale.ROOT)).toList());
+                }
                 SettingInfo info = SettingInfo.of(name);
                 if (info != null && info.color() && Argb.parse(v) == null) return "Use a colour such as #22C55E.";
                 f.set(s, v);

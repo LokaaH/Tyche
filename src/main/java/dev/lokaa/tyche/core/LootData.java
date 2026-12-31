@@ -22,9 +22,9 @@ import java.util.Set;
 import java.util.function.Function;
 
 /**
- * The facts about every reward chest, one file each in {@code src/main/resources/tyche/loot}. docs/loot-data.md says what the
- * fields are. {@link LootTables}, {@link ChestRolls}, {@link ChestQuality}, {@link GuaranteedLoot} and {@link KuudraTables} each
- * take their part from here.
+ * The facts about every reward chest and slayer, one file each in {@code src/main/resources/tyche/loot}. docs/loot-data.md says what the
+ * fields are. {@link LootTables}, {@link ChestRolls}, {@link ChestQuality}, {@link GuaranteedLoot}, {@link KuudraTables} and
+ * {@link Slayers} each take their part from here.
  *
  * <p>Every field is checked while loading. A file that is missing or wrong is left out whole and named in {@link #problems},
  * so that no chest is ever valued with half a table. The unit tests allow no problem, and the client turns the mod off on one.
@@ -33,6 +33,7 @@ public final class LootData {
 
     static final List<String> FLOORS = List.of("F1", "F2", "F3", "F4", "F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7");
     static final List<String> TIERS = List.of("Basic", "Hot", "Burning", "Fiery", "Infernal");
+    static final List<String> SLAYERS = List.of("Zombie", "Spider", "Wolf", "Enderman", "Vampire", "Blaze");
     private static final List<String> CHESTS = List.of("Wood", "Gold", "Diamond", "Emerald", "Obsidian", "Bedrock");
     /** The wiki rounds a Kuudra drop's chance to two decimals. */
     private static final double ROUNDING = 0.00501;
@@ -87,6 +88,7 @@ public final class LootData {
 
     private final List<Chest> chests = new ArrayList<>();
     private final List<KuudraTables.Tier> tiers = new ArrayList<>();
+    private final List<Slayers.Slayer> slayers = new ArrayList<>();
     private final List<String> problems = new ArrayList<>();
     private final Map<String, Item> items = new HashMap<>();
 
@@ -103,6 +105,10 @@ public final class LootData {
 
     List<KuudraTables.Tier> tiers() {
         return tiers;
+    }
+
+    List<Slayers.Slayer> slayers() {
+        return slayers;
     }
 
     /** What is wrong with the files that were left out, one line each. */
@@ -124,6 +130,7 @@ public final class LootData {
         List<String> out = new ArrayList<>(List.of("items.json"));
         for (String floor : FLOORS) for (String chest : chestNames(floor)) out.add(chestFile(floor, chest));
         for (String tier : TIERS) out.add(tierFile(tier));
+        for (String slayer : SLAYERS) out.add(slayerFile(slayer));
         return out;
     }
 
@@ -135,6 +142,10 @@ public final class LootData {
         return "kuudra/" + tier.toLowerCase(Locale.ROOT) + ".json";
     }
 
+    private static String slayerFile(String slayer) {
+        return "slayer/" + slayer.toLowerCase(Locale.ROOT) + ".json";
+    }
+
     /** @param open gives the content of one of the {@link #files}, or null when there is no such file */
     static LootData load(Function<String, InputStream> open) {
         LootData data = new LootData();
@@ -143,6 +154,7 @@ public final class LootData {
             for (String chest : chestNames(floor)) data.file(open, chestFile(floor, chest), f -> data.chests.add(data.chest(floor, chest, f)));
         }
         for (String tier : TIERS) data.file(open, tierFile(tier), f -> data.tiers.add(data.tier(tier, f)));
+        for (String slayer : SLAYERS) data.file(open, slayerFile(slayer), f -> data.slayers.add(data.slayer(slayer, f)));
         return data;
     }
 
@@ -233,6 +245,34 @@ public final class LootData {
         double free = f.positive("freeEssence");
         f.done();
         return new KuudraTables.Tier(name.toUpperCase(Locale.ROOT), name, slot1, slot2, List.copyOf(dyes), List.copyOf(sure), key, free);
+    }
+
+    private Slayers.Slayer slayer(String type, Fields f) {
+        f.source();
+        String boss = f.text("boss");
+        List<Integer> xp = f.numbers("xp", 0).stream().map(Double::intValue).toList();
+        if (xp.isEmpty() || xp.getLast() == 0) throw f.wrong("the highest tier puts nothing in the meter");
+        int perDrop = f.whole("xpPerDrop", 1);
+        List<String> unsold = f.texts("unsold", false);
+        List<Slayers.Drop> drops = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (Fields d : f.rows("drops")) {
+            Item item = item(d);
+            String key = d.has("key") ? d.text("key") : item.id();
+            int level = d.whole("level", 0);
+            List<Double> chances = d.numbers("chances", xp.size()), amounts = d.numbers("amounts", xp.size());
+            double most = chances.stream().mapToDouble(c -> c).max().orElse(0);
+            if (!(most > 0) || most > 100) throw d.wrong("chances have none above 0, or one above 100%");
+            for (int i = 0; i < xp.size(); i++) if (chances.get(i) > 0 != amounts.get(i) > 0) throw d.wrong("only one of chance and amount is 0");
+            int needed = d.has("needed") ? d.whole("needed", 1) : (int) (100 * perDrop / most + 1e-6); // the wiki's formula. Hypixel cuts the decimals off
+            d.done();
+            if (!ids.add(item.id())) throw d.wrong("the drop is there twice");
+            drops.add(new Slayers.Drop(new LootItem(key, item.name(), item.id(), item.market(), 0, most, 1, 0, item.aliases()), level, chances, amounts, needed));
+        }
+        f.done();
+        String id = type.toUpperCase(Locale.ROOT);
+        LootTables.Floor meter = new LootTables.Floor(id, "SLAYER_" + id, type + " Slayer", boss, null, drops.stream().map(Slayers.Drop::item).toList());
+        return new Slayers.Slayer(id, boss, xp, perDrop, List.copyOf(drops), unsold, meter);
     }
 
     private List<KuudraTables.SlotItem> slot(Fields f, String slot) {
@@ -375,6 +415,17 @@ public final class LootData {
             double value = positive(name);
             if (value > 100) throw wrong(name + " is above 100%");
             return value;
+        }
+
+        /** Numbers from 0 up, this many of them, or any number for 0. */
+        List<Double> numbers(String name, int count) {
+            if (!(take(name) instanceof List<?> list) || count > 0 && list.size() != count) throw wrong(name + " is no list, or not one of " + count);
+            List<Double> out = new ArrayList<>();
+            for (Object o : list) {
+                if (!(o instanceof BigDecimal n) || n.signum() < 0) throw wrong(name + " has something other than numbers from 0 up");
+                out.add(n.doubleValue());
+            }
+            return List.copyOf(out);
         }
 
         /** 0 when there is none. */

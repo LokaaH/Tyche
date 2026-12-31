@@ -10,8 +10,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
-/** Ranks a floor's RNG meter drops and says what to do with the meter right now. */
+/** Ranks a floor's or slayer's RNG meter drops and says what to do with the meter right now. */
 public final class RngMeterAdvisor {
 
     private RngMeterAdvisor() {}
@@ -47,12 +48,13 @@ public final class RngMeterAdvisor {
      */
     public record Advice(Option target, Action action, Option wrong) {
 
-        /** What to do in a few words, for the menu's list of meters. It goes beside the selected drop, so it doesn't repeat that one's name. */
-        public String inShort(RngMeterState st) {
+        /** What to do in a few words, for the menu's list of meters. It goes beside the selected drop, so it doesn't repeat that one's name.
+         * @param unit {@link Slayers#unit}. */
+        public String inShort(RngMeterState st, String unit) {
             String name = target.item().name();
             if (wrong != null) return "Go for " + name;
             return switch (action) {
-                case KEEP -> st.stored >= target.required() ? "drops in your next run" : "the right drop";
+                case KEEP -> st.stored >= target.required() ? "drops in your next " + unit : "the right drop";
                 case TURN_OFF -> "deselect it until it's full";
                 case SELECT -> "select " + name;
                 case WAIT -> "select " + name + " once full";
@@ -199,6 +201,8 @@ public final class RngMeterAdvisor {
     public static Ranking rank(LootTables.Floor floor, RngMeterState st, Settings now, PriceBook prices) {
         Settings s = now.overManyRuns();
         PriceBook week = prices.averaged();
+        Slayers.Slayer slayer = Slayers.of(floor.id());
+        if (slayer != null) return SlayerMeter.rank(slayer, st, s, week);
         KismetCalculator.Metrics m = KismetCalculator.compute(floor, s, week, 0);
         double perRun = st.runScore * s.boosts.meterFill(), usualRun = RngMeterState.DEFAULT_RUN_SCORE * s.boosts.meterFill();
         int quality = ChestQuality.quality(floor.table(), s);
@@ -220,8 +224,14 @@ public final class RngMeterAdvisor {
         out.sort(Comparator.comparingDouble(Option::coinsPerRun).reversed());
         List<String> missing = new ArrayList<>();
         for (String tag : RngMeterTable.floor(floor.id()).keySet()) if (!priced.contains(tag)) missing.add(tag);
-        Option dye = out.stream().filter(o -> now.prefers(o.item().tag())).findFirst().orElse(null);
-        return new Ranking(out, missing, perRun, usualRun, ready, dye);
+        return ranking(out, missing, perRun, usualRun, ready, now, now::prefers);
+    }
+
+    /** @param prefers whether the player goes for the drop with this id whatever the others earn */
+    static Ranking ranking(List<Option> options, List<String> notCompared, double perRun, double usualRun, boolean ready, Settings s, Predicate<String> prefers) {
+        List<Option> out = options.stream().map(o -> !s.keeps(o.item().tag()) ? o
+                : new Option(o.item(), o.required(), 100, o.netValue(), o.coinsPerRun(), o.priced())).toList();
+        return new Ranking(out, notCompared, perRun, usualRun, ready, out.stream().filter(o -> prefers.test(o.item().tag())).findFirst().orElse(null));
     }
 
     /**
@@ -288,13 +298,13 @@ public final class RngMeterAdvisor {
         Option o = ranking.of(chosen);
         if (o != null) return o;
         double required = st.required(floor.id(), chosen);
-        return required > 0 ? unlisted(chosen, required, ranking.usualRun()) : null;
+        return required > 0 ? unlisted(chosen, required, ranking.usualRun(), Slayers.of(floor.id())) : null;
     }
 
-    /** A drop outside the loot table. Requirements are 300 points per drop chance, so they give its chance too. */
-    private static Option unlisted(String name, double required, double usualRun) {
+    /** A drop outside the loot table. Requirements are 300 points per drop chance, or a slayer's XP for it, so they give its chance too. */
+    private static Option unlisted(String name, double required, double usualRun, Slayers.Slayer slayer) {
         LootItem it = new LootItem(name, name, name, LootItem.Market.NONE, 0, 0, 1, 0, List.of());
-        return new Option(it, required, offPercent(new Chance(null, 0, name, Math.min(1, 300 / required)), required, usualRun), 0, 0, false);
+        return new Option(it, required, offPercent(new Chance(null, 0, name, Math.min(1, (slayer == null ? 300 : slayer.xpPerDrop()) / required)), required, usualRun), 0, 0, false);
     }
 
     /** What to do about one drop, given whether it is the selected one. */

@@ -8,7 +8,7 @@ The reasoning behind the verdicts: the maths, prices, taxes, floor detection and
 
 | Topic | Sections |
 | :-- | :-- |
-| **The maths** | [The calculator page](#the-calculator-page) · [Loot tables](#where-the-loot-tables-come-from) · [A fresh chest](#what-a-fresh-chest-is-worth) · [RNG meter odds](#rng-meter-odds) · [RNG meter advice](#rng-meter-advice) · [Dyes](#dyes) · [Kuudra](#kuudra) |
+| **The maths** | [The calculator page](#the-calculator-page) · [Loot tables](#where-the-loot-tables-come-from) · [A fresh chest](#what-a-fresh-chest-is-worth) · [RNG meter odds](#rng-meter-odds) · [RNG meter advice](#rng-meter-advice) · [Slayer meters](#slayer-meters) · [Dyes](#dyes) · [Kuudra](#kuudra) |
 | **Prices and costs** | [Prices](#prices) · [Mayor Paul's discount](#mayor-pauls-discount) · [Kuudra keys](#kuudra-keys) · [Salvaged armour](#salvaged-armour) |
 | **In the game** | [Floor detection](#floor-detection) · [What it sends and clicks](#what-it-sends-and-clicks) · [Known limits](#known-limits) |
 
@@ -114,6 +114,20 @@ The point it gives is a whole percentage, so that the advice changes just when t
 - and what is over the requirement stays.
 
 Two details are unknown: whether the boost already counts the score of the run being played, and whether that score is lost with an early drop. In every combination the point costs a floor's best drop about 1% of the meter's gain or less on average, and turning the meter off beats both never selecting the drop and never deselecting it.
+
+### Slayer meters
+
+Since the autumn of 2026 every slayer drop is rolled on its own, so the maths is shorter than a chest's. The [wiki](https://hypixelskyblock.minecraft.wiki/w/RNG_Meters) has the chance of a selected drop as
+
+```
+base chance x (1 + Magic Find / 100) x (1 + 2 x stored XP / needed XP)
+```
+
+with the last part at most 3. From there it is the same boss-by-boss calculation as above. It gives the extra copies per boss that the meter brings, times the amount that drops, times the price after tax. The other drops come with or without the meter, so they don't count.
+
+A drop needs 500 XP divided by its best chance, so a rarer one needs more in step, and the meter brings about the same share of any drop's normal rate. That is why the pick is mostly the drop with the highest chance times price.
+
+The advice leaves out what a mayor adds, such as Aatrox, and your dye boosts.
 
 ### Dyes
 
@@ -334,7 +348,7 @@ It sends a command to the server only when you ask for it:
 
 - the chat [shortcuts](features.md#chat-shortcuts) you type,
 - the boost check, which runs a command such as `/pets`, `/sblevels`, `/call elizabeth` or `/warp elizabeth` when you click a button of its panel or in chat,
-- the button in an RNG meter message, a floor's button on the menu's **Your meters** page, or `/tyche rng open M7`, which runs `/rng cata M7`,
+- the button in an RNG meter message, a floor's or slayer's button on the menu's RNG Meter page, or `/tyche rng open M7` or `zombie`, which runs `/rng cata M7` or `/rng slayer zombie`,
 - the **Bazaar** button beside your Kismet count in the menu, which runs `/bz Kismet Feather`.
 
 ---
@@ -344,6 +358,8 @@ It sends a command to the server only when you ask for it:
 ### What the mod can't know
 
 - **Odds that nobody has measured.** The [RNG meter's odds](#rng-meter-odds) and the Kuudra weights come from the wiki, which calls the latter unconfirmed itself. That a Kismet rolls the Tentacle Dye again isn't documented either, nor whether your dye boosts work on it. Both only count with `countTentacleDye` on. The [chest log](features.md#chest-log) collects what is needed to test the odds.
+- **The slayers' meters on the live server.** What the meter adds to a drop's chance fits what the game shows. That Magic Find multiplies the chance too is from the wiki, which marks it as unconfirmed. The chat of a finished quest ("Zombie Slayer LVL 9 - ...", "RNG Meter - 62,181 Stored XP") and the boss in the sidebar are how other mods know them, and haven't been checked in the game. If one is worded differently, the meter's own menu still gives the right XP, but the tier or Magic Find would stay a guess.
+- **Prices of slayer runes.** Coflnet keeps one price for all levels of a rune, so a sold average can include merged ones, which are dearer than what drops.
 - **How several costly drops add up.** The wiki lists what each drop adds to a chest's cost, not what they do together. The mod counts the dearest one until two different chests of yours ask for all of them, and from then on counts them all. `/tyche status` shows the rule and how many chests support it.
 - **A loot change on Hypixel.** The tables need an update then. All of them were last compared with the wiki on 30 December 2026, and [a script](loot-data.md#after-a-loot-change-on-hypixel) finds what changed since. M1 and M2 differ from the wiki on purpose, because it has their chests' costs too low.
 - **The floor, by loot alone.** Most floors share an Obsidian chest's drops. Without the sidebar, the end of the run or Croesus, use `/tyche floor`.
@@ -380,6 +396,9 @@ From Lokaa's own chat logs, saved files and screenshots, December 2026:
 | The High Class Archfiend Helmet | "JACKPOT! You just DOUBLED a ..." and "WOMP WOMP! You just DELETED a ...", before or after the chest's own line |
 | The end of a run | "Team Score: 305 (S+)" and "KUUDRA DOWN!" |
 | The RNG meter | its menus with your progress, and "RNG METER! Reselected the Second Master Star for Catacombs - Floor 4 (Master Mode)!", "You set your Catacombs (M5) RNG Meter to drop Livid Dye!" and "You reset your selected drop for your Catacombs (M5) RNG Meter!" |
+| The end of a slayer quest | "SLAYER QUEST COMPLETE!" |
+| A selected drop in a slayer's meter | "Progress: 13.2%" and "3,301,000/25M", with odds of 0.0037922% in place of 0.003%. That is exactly 1 + 2 x progress as much, on a dye that Vincent had at 3x |
+| A slayer drop | "VERY RARE DROP! (3x Foul Flesh) (+170 Magic Find)" |
 | The Dungeon Sack | "[Sacks] +2 items, -48 items. (Last 9s.)", with the names and amounts when hovered |
 | A Paid Chest's essence | shown without your bonus: 250 on Hot gave 339 |
 | The boost menus | all five were read right, a fully upgraded Bazaar Flipper included |

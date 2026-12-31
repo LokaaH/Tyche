@@ -71,7 +71,7 @@ class SettingInfoTest {
     void everyChoiceCanBeSet() {
         for (SettingInfo i : SettingInfo.list(ConfigIO.settableFields())) {
             Settings s = new Settings().normalise();
-            if (!i.choices().isEmpty()) assertNotNull(i.chosen(ConfigIO.get(s, i.field())), i.field() + " starts with none of its choices");
+            if (!i.choices().isEmpty() && !i.many()) assertNotNull(i.chosen(ConfigIO.get(s, i.field())), i.field() + " starts with none of its choices");
             for (Choice c : i.choices()) {
                 assertNull(ConfigIO.set(s, i.field(), c.value()), i.field() + " " + c.value());
                 assertEquals(c, i.chosen(ConfigIO.get(s, i.field())), i.field());

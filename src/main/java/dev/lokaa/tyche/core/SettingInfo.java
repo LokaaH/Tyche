@@ -50,7 +50,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
     /** Words the search finds a setting by that its texts don't have. */
     private static final Map<String, String> WORDS = Map.ofEntries(
             Map.entry("trackerBackground", "hud transparency"), Map.entry("unclaimedBackground", "hud transparency"), Map.entry("enabled", "hide disable turn off"),
-            Map.entry("dragButton", "keybind key mouse move"), Map.entry("rngMessages", "notification notify remind"), Map.entry("preferLividDye", "rng meter advice best drop"), Map.entry("preferNecronDye", "rng meter advice best drop"), Map.entry("clickAnywhere", "press deselect select screen"), Map.entry("rngDropAlert", "sound alert notification"),
+            Map.entry("dragButton", "keybind key mouse move"), Map.entry("rngMessages", "notification notify remind"), Map.entry("preferLividDye", "rng meter advice best drop"), Map.entry("preferNecronDye", "rng meter advice best drop"), Map.entry("preferSlayerDyes", "rng meter advice best drop matcha brick red celeste byzantium sangria flame"), Map.entry("keepDyeSelected", "rng meter advice deselect turn off kuudra slayer dungeon"), Map.entry("clickAnywhere", "press deselect select screen"), Map.entry("rngDropAlert", "sound alert notification"),
             Map.entry("overlayPosition", "chest panel beside place move"), Map.entry("overlayScale", "chest panel scrolling changes"),
             Map.entry("trackerScale", "scrolling changes"), Map.entry("unclaimedScale", "scrolling changes"), Map.entry("blockRerolls", "chest panel reroll verdict holds back"),
             Map.entry("unclaimedShown", "anywhere on skyblock"),
@@ -145,6 +145,10 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Messages", "rngDropAlert", "Announce your selected drop", "As soon as the run ends", "It goes by the sound that Hypixel plays for the drop.");
         add(c, "Best drop", "preferLividDye", "Prefer Livid Dye", "On M5, even if another drop earns more", "The advice for M5's meter then always goes for it.");
         add(c, "Best drop", "preferNecronDye", "Prefer Necron Dye", "On M7, even if another drop earns more", "The advice for M7's meter then always goes for it.");
+        add(c, "Best drop", "preferSlayerDyes", "Prefer slayer dyes", "In the slayers you tick", "The advice for their meters then always goes for the dye, even if another drop earns more.",
+                Slayers.all().stream().map(s -> choice(s.id(), s.type(), s.drops().stream().map(d -> d.item()).filter(it -> it.tag().startsWith("DYE_")).map(LootItem::name).findFirst().orElse(""))).toArray(Choice[]::new));
+        add(c, "Best drop", "keepDyeSelected", "Keep dyes selected", "Never says to deselect one while the meter fills",
+                "For when you only want one. Deselecting past the halfway mark brings more dyes in the long run, but you then get none before the meter is full.");
 
         c = MenuCategory.TRACKER;
         add(c, "Statistics", "trackerPeriod", "Period", "What the statistics and tracker cover", "",
@@ -211,6 +215,11 @@ public record SettingInfo(String field, MenuCategory category, String section, S
 
     public boolean color() {
         return COLORS.contains(field);
+    }
+
+    /** Whether any number of its choices can be on at once. Its value has them with commas between. */
+    public boolean many() {
+        return field.equals("preferSlayerDyes");
     }
 
     /** Whether it is an amount of coins, which is shown and typed as "1.6m". */

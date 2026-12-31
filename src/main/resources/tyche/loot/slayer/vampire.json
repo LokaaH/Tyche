@@ -1,0 +1,17 @@
+{
+  "source": "https://hypixelskyblock.minecraft.wiki/w/Riftstalker_Bloodfiend",
+  "checked": "2026-12-31",
+  "boss": "Riftstalker Bloodfiend",
+  "xp": [0, 0, 60, 120, 150],
+  "xpPerDrop": 225,
+  "unsold": ["McGrubber's Burger", "Unfanged Vampire Part"],
+  "drops": [
+    {"id": "DYE_SANGRIA", "level": 0, "chances": [0.004, 0.005, 0.00666667, 0.01, 0.02], "amounts": [1, 1, 1, 1, 1], "needed": 500000},
+    {"id": "ENCHANTMENT_QUANTUM_3", "key": "ENCHANTED_BOOK_BUNDLE_QUANTUM", "level": 2, "chances": [0, 10, 10, 10, 10], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "RUNE_SOULTWIST", "level": 2, "chances": [0, 10, 10, 10, 10], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "BUBBA_BLISTER", "level": 3, "chances": [0, 7.5, 7.5, 7.5, 7.5], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "CHOCOLATE_CHIP", "level": 4, "chances": [0, 7.5, 7.5, 7.5, 7.5], "amounts": [0, 1, 1, 1, 1]},
+    {"id": "GUARDIAN_LUCKY_BLOCK", "level": 4, "chances": [0, 0, 5, 5, 5], "amounts": [0, 0, 1, 1, 1]},
+    {"id": "ENCHANTMENT_ULTIMATE_THE_ONE_4", "key": "ENCHANTED_BOOK_BUNDLE_THE_ONE", "level": 5, "chances": [0, 0, 0, 0, 1.75], "amounts": [0, 0, 0, 0, 1]}
+  ]
+}

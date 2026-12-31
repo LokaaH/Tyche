@@ -9,6 +9,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.Slayers;
 import net.minecraft.world.InteractionResult;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -30,6 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 /**
@@ -53,6 +55,7 @@ public final class KismetTestKit implements ModInitializer {
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(Boosts::tick);
+        ServerTickEvents.END_SERVER_TICK.register(server -> SlayerMeters.tick());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> Npcs.clear());
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
                 player instanceof ServerPlayer p && Npcs.clicked(p, entity) ? InteractionResult.SUCCESS : InteractionResult.PASS);
@@ -60,6 +63,15 @@ public final class KismetTestKit implements ModInitializer {
             Sidebar.village(handler.getPlayer());
             Text.plain(handler.getPlayer(), "Profile ID: " + PROFILE, ChatFormatting.DARK_GRAY);
             Text.kit(handler.getPlayer(), "Type /mock to open the fake Hypixel menus.");
+        });
+    }
+
+    private static int slayer(CommandContext<CommandSourceStack> c, BiConsumer<ServerPlayer, Slayers.Slayer> what) throws CommandSyntaxException {
+        String name = StringArgumentType.getString(c, "slayer");
+        Slayers.Slayer slayer = Slayers.of(name);
+        return act(c, p -> {
+            if (slayer == null) Text.kit(p, "Hypixel has no slayer called " + name + ".");
+            else what.accept(p, slayer);
         });
     }
 
@@ -157,6 +169,15 @@ public final class KismetTestKit implements ModInitializer {
                                 Meters.floor(p, f, 0);
                             });
                         }))))
+                .then(Commands.literal("slayer").then(Commands.argument("slayer", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Slayers.all().stream().map(s -> s.id().toLowerCase(Locale.ROOT)), b))
+                        .then(Commands.literal("stored").then(Commands.argument("stored", IntegerArgumentType.integer(0)).executes(c -> slayer(c, (p, s) -> {
+                            SlayerMeters.setStored(p, s, IntegerArgumentType.getInteger(c, "stored"));
+                            SlayerMeters.open(p, s);
+                        }))))
+                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 5))
+                                .executes(c -> slayer(c, (p, s) -> SlayerMeters.quest(p, s, IntegerArgumentType.getInteger(c, "tier"), false)))
+                                .then(Commands.literal("drop").executes(c -> slayer(c, (p, s) -> SlayerMeters.quest(p, s, IntegerArgumentType.getInteger(c, "tier"), true)))))))
                 .then(boosts())
                 .then(Commands.literal("emissary").executes(c -> act(c, Chests::emissary)))
                 .then(Commands.literal("shop").executes(c -> act(c, Boosts::essenceShop)))
@@ -178,6 +199,7 @@ public final class KismetTestKit implements ModInitializer {
                 .then(Commands.literal("community").executes(c -> act(c, p -> Boosts.communityShop(p, false))))
                 .then(Commands.literal("reset").executes(c -> act(c, p -> {
                     Meters.reset(p);
+                    SlayerMeters.reset(p);
                     Chests.helmet = null;
                     Chests.goBack = false;
                     Boosts.reset(p);
@@ -197,7 +219,9 @@ public final class KismetTestKit implements ModInitializer {
                         if (floor == null) Text.kit(p, "Hypixel has no RNG meter called " + name + ".");
                         else Meters.floor(p, floor, 0);
                     });
-                }))));
+                })))
+                .then(Commands.literal("slayer").executes(c -> act(c, SlayerMeters::list))
+                        .then(Commands.argument("slayer", StringArgumentType.word()).executes(c -> slayer(c, SlayerMeters::open)))));
         d.register(Commands.literal("accessories").executes(c -> act(c, p -> Boosts.accessories(p, 1))));
         d.register(Commands.literal("attributemenu").executes(c -> act(c, p -> Boosts.attributes(p, 1))));
         d.register(Commands.literal("dyes").executes(c -> act(c, p -> Boosts.dyes(p, false))));

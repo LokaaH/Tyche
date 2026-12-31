@@ -406,6 +406,10 @@ public final class MenuTest implements FabricClientGameTest {
                 click(context, field);
                 shot(context, "menu-list-" + field);
                 click(context, field + ":" + other.label());
+                if (i.many()) { // it is still open for the next tick
+                    context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+                    context.waitTicks(2);
+                }
             } else {
                 click(context, field + ":" + other.value());
             }
@@ -1034,16 +1038,40 @@ public final class MenuTest implements FabricClientGameTest {
         open(context, "meter:F7");
         context.waitTicks(100);
         shot(context, "menu-meters");
+        context.runOnClient(mc -> {
+            RngMeterState st = KismetClient.meter("ZOMBIE");
+            st.stored = 412_500;
+            st.selected = "SCYTHE_BLADE";
+        });
+        open(context, "meter:ENDERMAN");
+        context.waitTicks(100);
+        shot(context, "menu-meters-slayers");
         // The dyes are between the messages and the meters.
         open(context, "preferNecronDye");
         context.waitTicks(10);
         shot(context, "menu-meters-dyes");
-        float dye = need(context, "preferNecronDye")[1];
-        if (dye <= need(context, "rngDropAlert")[1] || dye >= need(context, "meter:F1:open")[1]) throw new AssertionError("The dyes aren't between the messages and the meters");
+        boolean below = need(context, "preferNecronDye")[1] > need(context, "rngDropAlert")[1];
+        open(context, "meter:F1");
+        context.waitTicks(10);
+        shot(context, "menu-meters-dyes-last");
+        if (!below || need(context, "keepDyeSelected")[1] >= need(context, "meter:F1:open")[1]) throw new AssertionError("The dyes aren't between the messages and the meters");
+        open(context, "preferSlayerDyes");
+        click(context, "preferSlayerDyes");
+        context.waitTicks(10);
+        // It stays open, so that several can be ticked.
+        for (String slayer : List.of("Zombie", "Blaze", "Wolf", "Wolf")) {
+            click(context, "preferSlayerDyes:" + slayer);
+            context.waitTicks(3);
+        }
+        shot(context, "menu-slayer-dyes");
+        String ticked = context.computeOnClient(mc -> KismetClient.settings().preferSlayerDyes);
+        if (!ticked.equals("ZOMBIE,BLAZE")) throw new AssertionError("Ticked: " + ticked);
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
         // The floor's name closes the menu and sends Hypixel's /rng command, which this server doesn't have.
         List<String> replies = new CopyOnWriteArrayList<>();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> replies.add(message.getString()));
-        for (String[] f : new String[][]{{"F7", "rng cata 7"}, {"M1", "rng cata M1"}}) {
+        for (String[] f : new String[][]{{"F7", "rng cata 7"}, {"M1", "rng cata M1"}, {"ENDERMAN", "rng slayer enderman"}}) {
             open(context, "meter:" + f[0]);
             context.waitTicks(3);
             point(context, "meter:" + f[0] + ":open", 0.5f);

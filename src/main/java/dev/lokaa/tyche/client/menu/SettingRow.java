@@ -18,11 +18,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** The row of a setting. Its control follows from the type of the field and from {@link SettingInfo}. */
 final class SettingRow extends Row {
 
-    private static final float SLIDER = 74, BOX = 38, FIELD = 92, ADDRESS = 150;
+    private static final float SLIDER = 74, BOX = 38, FIELD = 92, MANY = 122, ADDRESS = 150;
 
     private static final float ARROW = 18;
 
@@ -161,6 +162,7 @@ final class SettingRow extends Row {
         if (choiceRow(choices)) return m.segmentsWidth(choices);
         if (info.slider() != null) return SLIDER + BOX + 9;
         if (info.color()) return 64;
+        if (info.many()) return MANY;
         if (now instanceof String && choices.isEmpty() && !id.equals("dragButton")) return ADDRESS;
         return FIELD;
     }
@@ -192,6 +194,10 @@ final class SettingRow extends Row {
             m.toggle(id, on, right, middle, press());
         } else if (choiceRow(choices)) {
             m.segments(id, choices, info.chosen(now), right, middle, this::pick);
+        } else if (info.many()) {
+            List<String> on = List.of(String.valueOf(now).split(","));
+            String shown = String.join(", ", choices.stream().filter(ch -> on.contains(ch.value())).map(Choice::label).toList());
+            m.checklist(id, shown.isEmpty() ? "None" : shown, right - MANY, middle, MANY, this::ticks);
         } else if (!choices.isEmpty()) {
             Choice is = info.chosen(now);
             List<MenuScreen.Item> items = new ArrayList<>();
@@ -216,6 +222,18 @@ final class SettingRow extends Row {
         } else {
             box(now, right, middle, controlWidth());
         }
+    }
+
+    /** The lines of a list where several can be ticked. */
+    private List<MenuScreen.Item> ticks() {
+        List<String> on = List.of(String.valueOf(value()).split(","));
+        List<MenuScreen.Item> items = new ArrayList<>();
+        for (Choice ch : choices) {
+            boolean ticked = on.contains(ch.value());
+            items.add(new MenuScreen.Item(ch.label(), ch.help(), null, ticked, () -> pick(choices.stream().map(Choice::value)
+                    .filter(v -> v.equals(ch.value()) ? !ticked : on.contains(v)).collect(Collectors.joining(",")))));
+        }
+        return items;
     }
 
     private void box(Object now, float right, float middle, float w) {

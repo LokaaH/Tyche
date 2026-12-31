@@ -29,7 +29,9 @@ import dev.lokaa.tyche.core.PricesAhead;
 import dev.lokaa.tyche.core.ProfitTracker;
 import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterState;
+import dev.lokaa.tyche.core.RngMeterTable;
 import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.core.TrackerStats;
 import dev.lokaa.tyche.gametest.GameClock;
 import dev.lokaa.tyche.gametest.StoredPrices;
@@ -75,6 +77,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -117,6 +120,7 @@ public final class RunThrough implements FabricClientGameTest {
             shot(context, "hub");
             chests(context, bazaar[0]);
             List<LootItem> averages = rngMeter(context);
+            slayerMeters(context);
             runEndSounds(context);
             // Nothing is marked while a random drop has no price.
             withSetPrices(context, () -> {
@@ -1523,7 +1527,7 @@ public final class RunThrough implements FabricClientGameTest {
         // It is worked out again once a second.
         for (int i = 0; i < 5 && !said.equals(todo); i++) {
             context.waitTicks(10);
-            said = context.computeOnClient(mc -> MenuData.meter(LootTables.floor(floor)).todo());
+            said = context.computeOnClient(mc -> MenuData.meter(RngMeterTable.meter(floor)).todo());
         }
         if (!said.equals(todo)) throw new AssertionError("The menu says \"" + said + "\" about " + floor + ", not \"" + todo + "\"");
     }
@@ -1558,6 +1562,134 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche price RECOMBOBULATOR_3000 clear");
         command(context, "tyche price BONZO_MASK clear");
         close(context);
+    }
+
+    /** Every slayer's menu is read, and a quest's chat fills the meter and says when to act. */
+    private static void slayerMeters(ClientGameTestContext context) {
+        // Fixed, so that nothing has to be looked up that decides which drop is best.
+        List<LootItem> all = Slayers.all().stream().flatMap(s -> s.meter().items().stream()).toList();
+        context.runOnClient(mc -> {
+            var own = KismetClient.settings().manualPrices;
+            for (LootItem it : all) own.put(it.tag(), 1000.0);
+            own.put("WARDEN_HEART", 200e6);
+            own.put("SCYTHE_BLADE", 10e6);
+            own.put("ENCHANTMENT_ULTIMATE_THE_ONE_4", 80e6);
+            own.put("RUNE_ENCHANT", 40e6);
+        });
+        for (Slayers.Slayer s : Slayers.all()) {
+            command(context, "tyche rng open " + s.id().toLowerCase(Locale.ROOT));
+            expectScreen(context, s.boss() + " RNG Meter");
+            context.waitTicks(15);
+            expectPanel(context, s.meter().name() + " RNG meter");
+            expectPanel(context, "SELECT ");
+            expectPanel(context, "That is a guess until you finish a quest.");
+            int offered = context.computeOnClient(mc -> KismetClient.meter(s.id()).offered.size());
+            if (offered != s.drops().size()) throw new AssertionError("Read " + offered + " of " + s.drops().size() + " drops of " + s.boss());
+            close(context);
+        }
+        command(context, "rng slayer vampire");
+        context.waitTicks(15);
+        expectPanel(context, "SELECT THE ONE IV BOOK");
+        click(context, "Enchanted Book Bundle"); // the first of the two, which is the wrong one
+        context.waitTicks(60);
+        expectPanel(context, "DESELECT QUANTUM III BOOK");
+        command(context, "rng slayer enderman");
+        context.waitTicks(15);
+        expectPanel(context, "SELECT ENCHANT RUNE I");
+        command(context, "rng slayer zombie");
+        context.waitTicks(15);
+        expectPanel(context, "SELECT WARDEN HEART");
+        shot(context, "rng-slayer");
+        click(context, "Scythe Blade");
+        context.waitTicks(15);
+        expectPanel(context, "DESELECT SCYTHE BLADE");
+        expectMenuMeter(context, "ZOMBIE", "Go for Warden Heart");
+        shot(context, "rng-slayer-wrong");
+        click(context, "Warden Heart");
+        context.waitTicks(15);
+        expectPanel(context, "KEEP WARDEN HEART");
+        close(context);
+        CHAT.clear();
+        command(context, "mock slayer zombie 5 drop");
+        context.waitTicks(120);
+        expectSlayer(context, 0, 5, 240);
+        // Nothing is said about a meter that is right.
+        expectNoLine(".*(Meter is|Deselect|Open your).*");
+        command(context, "mock slayer zombie 5");
+        context.waitTicks(120);
+        // The kit's meters fill 5% faster, as the chat says.
+        expectSlayer(context, 1575, 5, 240);
+        command(context, "mock slayer zombie stored 2000000");
+        context.waitTicks(15);
+        expectPanel(context, "TURN THE METER OFF");
+        expectPanel(context, "For tier 5 bosses and 240 Magic Find.");
+        shot(context, "rng-slayer-off");
+        close(context);
+        CHAT.clear();
+        command(context, "mock slayer zombie 5");
+        context.waitTicks(120);
+        expectLine("Meter is at \\d+%, deselect for \\d+ bosses \\[Deselect]");
+        clickChat(context, "[Deselect]");
+        expectScreen(context, "Revenant Horror RNG Meter");
+        click(context, "Warden Heart");
+        close(context);
+        CHAT.clear();
+        // What costs progress isn't said after every boss.
+        command(context, "mock slayer zombie stored 2600000");
+        context.waitTicks(15);
+        expectPanel(context, "The meter is full: your next boss guarantees it.");
+        close(context);
+        command(context, "mock slayer zombie 5");
+        context.waitTicks(120);
+        expectLine("Meter is full, select to claim \\[Select]");
+        CHAT.clear();
+        command(context, "mock slayer zombie 5");
+        context.waitTicks(120);
+        expectNoLine(".*Meter is full.*");
+        command(context, "rng slayer");
+        expectScreen(context, "Slayer RNG Meter");
+        expectPanel(context, "Zombie: off, ");
+        shot(context, "rng-slayer-list");
+        close(context);
+        command(context, "tyche set preferSlayerDyes zombie,vampire");
+        command(context, "rng slayer zombie");
+        context.waitTicks(15);
+        expectPanel(context, "SELECT MATCHA DYE");
+        click(context, "Matcha Dye");
+        context.waitTicks(15);
+        expectPanel(context, "KEEP MATCHA DYE");
+        command(context, "mock slayer zombie stored 24000000");
+        context.waitTicks(15);
+        expectPanel(context, "TURN THE METER OFF");
+        command(context, "tyche set keepDyeSelected true");
+        context.waitTicks(15);
+        expectPanel(context, "KEEP MATCHA DYE");
+        expectPanel(context, "It stays selected until it drops.");
+        shot(context, "rng-slayer-kept-dye");
+        click(context, "Matcha Dye");
+        command(context, "tyche set keepDyeSelected false");
+        command(context, "tyche set preferSlayerDyes none");
+        command(context, "mock slayer zombie stored 2600000");
+        context.waitTicks(15);
+        close(context);
+        // Tier IV has no Warden Heart.
+        command(context, "mock slayer zombie 4");
+        context.waitTicks(120);
+        expectMenuMeter(context, "ZOMBIE", "full, select Scythe Blade");
+        command(context, "tyche");
+        context.waitTicks(10);
+        close(context);
+        context.runOnClient(mc -> all.forEach(it -> KismetClient.settings().manualPrices.remove(it.tag())));
+        command(context, "mock sidebar off");
+    }
+
+    private static void expectSlayer(ClientGameTestContext context, double stored, int tier, int magicFind) {
+        context.runOnClient(mc -> {
+            RngMeterState st = KismetClient.meter("ZOMBIE");
+            if (Math.abs(st.stored - Math.round(stored)) > 1 || st.tier != tier || st.magicFind != magicFind || st.level != 9) {
+                throw new AssertionError("The zombie meter: " + st.stored + ", tier " + st.tier + ", Magic Find " + st.magicFind + ", level " + st.level);
+            }
+        });
     }
 
     /** Claims the M7 chest with the drop from the meter. */

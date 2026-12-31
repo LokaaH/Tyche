@@ -284,6 +284,7 @@ public final class TrackerWatcher {
             CroesusWatcher.serverChanged();
         }
         tracker.sidebar(area);
+        RngMeterTracker.sidebar(sidebar);
         String tier = CroesusEntry.kuudraTier(sidebar);
         kuudra.sidebar(tier.equals(CroesusEntry.KUUDRA) ? null : tier);
         tracker.fillPrices();

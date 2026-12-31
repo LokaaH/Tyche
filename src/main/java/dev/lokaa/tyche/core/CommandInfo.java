@@ -22,7 +22,7 @@ public record CommandInfo(String section, String usage, String what, boolean imp
             new CommandInfo("Shortcuts", "/dh", "Warp to the Dungeon Hub", true),
             new CommandInfo("Shortcuts", "/f1-/f7, /m1-/m7, /t1-/t5", "Queue for a Catacombs floor or Kuudra tier", true),
             new CommandInfo("Chests and rerolls", "/tyche rng", "Show your RNG meters in chat", true),
-            new CommandInfo("Chests and rerolls", "/tyche rng open <F1-F7|M1-M7>", "Open a floor's RNG meter"),
+            new CommandInfo("Chests and rerolls", "/tyche rng open <F1-F7|M1-M7|slayer>", "Open a floor's or slayer's RNG meter"),
             new CommandInfo("Chests and rerolls", "/tyche setup [continue|status|stop]", "Check your loot boosts", true),
             new CommandInfo("Chests and rerolls", "/tyche setup palette <yes|no>", "Say if you used up a Refractive Paint Palette"),
             new CommandInfo("Chests and rerolls", "/tyche price <ITEM_ID> <coins|clear>", "Fix an item's price by hand"),

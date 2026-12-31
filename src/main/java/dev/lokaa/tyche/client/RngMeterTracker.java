@@ -12,7 +12,10 @@ import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterNotice;
 import dev.lokaa.tyche.core.RngMeterReader;
 import dev.lokaa.tyche.core.RngMeterState;
+import dev.lokaa.tyche.core.RngMeterTable;
 import dev.lokaa.tyche.core.Settings;
+import dev.lokaa.tyche.core.SlayerWatch;
+import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.price.PriceFetcher;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -36,8 +39,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Keeps every floor's RNG meter up to date without the player typing anything: exact numbers whenever an RNG
- * meter menu is open, and finished runs added from the end-of-run chat in between. The only thing it sends to the server is
+ * Keeps every floor's and slayer's RNG meter up to date without the player typing anything: exact numbers whenever an RNG
+ * meter menu is open, and finished runs and slayer quests added from the chat in between. The only thing it sends to the server is
  * the command behind a chat button, when the player clicks it.
  */
 public final class RngMeterTracker {
@@ -52,6 +55,7 @@ public final class RngMeterTracker {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final RngMeterReader.RunWatcher RUNS = new RngMeterReader.RunWatcher();
+    private static final SlayerWatch QUESTS = new SlayerWatch();
 
     private static Path file;
     private static Store store = new Store();
@@ -178,6 +182,7 @@ public final class RngMeterTracker {
             RngMeterState st = state(floorId);
             RngMeterReader.FloorReading r = RngMeterReader.readFloorMenu(title, items, st);
             if (r != null) changed = RngMeterReader.apply(st.afterChat(r, System.currentTimeMillis()), st);
+            if (r != null && Slayers.of(floorId) != null) changed |= st.offered.addAll(RngMeterReader.offered(RngMeterTable.meter(floorId), items));
         } else {
             for (ChestReading.ChestItem ci : items) {
                 RngMeterReader.FloorReading r = RngMeterReader.readFloorListItem(ci);
@@ -188,7 +193,7 @@ public final class RngMeterTracker {
         }
         if (!changed) return;
         changed();
-        if (floorId != null) ChestQuality.warmUp(KismetClient.settings(), floorId, null);
+        if (LootTables.floor(floorId) != null) ChestQuality.warmUp(KismetClient.settings(), floorId, null);
     }
 
     private static List<ChestReading.ChestItem> items(AbstractContainerScreen<?> screen) {
@@ -270,8 +275,8 @@ public final class RngMeterTracker {
             return;
         }
         RngMeterReader.Reselected re = RngMeterReader.reselected(message);
-        if (re != null && LootTables.floor(re.floor()) != null) {
-            LootTables.Floor floor = LootTables.floor(re.floor());
+        if (re != null && RngMeterTable.meter(re.floor()) != null) {
+            LootTables.Floor floor = RngMeterTable.meter(re.floor());
             RngMeterState st = state(floor.id());
             LootItem it = ChestEvaluator.identify(floor, new ChestReading.ChestItem(null, re.item(), List.of(), 1));
             st.dropReselected(st.required(floor.id(), it == null ? re.item() : it.tag()), System.currentTimeMillis());
@@ -280,18 +285,21 @@ public final class RngMeterTracker {
             st.lastSelected = st.chosen();
             st.lastNotice = null;
             changed();
-            SoundWatcher.reselected();
+            if (Slayers.of(floor.id()) == null) SoundWatcher.reselected();
             return;
         }
         RngMeterReader.Chosen chosen = RngMeterReader.chosen(message);
         if (chosen != null) {
-            LootTables.Floor floor = LootTables.floor(chosen.floor());
+            LootTables.Floor floor = RngMeterTable.meter(chosen.floor());
             LootItem it = chosen.item() == null ? null : ChestEvaluator.identify(floor, new ChestReading.ChestItem(null, chosen.item(), List.of(), 1));
-            state(floor.id()).choose(it, chosen.item(), System.currentTimeMillis());
+            // The Riftstalker drops two bundles of this name. Only the menu tells which one it is.
+            if (it == null && "Enchanted Book Bundle".equals(chosen.item())) state(floor.id()).selected = null;
+            else state(floor.id()).choose(it, chosen.item(), System.currentTimeMillis());
             changed();
-            ChestQuality.warmUp(KismetClient.settings(), floor.id(), null);
+            if (Slayers.of(floor.id()) == null) ChestQuality.warmUp(KismetClient.settings(), floor.id(), null);
             return;
         }
+        if (slayerChat(message)) return;
         RngMeterReader.RunEnd run = RUNS.accept(message);
         if (run == null) return;
         LootTables.Floor floor = LootTables.floor(run.floor());
@@ -308,6 +316,50 @@ public final class RngMeterTracker {
         noticeInTicks = 60;
         // Also has the averages ready for the next look at the meter.
         if (st.known()) loadPrices(floor, rank(floor));
+    }
+
+    static void sidebar(List<String> lines) {
+        QUESTS.sidebar(lines);
+    }
+
+    /** What a line says about slayers. Returns whether it was about them. */
+    private static boolean slayerChat(String message) {
+        if (message.contains("Magic Find")) {
+            QUESTS.sidebar(KismetClient.sidebar());
+            SlayerWatch.Quest quest = QUESTS.last();
+            int magicFind = quest == null ? -1 : SlayerWatch.magicFind(quest.slayer(), message);
+            if (magicFind < 0) return false;
+            RngMeterState st = state(quest.slayer().id());
+            if (st.magicFind != magicFind) {
+                st.magicFind = magicFind;
+                changed();
+            }
+            return true;
+        }
+        SlayerWatch.Done done = QUESTS.accept(message);
+        if (done == null) return false;
+        Slayers.Slayer slayer = done.slayer();
+        RngMeterState st = state(slayer.id());
+        if (done.stored() != null) {
+            if (st.storedNow(done.stored())) changed();
+            return true;
+        }
+        QUESTS.sidebar(KismetClient.sidebar());
+        SlayerWatch.Quest quest = QUESTS.last();
+        int tier = quest != null && quest.slayer() == slayer ? quest.tier() : 0;
+        st.level = done.level();
+        double xp = slayer.xp(tier);
+        if (xp > 0) st.tier = tier;
+        // The line with the exact number comes right after this one, if it does.
+        st.addBoss(xp * KismetClient.settings().boosts.meterFill());
+        changed();
+        // The low tiers don't fill the meter, so there is nothing to say after them.
+        if (tier > 0 && xp == 0) return true;
+        noticeFloor = slayer.meter();
+        noticeInTicks = 60;
+        dropTold = false;
+        if (st.known()) loadPrices(slayer.meter(), rank(slayer.meter()));
+        return true;
     }
 
     /** Name of the selected drop, else of the last one selected, or null. */
@@ -408,7 +460,7 @@ public final class RngMeterTracker {
         };
         Chat line = Chat.line().text(n.text(), n.news(), color);
         if (n.button() != null) {
-            String hover = "Open the " + floor.id() + " RNG meter" + (n.drop() == null ? "" : " and click " + n.drop());
+            String hover = "Open the " + Slayers.label(floor) + " RNG meter" + (n.drop() == null ? "" : " and click " + n.drop());
             line.text(" ").button(n.button(), "/tyche rng open " + floor.id(), hover);
         }
         line.send();
@@ -424,9 +476,11 @@ public final class RngMeterTracker {
         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 1.0f));
     }
 
-    /** Opens a floor's meter with Hypixel's own command. Runs only when the player clicks or types it. */
+    /** Opens a floor's or slayer's meter with Hypixel's own command. Runs only when the player clicks or types it. */
     static void open(LootTables.Floor floor) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null) mc.player.connection.sendCommand("rng cata " + (floor.id().startsWith("M") ? floor.id() : floor.id().substring(1)));
+        if (mc.player == null) return;
+        if (Slayers.of(floor.id()) != null) mc.player.connection.sendCommand("rng slayer " + floor.id().toLowerCase(Locale.ROOT));
+        else mc.player.connection.sendCommand("rng cata " + (floor.id().startsWith("M") ? floor.id() : floor.id().substring(1)));
     }
 }
