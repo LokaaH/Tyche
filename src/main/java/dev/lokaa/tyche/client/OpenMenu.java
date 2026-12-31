@@ -73,7 +73,7 @@ enum OpenMenu {
         long now = System.currentTimeMillis();
         if (!Every.due(now, askedAt, REFRESH_MS)) return false;
         askedAt = now;
-        if (!CroesusScreen.isKuudraRun(menu)) return false;
+        if (!ChestScanner.isKuudraRun(menu)) return false;
         kuudraRun = menu;
         return true;
     }

@@ -125,7 +125,7 @@ in units of its own, and each control is drawn and made clickable by one call ev
 the sizes, buttons and edges in `client/Hud`. `BehindMenu` draws the tracker and the unclaimed chests behind an open menu, so that other mods' fields lie
 on top of them. `TrackerBox` is the tracker's box with its buttons, or its thin line, `TrackerPlace` says where it shows, `OpenMenu` which menu is open, `TrackerSwitch` when it goes from the dungeons to Kuudra or back, and `TrackerHud` fills in either's statistics. A button that throws a lot away
 goes through `MenuScreen.confirm` (`SafeClick`). `Canvas` hands boxes, outlines and shadows to `Shape` and texts to
-`Letters`, each with a shader of its own (`shape`, `letters`), which `Paint` tells the game about. The game compares each new thing on the screen with all that is there already, so draw what lies on each other with one call, such as `framed` or `icon`, which hands over its shapes as a `Shape.Group`. Both were written for this mod in place of code from IQ Addons, so don't take any of
+`Letters`, each with a shader of its own (`shape`, `letters`), which `Paint` tells the game about. The game compares each new thing on the screen with all that is there already, so draw what lies on each other with one call, such as `framed` or `icon`, which hands over its shapes as a `Shape.Group`. `Canvas.picture` keeps such a group for icons, so what it draws may hang on nothing but the colour and place it is given. Both were written for this mod in place of code from IQ Addons, so don't take any of
 theirs back in.
 
 **`testkit/`** is a second mod that imitates Hypixel's menus and chat in a singleplayer world (`/mock`, see `testkit/README.md`). It is written

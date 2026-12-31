@@ -85,7 +85,48 @@ final class Letters {
     }
 
     /** The parts of one text that are in the same texture. */
-    private record Piece(Paint.Texture texture, boolean colored, List<Placed> parts) {
+    private static final class Piece {
+        private final Paint.Texture texture;
+        private final boolean colored;
+        private final List<Placed> parts;
+        /** Its {@link #extent} when it was asked for last. */
+        private Extent extent = null;
+
+        Piece(Paint.Texture texture, boolean colored, int letters) {
+            this.texture = texture;
+            this.colored = colored;
+            parts = new ArrayList<>(letters);
+        }
+
+        /** The box around all of it, kept because a text is mostly drawn at the same size every frame. */
+        Extent extent(float enlarged) {
+            if (extent == null || extent.enlarged != enlarged) extent = Extent.of(parts, enlarged);
+            return extent;
+        }
+    }
+
+    /** A box in the letters' pixels, seen from the start of the line, for letters enlarged this much. */
+    private record Extent(float enlarged, float left, float top, float right, float bottom) {
+        static Extent of(List<Placed> parts, float enlarged) {
+            float left = Float.POSITIVE_INFINITY, top = left, right = -left, bottom = -left;
+            for (Placed p : parts) {
+                Ink ink = p.ink;
+                float margin = margin(ink, enlarged) * ink.scale;
+                left = Math.min(left, p.at + ink.x - margin);
+                top = Math.min(top, ink.y - margin);
+                right = Math.max(right, p.at + ink.x + (ink.uEnd - ink.u) * ink.scale + margin);
+                bottom = Math.max(bottom, ink.y + (ink.vEnd - ink.v) * ink.scale + margin);
+            }
+            return new Extent(enlarged, left, top, right, bottom);
+        }
+    }
+
+    /**
+     * How many of its texels the area under a screen pixel reaches beyond that pixel's middle. A letter that doesn't start on a whole
+     * pixel shows that much further than its own edge, and would be cut off there without it.
+     */
+    private static float margin(Ink ink, float enlarged) {
+        return Math.max(1, 1 / (ink.scale * enlarged)) / 2;
     }
 
     /** A text with its letters side by side. */
@@ -173,7 +214,7 @@ final class Letters {
             for (Ink ink : l.ink) {
                 Piece same = null;
                 for (Piece p : pieces) if (p.texture.equals(ink.texture)) same = p;
-                if (same == null) pieces.add(same = new Piece(ink.texture, ink.colored, new ArrayList<>(text.length())));
+                if (same == null) pieces.add(same = new Piece(ink.texture, ink.colored, text.length()));
                 same.parts.add(new Placed(ink, at[0], tint));
             }
             at[0] += l.advance;
@@ -293,24 +334,8 @@ final class Letters {
             this.toUnits = toUnits;
             this.enlarged = enlarged;
             this.clip = clip;
-            float left = Float.POSITIVE_INFINITY, top = left, right = -left, bottom = -left;
-            for (Placed p : piece.parts) {
-                Ink ink = p.ink;
-                float margin = margin(ink) * ink.scale;
-                left = Math.min(left, p.at + ink.x - margin);
-                top = Math.min(top, ink.y - margin);
-                right = Math.max(right, p.at + ink.x + (ink.uEnd - ink.u) * ink.scale + margin);
-                bottom = Math.max(bottom, ink.y + (ink.vEnd - ink.v) * ink.scale + margin);
-            }
-            bounds = Area.of(toUnits, left, top, right, bottom, clip);
-        }
-
-        /**
-         * How many of its texels the area under a screen pixel reaches beyond that pixel's middle. A letter that doesn't start on a
-         * whole pixel shows that much further than its own edge, and would be cut off there without it.
-         */
-        private float margin(Ink ink) {
-            return Math.max(1, 1 / (ink.scale * enlarged)) / 2;
+            Extent e = piece.extent(enlarged);
+            bounds = Area.of(toUnits, e.left, e.top, e.right, e.bottom, clip);
         }
 
         @Override
@@ -321,7 +346,7 @@ final class Letters {
         @Override
         public void buildVertices(VertexConsumer out) {
             for (Placed p : piece.parts) {
-                float margin = margin(p.ink), u = p.ink.u - margin, v = p.ink.v - margin, uEnd = p.ink.uEnd + margin, vEnd = p.ink.vEnd + margin;
+                float margin = margin(p.ink, enlarged), u = p.ink.u - margin, v = p.ink.v - margin, uEnd = p.ink.uEnd + margin, vEnd = p.ink.vEnd + margin;
                 corner(out, p, u, v);
                 corner(out, p, u, vEnd);
                 corner(out, p, uEnd, vEnd);

@@ -340,7 +340,7 @@ public final class Overlay {
             cached = out;
             return;
         }
-        if (CroesusScreen.isKuudraRun(screen)) {
+        if (ChestScanner.isKuudraRun(screen)) {
             CroesusScreen.buildKuudra(out, screen, s);
             cached = out;
             return;
