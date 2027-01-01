@@ -432,6 +432,20 @@ class KuudraTrackerTest {
         assertFalse(tracker.waiting());
     }
 
+    /** The Bazaar's prices come into the book one by one, so some can be there while the one for the teeth isn't yet. */
+    @Test
+    void nothingIsTakenForAnAuctionItemWhileTheBazaarIsHalfLoaded() {
+        PriceBook half = new PriceBook();
+        half.put("ENCHANTED_BREAD", new PriceBook.Entry(50, 40, 0, LootItem.Market.BZ, "Live", now));
+        KuudraTracker early = new KuudraTracker(new KuudraTracker.Store(), () -> profile, () -> settings, half, medianLoading::contains, () -> now, () -> {});
+        early.opened(true);
+        early.look("Paid", paid("Infernal", false, item("AURORA_BOOTS", 1)), new Object());
+        assertTrue(early.lootTags().contains("KUUDRA_TEETH"));
+        assertEquals(Set.of(), early.auctionTags(false));
+        half.put("KUUDRA_TEETH", new PriceBook.Entry(10_000, 9_000, 0, LootItem.Market.BZ, "Live", now));
+        assertEquals(Set.of("AURORA_BOOTS"), early.auctionTags(true));
+    }
+
     @Test
     void whatNeverGetsAPriceStaysMissing() {
         fight();

@@ -292,8 +292,9 @@ public final class TrackerWatcher {
         // The panel only keeps prices of the chests it has odds for up to date. This asks for nothing that is still fresh.
         boolean chestOpen = mc.gui.screen() instanceof AbstractContainerScreen<?> s && isChest(s.getTitle().getString());
         if (chestOpen || tracker.waiting() || kuudra.waiting()) {
-            Set<String> tags = new TreeSet<>(tracker.auctionTags());
-            tags.addAll(kuudra.auctionTags());
+            boolean bazaarLoaded = TycheClient.prices().bazaarLoaded();
+            Set<String> tags = new TreeSet<>(tracker.auctionTags(bazaarLoaded));
+            tags.addAll(kuudra.auctionTags(bazaarLoaded));
             TycheClient.prices().refreshIfStale(TycheClient.settings(), null, tags, false);
             // A Bazaar drop counts at no more than it usually sells for, and at the sold average an auction item counts at that.
             Set<String> loot = new TreeSet<>(tracker.lootTags());

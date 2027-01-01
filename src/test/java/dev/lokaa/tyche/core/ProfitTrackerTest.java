@@ -502,9 +502,9 @@ class ProfitTrackerTest {
     void aDropWithoutAPriceStaysMissingWhenItNeverLoads() {
         tracker.runEnded("F6");
         tracker.look("Bedrock", chest(2e6, false, item("GIANTS_SWORD")), new Object());
-        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags());
+        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags(true));
         tracker.chat("BEDROCK CHEST REWARDS");
-        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags());
+        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags(true));
         now += TrackerCounts.PRICE_WAIT_MS + 1;
         book.putAh("GIANTS_SWORD", 60e6, null, now);
         tracker.fillPrices();
@@ -552,7 +552,7 @@ class ProfitTrackerTest {
         now += 1;
         assertFalse(tracker.waiting());
         // Prices that load for another reason still fill it in.
-        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags());
+        assertEquals(Set.of("GIANTS_SWORD"), tracker.auctionTags(true));
         now += 5 * TrackerCounts.ASK_MS;
         book.putAh("GIANTS_SWORD", 60e6, null, now);
         tracker.fillPrices();
@@ -1173,7 +1173,7 @@ class ProfitTrackerTest {
         reroll("Bedrock", GOOD, odd);
         expectGain(session(), 0, 0);
         assertTrue(tracker.waiting());
-        assertTrue(tracker.auctionTags().contains("NEW_THING"));
+        assertTrue(tracker.auctionTags(true).contains("NEW_THING"));
         // Through a restart, after which it is in the lifetime statistics alone.
         restart();
         price("NEW_THING", 20_000_000);
