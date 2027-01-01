@@ -1,6 +1,5 @@
 package dev.lokaa.tyche.core;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;

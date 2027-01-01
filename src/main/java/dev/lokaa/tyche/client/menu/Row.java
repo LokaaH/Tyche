@@ -144,8 +144,16 @@ abstract class Row {
     float height(float w) {
         int lines = helpLines(w, idle()).size();
         float text = Theme.NAME + 1.5f + (lines == 0 ? 0 : 2 + lines * Theme.LINE_STEP) + (error() == null ? 0 : Theme.LINE_STEP);
-        return Math.max(text, MenuScreen.CONTROL_H) + PAD_Y * 2;
+        return Math.max(text, MenuScreen.CONTROL_H) + PAD_Y * 2 + below();
     }
+
+    /** The height of what it has below its text and control, or 0. */
+    float below() {
+        return 0;
+    }
+
+    /** Draws that, from one side of the row to the other. */
+    void below(float x, float middle, float w) {}
 
     /** Lights up under the mouse, from edge to edge. {@code corners} are those of the card where the row is at its end. */
     void light(float x, float y, float w, float h, float[] corners) {
@@ -162,6 +170,7 @@ abstract class Row {
                 ? new MenuScreen.Item("Restore default", "", Icon.RESET, false, this::reset)
                 : new MenuScreen.Item("Already the default", "", Icon.CHECK, false, null))));
 
+        h -= below();
         List<String> lines = helpLines(w, idle);
         String error = error();
         float text = Theme.NAME + (lines.isEmpty() ? 0 : 3.5f + lines.size() * Theme.LINE_STEP) + (error == null ? 0 : Theme.LINE_STEP);
@@ -188,6 +197,7 @@ abstract class Row {
         c.push(0, 0, 1, idle != null ? 0.35f : 1);
         m.inert(idle != null);
         control(right, middle);
+        if (below() > 0) below(x + PAD_X, y + h + below() / 2 - PAD_Y / 2, w - PAD_X * 2);
         m.inert(false);
         c.pop();
         float shown = m.motion.fade(id + ":changed", resettable() && changed() && idle == null, 0.12f);

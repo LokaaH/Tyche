@@ -38,6 +38,6 @@ final class TabList {
     }
 
     private static UUID id(int line) {
-        return UUID.nameUUIDFromBytes(("kismet_kit tab " + line).getBytes(StandardCharsets.UTF_8));
+        return UUID.nameUUIDFromBytes(("tyche_kit tab " + line).getBytes(StandardCharsets.UTF_8));
     }
 }

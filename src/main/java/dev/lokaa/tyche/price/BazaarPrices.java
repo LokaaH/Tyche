@@ -153,7 +153,7 @@ final class BazaarPrices {
             in.endObject();
         }
         in.endObject();
-        if (out == null) throw new IllegalStateException("no products in response");
+        if (out == null || out.isEmpty()) throw new IllegalStateException("no products in response");
         return out;
     }
 

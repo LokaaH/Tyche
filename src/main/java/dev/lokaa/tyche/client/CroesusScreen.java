@@ -15,6 +15,7 @@ import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.PriceRange;
 import dev.lokaa.tyche.core.RunChests;
+import dev.lokaa.tyche.core.RunPlan;
 import dev.lokaa.tyche.core.RunReroll;
 import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.TrackerText;
@@ -102,18 +103,54 @@ final class CroesusScreen {
     /** The ones with a chest that is worth a key. */
     private static Set<CroesusRuns.Run> worthKey = Set.of();
     private static long valuedAt = 0;
+    /** Whether no price is on its way that could add one to them. */
+    private static boolean keysKnown = false;
+
+    /** What the panel says to do in the run's menu that is open, or null while it waits for prices. */
+    private static RunPlan plan = null;
+
+    static RunPlan plan() {
+        return plan;
+    }
+
+    static void forgetPlan() {
+        plan = null;
+    }
+
+    static boolean keysKnown() {
+        return keysKnown;
+    }
+
+    /** The runs of the page that is open, or null until all of it was read as it is now. */
+    static List<RunPlan.Listed> listed(AbstractContainerScreen<?> screen) {
+        if (screen != marked || !pageKnown || !lastPage.sameStacks(screen.getMenu().slots.subList(0, ChestScanner.top(screen)))) return null;
+        List<RunPlan.Listed> out = new ArrayList<>();
+        for (Map.Entry<Integer, CroesusEntry> e : lastPage.entries().entrySet()) {
+            CroesusRuns.Run run = runs.get(e.getKey());
+            if (run != null) out.add(new RunPlan.Listed(e.getKey(), run, e.getValue().state() == CroesusReader.RunState.UNOPENED, worthKey.contains(run)));
+        }
+        return out;
+    }
+
+    /** How many runs without an opened chest there are on all pages, or -1 when that isn't known or the page that is open leaves some out. */
+    static int unclaimed(AbstractContainerScreen<?> screen) {
+        CroesusRuns all = CroesusWatcher.runs();
+        boolean whole = screen == marked && pageKnown && !lastPage.filtered() && !CroesusEntry.isKuudraOnly(screen.getTitle().getString());
+        return whole && all.exact() ? all.count() : -1;
+    }
 
     /** Hooks up a menu that was just opened. A Kuudra run's is only known by its items, which can arrive later. */
     static void opened(AbstractContainerScreen<?> screen) {
         String title = screen.getTitle().getString();
         boolean list = TrackerText.isCroesus(title);
         marks = List.of();
+        plan = null;
         marked = screen;
         markedAt = valuedAt = 0;
         runs = Map.of();
         worthKey = Set.of();
         lastPage = null;
-        pageKnown = false;
+        pageKnown = keysKnown = false;
         openedAt = System.currentTimeMillis();
         if (list) CroesusWatcher.open(null);
         // Behind the items, but in front of the menu's picture.
@@ -139,7 +176,7 @@ final class CroesusScreen {
         long now = System.currentTimeMillis();
         if (screen != marked || !Every.due(now, markedAt, pageKnown ? REFRESH_MS : ARRIVING_MS)) return;
         markedAt = now;
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         Map<Integer, CroesusEntry> page = readPage(screen, now, false);
         if (Every.due(now, valuedAt, VALUE_MS)) {
             valuedAt = now;
@@ -216,17 +253,26 @@ final class CroesusScreen {
     /** Works out which runs of the page are worth a key at today's prices. */
     private static void valueKeys(Settings s) {
         worthKey = Set.of();
+        keysKnown = true;
         if (!s.enabled || !s.croesusKeys) return;
-        PriceBook book = KismetClient.book();
-        PriceFetcher prices = KismetClient.prices();
+        PriceBook book = TycheClient.book();
+        PriceFetcher prices = TycheClient.prices();
         Set<String> tags = new LinkedHashSet<>(), tables = new LinkedHashSet<>();
+        Map<CroesusRuns.Run, List<String>> needed = new HashMap<>();
         for (CroesusRuns.Run run : runs.values()) {
-            tags.addAll(CroesusRuns.tags(run, s, book));
-            tables.addAll(CroesusRuns.tables(run));
+            List<String> all = new ArrayList<>(CroesusRuns.tags(run));
+            tags.addAll(all);
+            Set<String> table = CroesusRuns.tables(run);
+            tables.addAll(table);
+            all.addAll(table);
+            needed.put(run, all);
         }
         if (tags.isEmpty()) return;
         prices.refreshIfStale(s, null, auctionTags(tags), false);
-        if (!prices.bazaarLoaded()) return;
+        if (!prices.bazaarLoaded()) {
+            keysKnown = false;
+            return;
+        }
         // The run that is opened next needs its prices more.
         prices.refreshMedians(s, List.of(), tags);
         // Slowly, because these are many, and a run that is opened next has to get its prices first.
@@ -234,6 +280,7 @@ final class CroesusScreen {
         Set<CroesusRuns.Run> worth = new HashSet<>();
         for (CroesusRuns.Run run : runs.values()) {
             if (CroesusRuns.worthKey(run, s, book, prices::loading, prices::failed, tag -> prices.medianLoading(s, tag))) worth.add(run);
+            else if (keysKnown) keysKnown = needed.get(run).stream().noneMatch(tag -> prices.loading(tag) || prices.medianLoading(s, tag));
         }
         worthKey = worth;
     }
@@ -243,7 +290,7 @@ final class CroesusScreen {
         if (screen == marked && !pageKnown) readPage(screen, System.currentTimeMillis(), true);
         CroesusRuns.Run run = runs.get(slot.index);
         CroesusWatcher.open(run);
-        KismetClient.runReroll().picked(usedKismet(slot.getItem()) || run != null && run.rerolled, run == null ? null : run.grade);
+        TycheClient.runReroll().picked(usedKismet(slot.getItem()) || run != null && run.rerolled, run == null ? null : run.grade);
     }
 
     /** The panel beside the list: whether an unclaimed run is about to be lost. {@link UnclaimedWidget} has the count. */
@@ -294,7 +341,7 @@ final class CroesusScreen {
 
     /** A slot was clicked in a menu that may be a dungeon run's. A quick click can come before the panel has read its chests. */
     static void clicked(AbstractContainerScreen<?> screen) {
-        if (!KismetClient.settings().enabled || !TrackerText.isCroesusRun(screen.getTitle().getString())) return;
+        if (!TycheClient.settings().enabled || !TrackerText.isCroesusRun(screen.getTitle().getString())) return;
         String floor = floor(screen);
         if (LootTables.floor(floor) != null) CroesusWatcher.sawChests(floor, chests(screen));
     }
@@ -305,25 +352,31 @@ final class CroesusScreen {
         List<CroesusProfits.Seen> chests = chests(screen);
         if (chests.isEmpty()) return;
         String floor = floor(screen);
-        if (TrackerText.ENTRANCE.equals(floor)) return; // no loot table
+        if (TrackerText.ENTRANCE.equals(floor)) { // no loot table
+            plan = new RunPlan(null, null, false, "I have no odds for the Entrance's chests.");
+            return;
+        }
         if (LootTables.floor(floor) == null) {
+            plan = new RunPlan(null, null, false, "Couldn't tell which floor this run is from.");
             if (s.croesusProfits) Overlay.add(out, "Couldn't tell which floor this run is from.", Overlay.GREY);
             return;
         }
 
-        PriceBook book = KismetClient.book();
+        PriceBook book = TycheClient.book();
         // The list of runs needs them to tell which run is worth a key, with or without the profits here.
         CroesusWatcher.sawChests(floor, chests);
         if (!s.croesusProfits) return;
-        Set<String> tags = CroesusProfits.tags(floor, chests, s, book);
+        Set<String> tags = CroesusProfits.tags(floor, chests);
         if (!loadPrices(out, tags, s)) return;
-        PriceFetcher prices = KismetClient.prices();
+        PriceFetcher prices = TycheClient.prices();
         Predicate<String> unchecked = tag -> prices.medianLoading(s, tag);
         CroesusProfits profits = CroesusProfits.of(floor, chests, s, book, prices::loading, prices::failed, unchecked);
         Reroll reroll = firstReroll(floor, chests, s, tags, !loading(profits));
         // Opening a chest gives the run's reroll away, so the one for when nothing is worth opening waits until none is worth that either.
         CroesusProfits.Row toOpen = profits.best() != null ? profits.best() : reroll.first() == null && !reroll.waiting() ? profits.free() : null;
         list(out, screen, profits, toOpen, reroll.first(), tags, s);
+        boolean key = chests.stream().anyMatch(c -> c.reading().alreadyOpened() || c.reading().needsChestKey());
+        if (!reroll.waiting() && !loading(profits)) plan = plan(profits, toOpen, reroll.first(), key);
     }
 
     /** Whether what one of the chests holds still waits for a price. That comes before what a reroll could bring, which takes far longer. */
@@ -344,24 +397,24 @@ final class CroesusScreen {
      * @param settled the prices of what they hold are there
      */
     private static Reroll firstReroll(String floor, List<CroesusProfits.Seen> chests, Settings s, Set<String> contents, boolean settled) {
-        RunReroll run = KismetClient.runReroll();
+        RunReroll run = TycheClient.runReroll();
         Set<String> tags = new LinkedHashSet<>();
         for (CroesusProfits.Seen c : chests) {
             LootTables.Floor table = LootTables.chest(floor, c.reading().title());
             if (table == null) continue;
             run.chests().list(table, c.reading());
-            for (LootItem it : table.items()) if (it.market() != LootItem.Market.NONE) tags.add(it.tag());
+            tags.addAll(table.soldTags());
         }
         if (run.used()) return new Reroll(null, false);
         if (!settled) return new Reroll(null, true);
-        PriceFetcher prices = KismetClient.prices();
+        PriceFetcher prices = TycheClient.prices();
         prices.refreshIfStale(s, null, auctionTags(tags), false);
         prices.refreshMedians(s, List.of(), tags);
         if (prices.waiting(s, tags)) {
             PriceRange open = prices.range(s, contents, tags);
             if (open == null || !run.chests().settled(null, null, s, open)) return new Reroll(null, true);
         }
-        return new Reroll(run.chests().first(s, KismetClient.book()), false);
+        return new Reroll(run.chests().first(s, TycheClient.book()), false);
     }
 
     /**
@@ -400,23 +453,24 @@ final class CroesusScreen {
         for (CroesusProfits.Seen c : chests) ChestLogger.see(c.reading());
         // The panel beside the Paid Chest weighs it against this one, with or without the list here.
         ChestReading free = KuudraProfits.free(chests);
-        KismetClient.runReroll().freeChest(free);
+        TycheClient.runReroll().freeChest(free);
         if (!s.croesusProfits) return;
         KuudraTables.Tier tier = KuudraProfits.tier(screen.getTitle().getString(), chests);
         if (tier == null) {
+            plan = new RunPlan(null, null, false, "Couldn't tell which Kuudra tier this run is.");
             Overlay.add(out, "Couldn't tell which Kuudra tier this run is.", Overlay.GREY);
             return;
         }
         Set<String> tags = KuudraProfits.tags(chests, s);
         if (!loadPrices(out, tags, s)) return;
-        PriceFetcher prices = KismetClient.prices();
+        PriceFetcher prices = TycheClient.prices();
         Predicate<String> unchecked = tag -> prices.medianLoading(s, tag);
-        CroesusProfits profits = KuudraProfits.of(tier, chests, s, KismetClient.book(), prices::loading, prices::failed, unchecked);
+        CroesusProfits profits = KuudraProfits.of(tier, chests, s, TycheClient.book(), prices::loading, prices::failed, unchecked);
         ChestReading paid = chests.stream().map(CroesusProfits.Seen::reading).filter(c -> c != free).findFirst().orElse(null);
         KuudraTables.Tier odds = paid == null ? tier : KuudraCalculator.odds(tier, s, paid);
         List<String> table = new ArrayList<>(KuudraCalculator.tags(odds, LootItem.Market.AH, s));
         table.addAll(KuudraCalculator.tags(odds, LootItem.Market.BZ, s));
-        boolean settled = !KismetClient.runReroll().used() && !loading(profits) && !tags.isEmpty();
+        boolean settled = !TycheClient.runReroll().used() && !loading(profits) && !tags.isEmpty();
         if (settled) {
             prices.refreshKuudra(s, tier, false);
             prices.refreshMedians(s, List.of(), table);
@@ -427,17 +481,32 @@ final class CroesusScreen {
             PriceRange open = prices.range(s, tags, table);
             ready = open != null && chests.stream().allMatch(c -> !c.reading().title().equals(ChestDetector.PAID) || open.settles(tier, c.reading(), free, s));
         }
-        list(out, screen, profits, profits.best(), ready ? KuudraProfits.first(tier, chests, s, KismetClient.book()) : null, tags, s);
+        RunChests.First first = ready ? KuudraProfits.first(tier, chests, s, TycheClient.book()) : null;
+        list(out, screen, profits, profits.best(), first, tags, s);
+        if (!loading(profits) && (ready || !settled)) plan = plan(profits, profits.best(), first, false);
         // Without ids nothing is left to open.
         if (paid != null && !tags.isEmpty()) Overlay.unreadKuudra(out, s, null, false);
     }
 
+    /** The slots that {@link #list} marks. */
+    private static RunPlan plan(CroesusProfits profits, CroesusProfits.Row toOpen, RunChests.First first, boolean key) {
+        RunPlan.Target reroll = null;
+        boolean failed = false;
+        for (CroesusProfits.Row row : profits.rows()) {
+            if (first != null && row.chest().equals(first.chest())) reroll = new RunPlan.Target(row.slot(), row.chest());
+            failed |= row.state() == CroesusProfits.State.FAILED;
+        }
+        String why = toOpen != null ? null : profits.doubt() != null ? "The " + profits.doubt() + " Chest holds loot without a price."
+                : failed ? "Some prices of this run failed to load." : profits.keyUnpriced() ? "There is no price for a Dungeon Chest Key." : null;
+        return new RunPlan(reroll, toOpen == null ? null : new RunPlan.Target(toOpen.slot(), toOpen.chest()), key, why);
+    }
+
     /** Asks for the prices of these ids. False, with a line saying so, while there are none at all. */
     private static boolean loadPrices(List<Overlay.Line> out, Set<String> tags, Settings s) {
-        KismetClient.prices().refreshIfStale(s, null, auctionTags(tags), false);
+        TycheClient.prices().refreshIfStale(s, null, auctionTags(tags), false);
         if (Overlay.noPrices(out)) return false;
-        KismetClient.prices().first(tags);
-        KismetClient.prices().refreshMedians(s, tags, List.of());
+        TycheClient.prices().first(tags);
+        TycheClient.prices().refreshMedians(s, tags, List.of());
         return true;
     }
 
@@ -473,7 +542,7 @@ final class CroesusScreen {
         if (partial) Overlay.add(out, "* Some of its loot isn't counted", Overlay.GREY);
         if (profits.doubt() != null) Overlay.add(out, "None marked: " + profits.doubt() + " holds loot without a price", Overlay.AMBER);
         if (profits.keyUnpriced()) Overlay.add(out, Overlay.NO_KEY_PRICE, Overlay.AMBER);
-        String problem = KismetClient.prices().problem(s, tags);
+        String problem = TycheClient.prices().problem(s, tags);
         if (problem != null) Overlay.add(out, problem, Overlay.AMBER);
 
         marks = found;
@@ -482,9 +551,9 @@ final class CroesusScreen {
     /** The ones the Bazaar doesn't sell. Nothing until it has answered, because it has most of them. */
     private static Set<String> auctionTags(Set<String> tags) {
         Set<String> out = new LinkedHashSet<>();
-        if (!KismetClient.prices().bazaarLoaded()) return out;
+        if (!TycheClient.prices().bazaarLoaded()) return out;
         for (String tag : tags) {
-            PriceBook.Entry e = KismetClient.book().get(tag);
+            PriceBook.Entry e = TycheClient.book().get(tag);
             if (e != null ? e.market() == LootItem.Market.AH : !tag.startsWith("ENCHANTMENT_") && !tag.startsWith("SHARD_")) out.add(tag);
         }
         return out;

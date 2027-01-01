@@ -66,6 +66,7 @@ final class Chests {
             KUUDRA_DONE.clear();
             KUUDRA_FREE.clear();
             older = 0;
+            olderOpened = false;
             KUUDRA_LOOT.clear();
             stars = 0;
         } else {
@@ -79,9 +80,12 @@ final class Chests {
 
     /** Unopened F7 runs older than the others, to fill the list with. */
     private static int older = 0;
+    /** Or with a chest opened in each. */
+    private static boolean olderOpened = false;
 
-    static void fill(int runs) {
+    static void fill(int runs, boolean opened) {
         older = runs;
+        olderOpened = opened;
     }
 
     /** What the run's item says: party, times, which chests were opened, and what is used up is crossed out. */
@@ -120,8 +124,12 @@ final class Chests {
         return runs;
     }
 
+    /** Whose list was open last, to go back to it. */
+    private static boolean atVesuvius = false;
+
     /** The list in the Forgotten Skull, which has only Kuudra's runs. */
     static void vesuvius(ServerPlayer player) {
+        atVesuvius = true;
         MockMenu menu = new MockMenu("Vesuvius");
         int slot = 10;
         for (Listed run : kuudraRuns(player)) menu.put(slot++, run.item(), run.click());
@@ -131,6 +139,7 @@ final class Chests {
 
     /** The list, newest run first, on pages of 28. */
     private static void croesus(ServerPlayer player, int page) {
+        atVesuvius = false;
         List<Listed> runs = new ArrayList<>();
         for (LootTables.Floor f : LootTables.all().values()) {
             Run run = croesusRun(f);
@@ -141,6 +150,7 @@ final class Chests {
         LootTables.Floor f7 = LootTables.floor("F7");
         for (int i = 0; i < older; i++) {
             Run run = new Run(now - 30 * HOUR - i * HOUR / 2);
+            if (olderOpened) run.opened.add("Wood");
             runs.add(new Listed(run.finished, runItem(f7, run), () -> run(player, f7)));
         }
         runs.sort(Comparator.comparingLong(Listed::finished).reversed());
@@ -203,7 +213,10 @@ final class Chests {
             fillKuudra(player, chest, tier, shown, false);
             chest.open(player);
         });
-        menu.put(49, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN, "To Croesus"), () -> croesus(player));
+        menu.put(49, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN, "To " + (atVesuvius ? "Vesuvius" : "Croesus")), () -> {
+            if (atVesuvius) vesuvius(player);
+            else croesus(player);
+        });
         menu.open(player);
     }
 
@@ -282,6 +295,11 @@ final class Chests {
         List<String> button = new ArrayList<>(List.of("Purchase this chest to receive the", "rewards above.", ""));
         button.addAll(cost(loot, croesus ? croesusRun(floor).opened.size() : claimed));
         menu.put(OPEN, MockItem.of("chest", "Open Reward Chest", ChatFormatting.GREEN, button.toArray(String[]::new)), () -> {
+            if (croesus && noKey && !croesusRun(floor).opened.isEmpty()) {
+                player.closeContainer();
+                Text.plain(player, "You need a Dungeon Chest Key to open another chest!", ChatFormatting.RED);
+                return;
+            }
             if (!croesus) claimed++;
             else if (!croesusRun(floor).opened.contains(floor.chestName())) croesusRun(floor).opened.add(floor.chestName());
             claim(player, floor.chestName(), loot.shown());
@@ -294,7 +312,7 @@ final class Chests {
         } else reroll(player, menu, rerolled, () -> {
             if (croesus) croesusRun(floor).rerolled = true;
             fill(player, menu, floor, loot(floor, roll(floor)), croesus, true);
-            if (croesus && goBack) run(player, LootTables.floor(floor.id()));
+            if (croesus && goBack) MockMenu.later(() -> run(player, LootTables.floor(floor.id())));
         });
         if (croesus) menu.put(BACK, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> run(player, LootTables.floor(floor.id())));
         else menu.put(BACK, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
@@ -383,7 +401,7 @@ final class Chests {
         menu.open(player);
     }
 
-    private static String keyName(KuudraTables.Tier tier) {
+    static String keyName(KuudraTables.Tier tier) {
         return tier.id().equals("BASIC") ? "Kuudra Key" : tier.name() + " Kuudra Key";
     }
 
@@ -413,12 +431,16 @@ final class Chests {
                 Text.plain(player, "You've already opened another chest for this run!", ChatFormatting.RED);
                 return;
             }
+            if (!Kismets.takeKuudraKey(player, tier) && kuudraKeys) {
+                Text.plain(player, "You need a " + keyName(tier) + " to open this chest!", ChatFormatting.RED);
+                return;
+            }
             KUUDRA_DONE.add(tier.id());
             claim(player, "Paid Chest", shown);
         });
         reroll(player, menu, rerolled, () -> {
             fillKuudra(player, menu, tier, kuudraLoot(tier, List.of(pick(tier.slot1()), pick(tier.slot2()))), true);
-            if (goBack) kuudraRun(player, tier);
+            if (goBack) MockMenu.later(() -> kuudraRun(player, tier));
         });
         menu.put(BACK, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> kuudraRun(player, tier));
     }
@@ -430,7 +452,7 @@ final class Chests {
         for (KuudraTables.Tier t : KuudraTables.all().values()) {
             menu.put(slot++, MockItem.of("tripwire_hook", (t.id().equals("BASIC") ? "" : t.name() + " ") + "Kuudra Key", ChatFormatting.GOLD,
                     "Used to unlock the reward chest in", "the " + t.name() + " Tier of the Kuudra fight.", "", "Cost",
-                    String.format(java.util.Locale.ROOT, "%,.0f Coins", t.key().coins() * 0.8 * 0.97),
+                    String.format(Locale.ROOT, "%,.0f Coins", t.key().coins() * 0.8 * 0.97),
                     "Enchanted Red Sand x" + t.key().material(), "Nether Star x2", "", "Click to trade!"));
         }
         menu.open(player);
@@ -456,6 +478,13 @@ final class Chests {
 
     /** A reroll at Croesus goes back to the run's menu, as on Hypixel, instead of showing the new loot in the open chest. */
     static boolean goBack = false;
+    /** The player has no Dungeon Chest Key. */
+    static boolean noKey = false;
+    /** A Paid Chest is only opened with its Kuudra Key in the inventory. It takes one that is there either way. */
+    static boolean kuudraKeys = false;
+
+    /** The player has no Kismet Feather, so a click on a reroll does nothing. */
+    static boolean noKismet = false;
 
     /** The button of a rerolled chest doesn't say so, in case Hypixel words it in a way the mod can't read. */
     static boolean quiet = false;
@@ -467,6 +496,7 @@ final class Chests {
         }
         menu.put(REROLL, MockItem.of("feather", "Reroll Chest", ChatFormatting.GREEN, "Reroll this chest's rewards.", "",
                 "Cost", "Kismet Feather", "", "Click to reroll!"), () -> {
+            if (noKismet) return;
             action.run();
             Text.plain(player, "You used a Kismet Feather!", ChatFormatting.GREEN);
             Text.kit(player, "Rerolled. No Kismet Feather needed here.");

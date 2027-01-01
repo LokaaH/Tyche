@@ -88,7 +88,7 @@ Everything in detail: **[Features](docs/features.md)**
    [Fabric API](https://modrinth.com/mod/fabric-api) for that version in `.minecraft/mods`: at least 0.169.0 for 26.3, or 0.161.2 for 26.2.
 2. **Download the mod.** Open the
    [latest release](https://github.com/LokaaH/Tyche/releases/latest) and download the jar for your Minecraft version under
-   Assets: `tyche-1.0.1+26.3.jar` for 26.3, or `tyche-1.0.1+26.2.jar` for 26.2. The game doesn't start with the other one.
+   Assets: the one that ends in `+26.3.jar` for 26.3, or `+26.2.jar` for 26.2. The game doesn't start with the other one.
 3. **Add it.** Put it in the same `mods` folder. Delete any older `tyche` jar there. Your settings and
    statistics carry over.
 4. **Play.** Start the game and join SkyBlock. The panel works right away.

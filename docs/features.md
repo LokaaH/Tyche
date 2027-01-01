@@ -136,7 +136,7 @@ of the run you have looked at, and counts a reroll like this:
   which chest to use the reroll on and what that gains: **Reroll Bedrock first: +1.20M**. A chest you opened already says so too.
 - Claiming a rerolled chest means giving up the run's best other chest, or buying a key for the Bazaar price if that is
   cheaper. The reroll has to make more than that. The Net EV and the reroll limit both count it.
-- The mod can't tell whether you have a key, because one in your sack works too. So it always counts one at its Bazaar price.
+- It always counts a key at its Bazaar price, whether or not you have one already.
   When a **KISMET** only holds if you use a key, the panel also says `Counts on a Dungeon Chest Key:` and its price.
 - A chest you bought is no longer a choice. The next one costs a key, and after two there is none left to claim.
   If the first was claimed before the mod could see it, the next chest's button tells, because it asks for a key.

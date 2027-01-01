@@ -357,6 +357,17 @@ class PriceStateTest {
         }
     }
 
+    /** As while the Bazaar is closed. The prices from before would count as new ones otherwise. */
+    @Test
+    void anEmptyBazaarIsNoAnswer() throws Exception {
+        try (Sites sites = new Sites()) {
+            sites.answers.put("/bazaar", "{\"success\": true, \"products\": {}}");
+            sites.prices.refreshIfStale(sites.s, null, null, true);
+            await(() -> sites.prices.bazaarFailed());
+            assertTrue(sites.prices.bazaarLoaded());
+        }
+    }
+
     @Test
     void switchingToTheSoldAverageTakesHoldAtOnce() throws Exception {
         try (Sites sites = new Sites()) {

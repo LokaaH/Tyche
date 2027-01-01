@@ -14,16 +14,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Elizabeth with her three lines of text, as on Hypixel. A click on her opens her menu. */
+/** Elizabeth or Croesus with three lines of text, as on Hypixel. A click on them opens their menu. */
 final class Npcs {
 
     private Npcs() {}
 
     private static final List<Entity> SPAWNED = new ArrayList<>();
     private static Consumer<ServerPlayer> shop = p -> {};
+    private static Entity passerby = null;
 
     static void elizabeth(ServerPlayer player) {
         spawn(player, "COMMUNITY SHOP", "Elizabeth", ChatFormatting.LIGHT_PURPLE, p -> Boosts.communityShop(p, false));
+    }
+
+    static void croesus(ServerPlayer player) {
+        spawn(player, "DUNGEON CHESTS", "Croesus", ChatFormatting.DARK_PURPLE, Chests::croesus);
+    }
+
+    static void vesuvius(ServerPlayer player) {
+        spawn(player, "KUUDRA CHESTS", "Vesuvius", ChatFormatting.DARK_PURPLE, Chests::vesuvius);
     }
 
     private static void spawn(ServerPlayer player, String title, String name, ChatFormatting color, Consumer<ServerPlayer> opens) {
@@ -44,11 +53,19 @@ final class Npcs {
         line(player, beside, 0, Component.literal("Warp To Security Hall").withStyle(ChatFormatting.AQUA));
     }
 
-    private static void character(ServerPlayer player, Vec3 at) {
+    /** Another player, whose profile opens when you click them, as on Hypixel: in front of whoever stands there, or one step to their other side. */
+    static void passerby(ServerPlayer player, boolean inFront) {
+        Vec3 ahead = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 at = inFront ? ahead.scale(1.2) : ahead.scale(2.5).subtract(new Vec3(-ahead.z, 0, ahead.x).scale(1.5));
+        passerby = character(player, player.position().add(at));
+    }
+
+    private static Entity character(ServerPlayer player, Vec3 at) {
         Mannequin m = new Mannequin(EntityTypes.MANNEQUIN, player.level());
         m.setYRot(player.getYRot() + 180);
         m.setYHeadRot(player.getYRot() + 180);
         add(player.level(), m, at);
+        return m;
     }
 
     private static void line(ServerPlayer player, Vec3 at, double up, Component text) {
@@ -69,7 +86,8 @@ final class Npcs {
     /** Returns true when it was one of them. */
     static boolean clicked(ServerPlayer player, Entity entity) {
         if (!SPAWNED.contains(entity)) return false;
-        shop.accept(player);
+        if (entity == passerby) new MockMenu("Steve's Profile").open(player);
+        else shop.accept(player);
         return true;
     }
 

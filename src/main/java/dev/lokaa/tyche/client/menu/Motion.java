@@ -1,6 +1,6 @@
 package dev.lokaa.tyche.client.menu;
 
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.core.Settings.MenuMotion;
 
 import java.util.HashMap;
@@ -28,7 +28,7 @@ final class Motion {
     }
 
     private static MenuMotion mode() {
-        return KismetClient.settings().menuMotion;
+        return TycheClient.settings().menuMotion;
     }
 
     /** A fade: 0 while off, 1 while on, and in between for that many seconds. Starts where it should be, unless it was set before. */

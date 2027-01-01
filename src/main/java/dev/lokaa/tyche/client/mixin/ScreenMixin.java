@@ -1,7 +1,7 @@
 package dev.lokaa.tyche.client.mixin;
 
 import dev.lokaa.tyche.client.BehindMenu;
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -16,6 +16,6 @@ abstract class ScreenMixin {
 
     @Inject(method = "extractBackground", at = @At("TAIL"))
     private void tyche$drawBehindMenu(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (!KismetClient.off() && (Object) this instanceof AbstractContainerScreen<?> screen) BehindMenu.draw(screen, g, mouseX, mouseY);
+        if (!TycheClient.off() && (Object) this instanceof AbstractContainerScreen<?> screen) BehindMenu.draw(screen, g, mouseX, mouseY);
     }
 }

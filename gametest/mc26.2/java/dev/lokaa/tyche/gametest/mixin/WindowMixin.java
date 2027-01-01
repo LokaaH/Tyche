@@ -15,13 +15,13 @@ public class WindowMixin {
 
     /** The last step of a frame: by now the game and the mod have laid out all that it shows. Screenshots don't come this way. */
     @WrapWithCondition(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render(Lnet/minecraft/client/DeltaTracker;Z)V"))
-    private boolean kismet$drawPixels(GameRenderer renderer, DeltaTracker time, boolean ticks) {
+    private boolean tyche$drawPixels(GameRenderer renderer, DeltaTracker time, boolean ticks) {
         return GameClock.drawsPixels();
     }
 
     /** Without the window's next picture the game doesn't show the frame either, as when the window is hidden. */
     @WrapWithCondition(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuSurface;acquireNextTexture()V"))
-    private boolean kismet$showPixels(GpuSurface window) {
+    private boolean tyche$showPixels(GpuSurface window) {
         return GameClock.drawsPixels();
     }
 }

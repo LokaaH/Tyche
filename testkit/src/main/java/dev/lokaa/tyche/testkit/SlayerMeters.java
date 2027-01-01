@@ -6,9 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -24,19 +22,6 @@ final class SlayerMeters {
     }
 
     private static final Map<UUID, Map<String, Meter>> METERS = new HashMap<>();
-
-    /** A boss that dies in so many ticks. */
-    private record Fight(int[] ticks, Runnable end) {}
-
-    private static final List<Fight> FIGHTS = new ArrayList<>();
-
-    static void tick() {
-        for (Fight f : List.copyOf(FIGHTS)) {
-            if (--f.ticks()[0] > 0) continue;
-            FIGHTS.remove(f);
-            f.end().run();
-        }
-    }
 
     private static Meter meter(ServerPlayer player, Slayers.Slayer slayer) {
         return METERS.computeIfAbsent(player.getUUID(), k -> new HashMap<>()).computeIfAbsent(slayer.id(), k -> new Meter());
@@ -141,7 +126,7 @@ final class SlayerMeters {
         }
         // The quest is in the sidebar long before the boss is dead.
         Sidebar.slayer(player, slayer.boss(), tier);
-        FIGHTS.add(new Fight(new int[]{40}, () -> finish(player, slayer, tier, drop)));
+        MockMenu.after(40, () -> finish(player, slayer, tier, drop));
     }
 
     private static void finish(ServerPlayer player, Slayers.Slayer slayer, int tier, boolean drop) {

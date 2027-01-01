@@ -1,5 +1,7 @@
 package dev.lokaa.tyche.core;
 
+import java.util.Locale;
+
 /**
  * How many times as often a dye drops from a reward chest as the game's own odds say. Dyes have a roll of their own there, which neither
  * chest quality nor Magic Find touches (Lokaa, from playing). Two things do:
@@ -21,7 +23,7 @@ final class DyeOdds {
     static String describe(String dye, Settings s) {
         int vincent = s.vincent.times(dye, System.currentTimeMillis());
         double own = (s.lootBoosts().dyeOdds() - 1) * 100;
-        String boosts = own < 0.05 ? null : String.format(java.util.Locale.ROOT, "+%.1f%%", own).replace(".0%", "%") + " from your boosts";
+        String boosts = own < 0.05 ? null : String.format(Locale.ROOT, "+%.1f%%", own).replace(".0%", "%") + " from your boosts";
         return vincent == 1 ? boosts : vincent + "x from Vincent" + (boosts == null ? "" : ", " + boosts);
     }
 }

@@ -41,12 +41,12 @@ final class BazaarTax {
     private static void level(Integer level) {
         if (level == null) return;
         read = true;
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (level.equals(s.boosts.bazaarFlipper)) return;
         double before = s.boosts.bazaarTaxPct();
         s.boosts.bazaarFlipper = level;
         // A tax that was typed by hand stays.
         s.followBazaarFlipper(before, false);
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
     }
 }

@@ -30,11 +30,11 @@ public final class UnclaimedWidget {
     private static final long REFRESH_MS = 250;
 
     private static final Draggable AT = new Draggable(
-            () -> new Draggable.Place(KismetClient.settings().unclaimedX, KismetClient.settings().unclaimedY, KismetClient.settings().unclaimedScale), p -> {
-                KismetClient.settings().unclaimedX = p.x();
-                KismetClient.settings().unclaimedY = p.y();
-                KismetClient.settings().unclaimedScale = p.scale();
-                KismetClient.saveSettings();
+            () -> new Draggable.Place(TycheClient.settings().unclaimedX, TycheClient.settings().unclaimedY, TycheClient.settings().unclaimedScale), p -> {
+                TycheClient.settings().unclaimedX = p.x();
+                TycheClient.settings().unclaimedY = p.y();
+                TycheClient.settings().unclaimedScale = p.scale();
+                TycheClient.saveSettings();
             });
     private static String count = "";
     private static int color = Theme.TEXT;
@@ -46,7 +46,7 @@ public final class UnclaimedWidget {
     private static String shown = null;
 
     static void init() {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "unclaimed"), (g, delta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "unclaimed"), (g, delta) -> {
             shown = null; // the first thing drawn in a frame
             Screen screen = Minecraft.getInstance().gui.screen();
             // Those draw it with their screen instead.
@@ -54,7 +54,7 @@ public final class UnclaimedWidget {
             draw(g, g.guiWidth(), g.guiHeight());
         });
         // Where it lies on the tracker it is drawn last and takes the mouse first.
-        Identifier onTop = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "unclaimed");
+        Identifier onTop = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "unclaimed");
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> menu) || !(menu.getMenu() instanceof ChestMenu) && !Draggable.isInventory(screen)) return;
             closed();
@@ -79,7 +79,7 @@ public final class UnclaimedWidget {
 
     /** Whether it shows where the player is. The screens that place it show it anywhere. */
     public static boolean visible() {
-        return TrackerWatcher.onSkyBlock() && KismetClient.settings().showsUnclaimed(TrackerWatcher.place());
+        return TrackerWatcher.onSkyBlock() && TycheClient.settings().showsUnclaimed(TrackerWatcher.place());
     }
 
     /** One of Croesus's menus or a reward chest, or another menu with the mod's panel beside it. */
@@ -90,7 +90,7 @@ public final class UnclaimedWidget {
     /** Looks the count up again, but not every frame unless its size changes. */
     private static void count() {
         long now = System.currentTimeMillis();
-        float density = Hud.density(Hud.scale(KismetClient.settings().unclaimedScale));
+        float density = Hud.density(Hud.scale(TycheClient.settings().unclaimedScale));
         if (!Every.due(now, countedAt, REFRESH_MS) && density == countedFor) return;
         countedAt = now;
         countedFor = density;
@@ -114,7 +114,7 @@ public final class UnclaimedWidget {
     }
 
     private static void paint(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean live) {
-        float opacity = KismetClient.settings().unclaimedBackground / 100f, shade = Hud.shade(opacity), middle = H / 2f;
+        float opacity = TycheClient.settings().unclaimedBackground / 100f, shade = Hud.shade(opacity), middle = H / 2f;
         Canvas c = new Canvas(g);
         c.push(AT.x, AT.y, AT.scale, 1);
         Hud.onScreen(c, w, H, Canvas.PANEL_RADIUS, opacity, Hud.movable(AT.under(mouseX, mouseY), AT.dragging(), opacity));

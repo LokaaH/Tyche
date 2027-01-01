@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -257,12 +258,12 @@ public final class RngMeterReader {
         // A menu with pages says that nothing is selected once none of them shows a selected drop.
         if (r.selected() == null && r.pages() > 1) st.pagesWithout.add(r.page());
         String selected = r.selected() == null && st.selected == null && r.pages() > 1 && st.pagesWithout.size() >= r.pages() ? "NONE" : r.selected();
-        if (selected != null && !(selected.equals(st.selected) && java.util.Objects.equals(r.selectedName(), st.selectedName))) {
+        if (selected != null && !(selected.equals(st.selected) && Objects.equals(r.selectedName(), st.selectedName))) {
             st.selected = selected;
             st.selectedName = r.selectedName();
             changed = true;
         }
-        if (st.hasSelection() && !java.util.Objects.equals(st.chosen(), st.lastSelected)) {
+        if (st.hasSelection() && !Objects.equals(st.chosen(), st.lastSelected)) {
             st.lastSelected = st.chosen();
             changed = true;
         }

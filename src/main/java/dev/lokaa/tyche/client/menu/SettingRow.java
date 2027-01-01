@@ -1,7 +1,8 @@
 package dev.lokaa.tyche.client.menu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.DragBind;
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.draw.Icon;
 import dev.lokaa.tyche.config.ConfigIO;
 import dev.lokaa.tyche.config.SettingsCopy;
@@ -48,7 +49,7 @@ final class SettingRow extends Row {
     }
 
     private Object value() {
-        return ConfigIO.get(KismetClient.settings(), id);
+        return ConfigIO.get(TycheClient.settings(), id);
     }
 
     private static boolean choiceRow(List<Choice> choices) {
@@ -57,20 +58,20 @@ final class SettingRow extends Row {
 
     /** Sets it from text and saves. Returns what is wrong with the text, or null. */
     static String set(String field, String text) {
-        String error = ConfigIO.set(KismetClient.settings(), field, text);
+        String error = ConfigIO.set(TycheClient.settings(), field, text);
         if (error == null) saved(field);
         return error;
     }
 
-    private static void saved(String field) {
-        KismetClient.saveSettings();
+    static void saved(String field) {
+        TycheClient.saveSettings();
         // These decide what is looked up, so the prices there are no longer fit.
         if (List.of("useAhSoldAverage", "bazaarUrl", "coflBaseUrl", "electionUrl").contains(field)) {
             List<String> auction = new ArrayList<>();
-            KismetClient.book().all().forEach((tag, price) -> {
+            TycheClient.book().all().forEach((tag, price) -> {
                 if (price.market() == LootItem.Market.AH) auction.add(tag);
             });
-            KismetClient.prices().refreshIfStale(KismetClient.settings(), null, auction, true);
+            TycheClient.prices().refreshIfStale(TycheClient.settings(), null, auction, true);
         }
     }
 
@@ -85,12 +86,12 @@ final class SettingRow extends Row {
 
     @Override
     Idle idle() {
-        return info.idle(KismetClient.settings());
+        return info.idle(TycheClient.settings());
     }
 
     /** What it goes back to. For the Bazaar tax that is the level that was read, as in {@link SettingsCopy#start}. */
     private Object start() {
-        return id.equals("bzTaxPct") ? (Object) KismetClient.settings().boosts.bazaarTaxPct() : start;
+        return id.equals("bzTaxPct") ? (Object) TycheClient.settings().boosts.bazaarTaxPct() : start;
     }
 
     @Override
@@ -163,7 +164,7 @@ final class SettingRow extends Row {
         if (info.slider() != null) return SLIDER + BOX + 9;
         if (info.color()) return 64;
         if (info.many()) return MANY;
-        if (now instanceof String && choices.isEmpty() && !id.equals("dragButton")) return ADDRESS;
+        if (now instanceof String && choices.isEmpty() && !info.key()) return ADDRESS;
         return FIELD;
     }
 
@@ -206,15 +207,17 @@ final class SettingRow extends Row {
         } else if (info.color()) {
             Integer color = Argb.parse(String.valueOf(now));
             m.swatch(id, color, Argb.parse(String.valueOf(start)), right, middle, c -> {
-                ConfigIO.set(KismetClient.settings(), id, Argb.hex(c));
+                ConfigIO.set(TycheClient.settings(), id, Argb.hex(c));
                 m.clearError(id + ":hex");
             }, () -> saved(id));
         } else if (id.equals("dragButton")) {
             m.bind(id, DragBind.shown(), right - FIELD, middle, FIELD, this::pick);
+        } else if (info.key()) {
+            m.bind(id, keyName(String.valueOf(now)), right - FIELD, middle, FIELD, this::pick);
         } else if (info.slider() != null && now instanceof Number n) {
             String preview = List.of("overlayScale", "trackerScale", "unclaimedScale", "trackerBackground", "unclaimedBackground").contains(id) ? id : null;
             m.slider(id, n.doubleValue(), info.slider(), right - BOX - 9 - SLIDER, middle, SLIDER, preview,
-                    v -> ConfigIO.set(KismetClient.settings(), id, String.valueOf(v)), () -> {
+                    v -> ConfigIO.set(TycheClient.settings(), id, String.valueOf(v)), () -> {
                         saved(id);
                         m.clearError(id); // of a number typed before
                     });
@@ -251,5 +254,14 @@ final class SettingRow extends Row {
             return null;
         }
         return set(id, t);
+    }
+
+    /** As Minecraft's own controls name it. */
+    private static String keyName(String key) {
+        try {
+            return key.isEmpty() ? "Not set" : InputConstants.getKey(key).getDisplayName().getString();
+        } catch (IllegalArgumentException e) { // a key that doesn't exist, in a file edited by hand
+            return "Not set";
+        }
     }
 }

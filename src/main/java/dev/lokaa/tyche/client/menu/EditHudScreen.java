@@ -5,7 +5,7 @@ import dev.lokaa.tyche.client.DragBind;
 import dev.lokaa.tyche.client.GameInput;
 import dev.lokaa.tyche.client.HudPreview;
 import dev.lokaa.tyche.client.HudPreview.Element;
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.draw.Canvas;
 import dev.lokaa.tyche.config.SettingsCopy;
 import dev.lokaa.tyche.core.Argb;
@@ -21,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Moves and resizes everything the mod draws on screen: the chest panel, the profit tracker and the unclaimed chests. */
@@ -63,7 +64,7 @@ public final class EditHudScreen extends Screen {
         float shown = motion.fade("grid", grid, 0.12f);
         if (shown > 0) grid(c, shown);
         HudPreview.sampleChest(g, width, height);
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         for (Element e : Element.values()) places.put(e, e.draw(g, width, height));
         c.above();
         Element over = dragging != null ? dragging : at(mouseX, mouseY);
@@ -93,7 +94,7 @@ public final class EditHudScreen extends Screen {
         if (is) c.outline(a.x() - 2, a.y() - 2, a.w() + 4, a.h() + 4, around, 1.4f, Theme.accentText());
         else c.outline(a.x() - 2, a.y() - 2, a.w() + 4, a.h() + 4, around, 0.8f, Argb.lerp(0x50FFFFFF, 0xC0FFFFFF, lit));
         if (lit <= 0 && on) return;
-        String name = e.title + (on ? "" : ", turned off"), more = is ? "  " + a.x() + ", " + a.y() + "  " + String.format(java.util.Locale.ROOT, "%.1f", e.scale(s)) + "x" : "";
+        String name = e.title + (on ? "" : ", turned off"), more = is ? "  " + a.x() + ", " + a.y() + "  " + String.format(Locale.ROOT, "%.1f", e.scale(s)) + "x" : "";
         float nw = c.width(name, 8, true), w = nw + c.width(more, 8, false) + 12, h = 13;
         float x = Math.clamp(a.x() - 2, 2, Math.max(2, width - w - 2)), y = a.y() - h - 5 >= 0 ? a.y() - h - 5 : a.y() + a.h() + 5;
         c.push(0, 0, 1, on ? lit : Math.max(lit, 0.8f));
@@ -172,7 +173,7 @@ public final class EditHudScreen extends Screen {
     }
 
     private void keep() {
-        undo.add(SettingsCopy.keepLayout(KismetClient.settings()));
+        undo.add(SettingsCopy.keepLayout(TycheClient.settings()));
         if (undo.size() > 100) undo.removeFirst();
     }
 
@@ -186,7 +187,7 @@ public final class EditHudScreen extends Screen {
         }
         List<Area> others = new ArrayList<>();
         others.add(HudPreview.chest(width, height));
-        for (Element e : Element.values()) if (e != dragging && e.shown(KismetClient.settings())) others.add(places.get(e));
+        for (Element e : Element.values()) if (e != dragging && e.shown(TycheClient.settings())) others.add(places.get(e));
         HudSnap.Spot spot = HudSnap.at(x, y, a.w(), a.h(), width, height, others, snap ? NEAR : -1, grid ? GRID : 0);
         lineX = spot.lineX();
         lineY = spot.lineY();
@@ -195,7 +196,7 @@ public final class EditHudScreen extends Screen {
 
     private void put(Element e, int x, int y) {
         Area a = places.get(e);
-        e.place(Math.clamp(x, 0, Math.max(0, width - a.w())), Math.clamp(y, 0, Math.max(0, height - a.h())), e.scale(KismetClient.settings()));
+        e.place(Math.clamp(x, 0, Math.max(0, width - a.w())), Math.clamp(y, 0, Math.max(0, height - a.h())), e.scale(TycheClient.settings()));
         places.put(e, new Area(Math.clamp(x, 0, Math.max(0, width - a.w())), Math.clamp(y, 0, Math.max(0, height - a.h())), a.w(), a.h()));
     }
 
@@ -212,13 +213,13 @@ public final class EditHudScreen extends Screen {
     }
 
     private void drop() {
-        if (dragging != null && moved) KismetClient.saveSettings();
+        if (dragging != null && moved) TycheClient.saveSettings();
         dragging = null;
     }
 
     /** Changes the size and keeps the middle where it is. */
     private void resize(Element e, double by) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         Area a = places.get(e);
         double before = e.scale(s), after = Math.clamp(Math.round((before + by) * 10) / 10.0, 0.5, 3.0);
         if (after == before) return;
@@ -230,7 +231,7 @@ public final class EditHudScreen extends Screen {
             int w = (int) Math.round(a.w() * after / before), h = (int) Math.round(a.h() * after / before);
             e.place(Math.clamp(a.x() + (a.w() - w) / 2, 0, Math.max(0, width - w)), Math.clamp(a.y() + (a.h() - h) / 2, 0, Math.max(0, height - h)), after);
         }
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
     }
 
     // ---- Input
@@ -251,7 +252,7 @@ public final class EditHudScreen extends Screen {
         if (event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
             Element e = at(event.x(), event.y());
             if (e != null) {
-                minecraft.gui.setScreen(KismetMenu.at(this, e.setting));
+                minecraft.gui.setScreen(TycheMenu.at(this, e.setting));
                 return true;
             }
         }
@@ -264,7 +265,7 @@ public final class EditHudScreen extends Screen {
         // Where the right button drags too, only a click without a drag opens the settings.
         Element clicked = event.button() == InputConstants.MOUSE_BUTTON_RIGHT && !moved ? dragging : null;
         drop();
-        if (clicked != null) minecraft.gui.setScreen(KismetMenu.at(this, clicked.setting));
+        if (clicked != null) minecraft.gui.setScreen(TycheMenu.at(this, clicked.setting));
         return true;
     }
 
@@ -283,7 +284,7 @@ public final class EditHudScreen extends Screen {
         if (DragBind.isKey(event) && (dragging != null || grab(DragBind.mouseX(), DragBind.mouseY()))) return true;
         if (GameInput.letter(event) == 'z' && event.hasControlDown()) {
             if (!undo.isEmpty()) undo.removeLast().run();
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
             return true;
         }
         // By their letters, so that they are where the player's keyboard has them.
@@ -309,8 +310,8 @@ public final class EditHudScreen extends Screen {
             y = (height - a.h()) / 2;
         } else if (GameInput.letter(event) == 'r') {
             keep();
-            e.reset(KismetClient.settings());
-            KismetClient.saveSettings();
+            e.reset(TycheClient.settings());
+            TycheClient.saveSettings();
             return true;
         } else switch (event.key()) {
             case InputConstants.KEY_LEFT -> x -= by;
@@ -323,7 +324,7 @@ public final class EditHudScreen extends Screen {
         }
         keep();
         put(e, x, y);
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
         return true;
     }
 

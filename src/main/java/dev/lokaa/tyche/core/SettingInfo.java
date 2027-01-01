@@ -1,5 +1,6 @@
 package dev.lokaa.tyche.core;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -94,7 +95,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Chat", "clickAnywhere", "Click anywhere for a chat button", "Open the chat and click any empty spot", "It presses the last button Tyche put in the chat, such as Deselect or Select, for up to a minute.");
 
         c = MenuCategory.VERDICT;
-        // These three fold out of the row of the loot boosts, see KismetMenu.
+        // These three fold out of the row of the loot boosts, see TycheMenu.
         add(c, "Your boosts", "kuudraMandible", "Kuudra Mandible unlocked", "Counts it in fresh Infernal chests",
                 "You unlock it with the Kuudra Follower Relic and a maxed Kuudra Teeth Plaque. It is kept for each SkyBlock profile.");
         add(c, "Your boosts", "bzTaxPct", "Bazaar tax", "The boost check sets it for you", "It follows your Bazaar Flipper level. While Mayor Derpy is in office it counts 4 times.");
@@ -190,15 +191,17 @@ public record SettingInfo(String field, MenuCategory category, String section, S
     public static List<SettingInfo> list(Collection<String> fields) {
         List<SettingInfo> out = new ArrayList<>();
         for (SettingInfo i : KNOWN.values()) if (fields.contains(i.field)) out.add(i);
+        for (String f : fields) if (ExtraSetting.of(f) != null && !ExtraSetting.endsRange(ExtraSetting.of(f))) out.add(of(f));
         for (String f : fields) {
-            if (!KNOWN.containsKey(f) && !HIDDEN.contains(f)) out.add(new SettingInfo(f, MenuCategory.ADVANCED, OTHER, words(f), "", "", List.of(), null));
+            if (of(f) == null && !HIDDEN.contains(f)) out.add(new SettingInfo(f, MenuCategory.ADVANCED, OTHER, words(f), "", "", List.of(), null));
         }
         return out;
     }
 
     /** What the menu says about a field, or null when it has no row of its own. */
     public static SettingInfo of(String field) {
-        return KNOWN.get(field);
+        ExtraSetting extra = ExtraSetting.of(field);
+        return extra != null ? extra.info : KNOWN.get(field);
     }
 
     /** Whether the menu leaves the field out on purpose. */
@@ -208,12 +211,26 @@ public record SettingInfo(String field, MenuCategory category, String section, S
 
     /** More words that the search finds it by. */
     public String words() {
-        return section + " " + category.title + " " + WORDS.getOrDefault(field, "");
+        return section + " " + category.title + " " + (extra() != null ? extra().words : WORDS.getOrDefault(field, ""));
+    }
+
+    private ExtraSetting extra() {
+        return ExtraSetting.of(field);
+    }
+
+    /** Whether it is a key or mouse button. */
+    public boolean key() {
+        return field.equals("dragButton") || extra() != null && extra().key;
     }
 
     /** Its slider, or null when it isn't one. */
     public Slider slider() {
-        return SLIDERS.get(field);
+        return extra() != null ? extra().slider : SLIDERS.get(field);
+    }
+
+    /** The field with the upper end when this is the start of a range, or null. */
+    public String upTo() {
+        return extra() == null || extra().upTo == null ? null : extra().upTo.info.field;
     }
 
     public boolean color() {
@@ -241,7 +258,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             case "trackerBackground", "unclaimedBackground", "menuOpacity", "bzTaxPct", "ahTaxPct" -> "%";
             case "overlayScale", "trackerScale", "unclaimedScale", "menuScale" -> "x";
             case "priceCacheMinutes" -> " min";
-            default -> "";
+            default -> extra() != null ? extra().unit : "";
         };
     }
 
@@ -267,7 +284,10 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             case "markOpened", "markDone" -> !s.enabled ? off("enabled") : s.croesusRuns ? null : off("croesusRuns");
             case "keyMinProfit", "markKey" -> !s.enabled ? off("enabled") : s.croesusKeys ? null : off("croesusKeys");
             case "markOpen" -> s.enabled ? null : off("enabled");
-            default -> null;
+            default -> {
+                String needed = extra() == null ? null : extra().needs.apply(s);
+                yield needed == null ? null : off(needed);
+            }
         };
     }
 
@@ -309,6 +329,6 @@ public record SettingInfo(String field, MenuCategory category, String section, S
 
     private static String plain(double v) {
         if (Double.isNaN(v) || Double.isInfinite(v)) return String.valueOf(v);
-        return new java.math.BigDecimal(String.valueOf(v)).stripTrailingZeros().toPlainString();
+        return new BigDecimal(String.valueOf(v)).stripTrailingZeros().toPlainString();
     }
 }

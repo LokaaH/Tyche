@@ -1,6 +1,6 @@
 package dev.lokaa.tyche.client.menu;
 
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.core.Argb;
 import dev.lokaa.tyche.core.Settings;
 
@@ -28,7 +28,7 @@ public final class Theme {
     static final float LINE_STEP = 9.8f;
 
     public static int accent() {
-        Integer c = Argb.parse(KismetClient.settings().menuAccent);
+        Integer c = Argb.parse(TycheClient.settings().menuAccent);
         return c == null ? Argb.parse(Settings.MENU_ACCENT) : c;
     }
 
@@ -40,11 +40,11 @@ public final class Theme {
     }
 
     static int windowTop() {
-        return windowTop(KismetClient.settings().menuOpacity / 100f);
+        return windowTop(TycheClient.settings().menuOpacity / 100f);
     }
 
     static int windowBottom() {
-        return windowBottom(KismetClient.settings().menuOpacity / 100f);
+        return windowBottom(TycheClient.settings().menuOpacity / 100f);
     }
 
     /** The background's colour at the top, for something with an opacity of its own. */

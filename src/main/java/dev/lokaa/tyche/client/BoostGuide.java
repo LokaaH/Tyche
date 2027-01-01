@@ -257,10 +257,10 @@ final class BoostGuide {
     }
 
     static void status(Consumer<Component> chat) {
-        DropBoosts b = KismetClient.settings().boosts;
+        DropBoosts b = TycheClient.settings().boosts;
         Chat.line("What boosts your chest loot:").to(chat);
         for (Source s : Source.values()) result(Chat.more(), s, b.checked(s), b.describe(s)).to(chat);
-        Settings now = KismetClient.settings();
+        Settings now = TycheClient.settings();
         if (now.mandibleUnknown()) MandibleQuestion.buttons(Chat.more().muted("- ").bright("Kuudra Mandible ").text("unlocked? ")).to(chat);
         else Chat.more().good("\u2714 ").bright("Kuudra Mandible ").text(now.kuudraMandible ? "unlocked" : "locked").to(chat);
         boolean used = Boolean.TRUE.equals(b.paintPalette);
@@ -344,7 +344,7 @@ final class BoostGuide {
     }
 
     private static void read(AbstractContainerScreen<?> screen) {
-        DropBoosts boosts = KismetClient.settings().boosts;
+        DropBoosts boosts = TycheClient.settings().boosts;
         String title = screen.getTitle().getString();
         Source source = BoostReader.sourceOf(title);
         String before = boosts.describe(source);
@@ -352,20 +352,20 @@ final class BoostGuide {
         double taxBefore = boosts.bazaarTaxPct();
         page = READER.read(new BoostReader.Menu(screen.getMenu().containerId, title, ChestScanner.top(screen), items(screen)), boosts,
                 ServerTicks.count(), System.currentTimeMillis());
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         double oldTax = s.bzTaxPct;
         // Before anything is saved, because the setting would take the answer back.
         if (Boolean.TRUE.equals(boosts.mandible) && !s.kuudraMandible) {
             s.answerMandible(true);
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         }
         if (source == Source.BAZAAR_FLIPPER && page != null && page.clickNext() == null) {
             Double typed = s.followBazaarFlipper(taxBefore, guiding);
             if (typed != null) Chat.line("Bazaar tax set to ").bright(s.bzTaxPct + "%").text(". You had typed " + typed + "%.").send();
         }
         if (s.bzTaxPct != oldTax || !boosts.describe(source).equals(before)) {
-            KismetClient.saveSettings();
-            ChestQuality.warmUp(KismetClient.settings());
+            TycheClient.saveSettings();
+            ChestQuality.warmUp(TycheClient.settings());
             // An item that came after all, or an upgrade bought just now: chat shouldn't keep the old result.
             if (wasRead) sayResult(source);
         }
@@ -395,10 +395,10 @@ final class BoostGuide {
 
     /** No menu is known to say whether a Refractive Paint Palette was used up, so this asks once on each profile. No answer means no. */
     private static void askPalette() {
-        DropBoosts boosts = KismetClient.settings().boosts;
+        DropBoosts boosts = TycheClient.settings().boosts;
         if (boosts.paintPalette != null) return;
         boosts.paintPalette = false;
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
         paletteButtons(Chat.line("Refractive Paint Palette used up? ")).send();
     }
 
@@ -408,13 +408,13 @@ final class BoostGuide {
     }
 
     static void palette(boolean used) {
-        KismetClient.settings().boosts.paintPalette = used;
-        KismetClient.saveSettings();
+        TycheClient.settings().boosts.paintPalette = used;
+        TycheClient.saveSettings();
         Overlay.invalidate();
     }
 
     private static void sayResult(Source source) {
-        DropBoosts boosts = KismetClient.settings().boosts;
+        DropBoosts boosts = TycheClient.settings().boosts;
         String all = boosts.describe(source);
         result(Chat.line(), source, true, boosts.summary(source)).hover(all).send();
     }

@@ -11,19 +11,19 @@ final class Marks {
     static final int RUN = 0x90, CHEST = 0xC0, ROW = 0x50, OUTLINE = 0xFF;
 
     static int open(int strength) {
-        return color(KismetClient.settings().markOpen, strength);
+        return color(TycheClient.settings().markOpen, strength);
     }
 
     static int opened(int strength) {
-        return color(KismetClient.settings().markOpened, strength);
+        return color(TycheClient.settings().markOpened, strength);
     }
 
     static int done(int strength) {
-        return color(KismetClient.settings().markDone, strength);
+        return color(TycheClient.settings().markDone, strength);
     }
 
     static int key(int strength) {
-        return color(KismetClient.settings().markKey, strength);
+        return color(TycheClient.settings().markKey, strength);
     }
 
     /** Gold, for the chest to reroll first. It comes before anything is opened, so it stands out from the others. */

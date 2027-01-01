@@ -1,6 +1,7 @@
 package dev.lokaa.tyche.core;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -43,7 +44,7 @@ public final class TrackerText {
 
     /** "Free" or "Paid" for the title of such a chest. */
     public static String kuudraChest(String title) {
-        return ChestDetector.plain(title).toLowerCase(java.util.Locale.ROOT).startsWith("paid") ? "Paid" : "Free";
+        return ChestDetector.plain(title).toLowerCase(Locale.ROOT).startsWith("paid") ? "Paid" : "Free";
     }
 
     /** The chest a chat line says you bought, as "Bedrock", or null. {@link StackedLines} has how many, when a chat mod put them in one line. */
@@ -133,6 +134,6 @@ public final class TrackerText {
     }
 
     private static String capital(String s) {
-        return s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1).toLowerCase(java.util.Locale.ROOT);
+        return s.substring(0, 1).toUpperCase(Locale.ROOT) + s.substring(1).toLowerCase(Locale.ROOT);
     }
 }

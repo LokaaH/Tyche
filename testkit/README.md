@@ -31,7 +31,8 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | --- | --- |
 | `/mock` | A menu with everything below |
 | `/mock croesus` | Croesus: every dungeon floor and Kuudra tier, with chests you can open and reroll. It keeps one run of each floor until `/mock run` or `/mock reset` |
-| `/mock croesus 40` | The same with 40 older unopened F7 runs, on pages of 28 as Hypixel has them |
+| `/mock croesus npc` | Puts Croesus himself in front of you, who opens that menu when you click him |
+| `/mock croesus 40` | The same with 40 older unopened F7 runs, on pages of 28 as Hypixel has them. `/mock croesus 40 opened` has a chest opened in each of them |
 | `/mock emissary` | The Barbarian Emissary's Kuudra Keys, so the mod can read their prices |
 | `/mock chest M7` | Straight to a floor's top chest with random loot |
 | `/mock chest M7 NECRON_HANDLE RECOMBOBULATOR_3000` | The same with loot you choose (Tab lists it) |
@@ -39,9 +40,18 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock reward M7 [ITEM_ID ...]` | The same chest as at the end of a run, without a Croesus screen first |
 | `/mock kuudra INFERNAL [ITEM_ID ...]` | A Kuudra paid chest |
 | `/mock goback on` | A reroll goes back to the run's menu, as at Croesus on Hypixel. Off, the open chest shows the new loot |
+| `/mock lag 10` | Ticks until a click in a menu does something, as over a slow connection. 0 for none |
+| `/mock tps 5` | Send Hypixel's pings, one for each tick of the server, only this often a second, as if it lagged. 20 for all of them |
+| `/mock nokey on` | You have no Dungeon Chest Key, so Croesus refuses a run's second chest |
+| `/mock nokismet on` | You have no Kismet Feather, so a click on a reroll does nothing |
+| `/mock keys 2` | Adds Dungeon Chest Keys to your inventory |
+| `/mock kuudrakeys on` | A Paid Chest needs its Kuudra Key in your inventory. Off, it opens without one, but takes one that is there |
+| `/mock kuudrakeys infernal 2` | Adds Kuudra Keys of this tier to your inventory |
+| `/mock sackkeys 0` | How many of them `/mock sack` shows |
 | `/mock kuudragone` | A Fiery paid chest right after the fight, whose free chest you took. It says so only when you click its button |
 | `/mock stars 7` | How many stars the armour in the next Kuudra chests has, 0 to 10 |
-| `/mock vesuvius` | Vesuvius's list in the Forgotten Skull: the same Kuudra runs without the dungeons'. Of a run's two chests you can claim one |
+| `/mock vesuvius` | Vesuvius's list in the Forgotten Skull: the same Kuudra runs without the dungeons'. Of a run's two chests you can claim one. `/mock vesuvius npc` puts him in front of you |
+| `/mock passerby front` or `beside` | After `npc`: another player in front of him or next to him, whose profile opens when you click them |
 | `/mock kuudradown` | The chat line of a won Kuudra fight |
 | `/mock unknown floor` or `tier` | A chest that doesn't show its floor (it has no essence) or tier. The floor one only works before you open another floor's chests |
 | `/mock late` | A Bedrock chest that opens empty. Send it again to fill it |

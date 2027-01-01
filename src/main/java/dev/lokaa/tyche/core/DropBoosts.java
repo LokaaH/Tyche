@@ -2,6 +2,7 @@ package dev.lokaa.tyche.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The player's boosts that change reward chest loot, what it sells for or how fast RNG meters fill. Read from Hypixel's
@@ -240,7 +241,7 @@ public class DropBoosts {
                     + ", Echo of Essence " + echoOfEssence + ", Kuudra's Box " + kuudrasBox + ", Pity " + pity
                     + ", Miracle Chance " + (miracleChance == null ? "not read" : miracleChance);
             case PETS -> kuudraPetPct == 0 ? "no Crimson Essence bonus"
-                    : "+" + String.format(java.util.Locale.ROOT, "%.1f", kuudraPetPct) + "% Crimson Essence";
+                    : "+" + String.format(Locale.ROOT, "%.1f", kuudraPetPct) + "% Crimson Essence";
             case BAZAAR_FLIPPER -> "level " + bazaarFlipper + " (" + bazaarTaxPct() + "% Bazaar tax)";
             case BOSS_LUCK -> "Boss Luck " + bossLuckTier + " (+" + (int) bossLuck() + " chest quality)" + ", Cooled Forges " + (cooledForges == null ? "not read" : cooledForges);
         };

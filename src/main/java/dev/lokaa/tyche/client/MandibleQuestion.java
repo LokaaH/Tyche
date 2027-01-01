@@ -18,12 +18,12 @@ final class MandibleQuestion {
 
     /** The panel judged a chest of this tier. {@code odds} is the tier as it counted. */
     static void chest(KuudraTables.Tier tier, KuudraTables.Tier odds) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (!tier.hasMandible()) return;
         if (odds.hasMandible() && !s.kuudraMandible) {
             // The chest holds one, which is proof.
             s.answerMandible(true);
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         }
         due = !asked && s.mandibleUnknown();
     }

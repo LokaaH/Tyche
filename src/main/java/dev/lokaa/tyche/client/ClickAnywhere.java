@@ -32,7 +32,7 @@ final class ClickAnywhere {
     /** Returns whether there was a button to press. A message being typed is left alone, because running the command would close the chat. */
     private static boolean press(Screen chat) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !KismetClient.settings().clickAnywhere) return false;
+        if (mc.player == null || !TycheClient.settings().clickAnywhere) return false;
         for (var child : chat.children()) if (child instanceof EditBox box && !box.getValue().isBlank()) return false;
         String command = LAST.press(System.currentTimeMillis());
         if (command == null) return false;

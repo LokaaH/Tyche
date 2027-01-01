@@ -100,10 +100,13 @@ final class Site {
         return new InputStreamReader(in, StandardCharsets.UTF_8);
     }
 
+    /** A header that asks for more than a day is a mistake. */
+    private static final int LONGEST_S = 86_400;
+
     /** The wait a Retry-After header asks for in seconds, or a guess without a number there. */
     static long retryAfter(String header) {
         try {
-            return Math.max(1, Long.parseLong(header.trim())) * 1000;
+            return Math.clamp(Long.parseLong(header.trim()), 1, LONGEST_S) * 1000L;
         } catch (NumberFormatException ex) {
             return REFUSED_MS;
         }

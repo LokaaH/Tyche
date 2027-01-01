@@ -2,15 +2,15 @@ package dev.lokaa.tyche.testkit.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.ChestScanner;
-import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.Overlay;
 import dev.lokaa.tyche.client.SoundWatcher;
 import dev.lokaa.tyche.client.MenuData;
 import dev.lokaa.tyche.client.TrackerHud;
 import dev.lokaa.tyche.client.UnclaimedWidget;
 import dev.lokaa.tyche.client.TrackerWatcher;
-import dev.lokaa.tyche.client.menu.KismetMenu;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.menu.MenuScreen;
+import dev.lokaa.tyche.client.menu.TycheMenu;
 import dev.lokaa.tyche.config.ConfigIO;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.BoostReader;
@@ -83,7 +83,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 /**
  * Plays through the test kit in a real client with Tyche loaded, and checks what the mod shows.
@@ -91,27 +90,24 @@ import java.util.function.Supplier;
 @SuppressWarnings("UnstableApiUsage")
 public final class RunThrough implements FabricClientGameTest {
 
-    private static final Logger LOG = LoggerFactory.getLogger("run-through");
-    private static final List<String> CHAT = Collections.synchronizedList(new ArrayList<>());
+    static final Logger LOG = LoggerFactory.getLogger("run-through");
+    static final List<String> CHAT = Collections.synchronizedList(new ArrayList<>());
 
     private static final List<Component> LINES = Collections.synchronizedList(new ArrayList<>());
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            CHAT.add(message.getString());
-            LINES.add(message);
-        });
+        listen();
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(mc -> mc.options.guiScale().set(2));
         // The Bazaar is fetched as soon as SkyBlock is joined, but the first chests here are for when it can't be reached.
         String[] bazaar = {null};
         context.runOnClient(mc -> {
-            bazaar[0] = KismetClient.settings().bazaarUrl;
-            KismetClient.settings().bazaarUrl = "http://127.0.0.1:9/";
+            bazaar[0] = TycheClient.settings().bazaarUrl;
+            TycheClient.settings().bazaarUrl = "http://127.0.0.1:9/";
         });
         // Longer than this takes, so that no price is looked up again and changes between two looks at the same chest.
-        context.runOnClient(mc -> KismetClient.settings().priceCacheMinutes = 60);
+        context.runOnClient(mc -> TycheClient.settings().priceCacheMinutes = 60);
         try (TestSingleplayerContext world = context.worldBuilder().create();
              GameClock clock = GameClock.skipIdleTime(context, RunThrough::loadingPrices)) {
             context.waitTicks(40);
@@ -128,7 +124,6 @@ public final class RunThrough implements FabricClientGameTest {
                 croesus(context);
                 croesusList(context);
                 kuudraRun(context);
-                rerollGoesBack(context);
             });
             kismetCount(context);
             boosts(context);
@@ -145,12 +140,20 @@ public final class RunThrough implements FabricClientGameTest {
         StoredPrices.expectAll();
     }
 
+    /** Keeps every line of the chat. */
+    static void listen() {
+        ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            CHAT.add(message.getString());
+            LINES.add(message);
+        });
+    }
+
     /** Whether the mod is looking up a price that something waits for, which takes real time. */
-    private static boolean loadingPrices() {
-        boolean noBazaar = !KismetClient.prices().bazaarLoaded() || KismetClient.prices().bazaarFailed();
+    static boolean loadingPrices() {
+        boolean noBazaar = !TycheClient.prices().bazaarLoaded() || TycheClient.prices().bazaarFailed();
         // At a step's own address it fails at once, so there is nothing to wait for.
-        if (noBazaar && !KismetClient.settings().bazaarUrl.startsWith("http://127.0.0.1")) return true;
-        if (KismetClient.prices().ahPending() > 0) return true;
+        if (noBazaar && !TycheClient.settings().bazaarUrl.startsWith("http://127.0.0.1")) return true;
+        if (TycheClient.prices().ahPending() > 0) return true;
         for (Object line : (List<?>) hidden(Overlay.class, null, "cached")) {
             if (((Component) hidden(line.getClass(), line, "text")).getString().matches("(Loading|Updating|Waiting for|Checking) .*")) return true;
         }
@@ -159,7 +162,7 @@ public final class RunThrough implements FabricClientGameTest {
 
     private static void chests(ClientGameTestContext context, String bazaar) {
         // Without live prices there is no verdict on any floor or tier, and nothing built in is passed off as one.
-        if (context.computeOnClient(mc -> KismetClient.book().kismet()) != null) throw new AssertionError("A Kismet price from nowhere");
+        if (context.computeOnClient(mc -> TycheClient.book().kismet()) != null) throw new AssertionError("A Kismet price from nowhere");
         // All opened without Croesus, because its screens name a floor that a chest further down must not have.
         for (String chest : List.of("unknown floor", "unknown tier", "reward F1 BONZO_STAFF", "reward M7 NECRON_HANDLE")) {
             command(context, "mock " + chest);
@@ -169,13 +172,13 @@ public final class RunThrough implements FabricClientGameTest {
             }
         }
         shot(context, "no-prices");
-        context.runOnClient(mc -> KismetClient.settings().bazaarUrl = bazaar);
+        context.runOnClient(mc -> TycheClient.settings().bazaarUrl = bazaar);
         // Hypixel's site doesn't answer every time.
-        for (int tries = 0; tries < 4 && (!KismetClient.prices().bazaarLoaded() || KismetClient.prices().bazaarFailed()); tries++) {
+        for (int tries = 0; tries < 4 && (!TycheClient.prices().bazaarLoaded() || TycheClient.prices().bazaarFailed()); tries++) {
             command(context, "tyche refresh");
-            for (int i = 0; i < 20 && (!KismetClient.prices().bazaarLoaded() || KismetClient.prices().bazaarFailed()); i++) context.waitTicks(10);
+            for (int i = 0; i < 20 && (!TycheClient.prices().bazaarLoaded() || TycheClient.prices().bazaarFailed()); i++) context.waitTicks(10);
         }
-        if (KismetClient.prices().bazaarFailed()) throw new AssertionError("The Bazaar can't be reached");
+        if (TycheClient.prices().bazaarFailed()) throw new AssertionError("The Bazaar can't be reached");
 
         command(context, "mock unknown floor");
         expectPanel(context, "Floor unknown, so no verdict");
@@ -272,7 +275,7 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "mock kuudra Infernal");
         infernalValue(context);
         command(context, "tyche kuudra key BASIC -1m");
-        if (context.computeOnClient(mc -> KismetClient.settings().kuudraKeyCost.containsKey("BASIC"))) {
+        if (context.computeOnClient(mc -> TycheClient.settings().kuudraKeyCost.containsKey("BASIC"))) {
             throw new AssertionError("A key cost below 0 was saved");
         }
         // 1080p at the automatic GUI scale has this little room beside the chest.
@@ -291,12 +294,12 @@ public final class RunThrough implements FabricClientGameTest {
     private static void loadsAhead(ClientGameTestContext context) {
         close(context);
         waitForAuctions(context);
-        Set<String> ah = PricesAhead.tags(Set.of("F2"), LootItem.Market.AH, KismetClient.settings());
-        if (context.computeOnClient(mc -> ah.stream().allMatch(tag -> KismetClient.book().get(tag) != null))) {
+        Set<String> ah = PricesAhead.tags(Set.of("F2"), LootItem.Market.AH, TycheClient.settings());
+        if (context.computeOnClient(mc -> ah.stream().allMatch(tag -> TycheClient.book().get(tag) != null))) {
             throw new AssertionError("F2's prices were there already");
         }
         command(context, "mock sidebar F2");
-        context.waitFor(mc -> ah.stream().allMatch(tag -> KismetClient.book().get(tag) != null), 2400); // with -PlivePrices Coflnet can be slow
+        context.waitFor(mc -> ah.stream().allMatch(tag -> TycheClient.book().get(tag) != null), 2400); // with -PlivePrices Coflnet can be slow
         if (context.computeOnClient(mc -> mc.gui.screen() != null)) throw new AssertionError("A menu was open");
         command(context, "mock sidebar none");
     }
@@ -646,7 +649,7 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     /** Waits for the line of a run's menu that says which chest to reroll first, and returns the chest. */
-    private static String rerollFirst(ClientGameTestContext context) {
+    static String rerollFirst(ClientGameTestContext context) {
         for (int i = 0; i < 60; i++) {
             context.waitTicks(10);
             for (String l : panel(context)) if (l.matches("Reroll \\w+ first: \\+.*")) return l.split(" ")[1];
@@ -685,18 +688,18 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** A lowest BIN far above what the item sells for counts, and the panel says so. */
     private static void oddPrice(ClientGameTestContext context) {
-        double real = context.computeOnClient(mc -> KismetClient.book().listing("WITHER_HELMET"));
+        double real = context.computeOnClient(mc -> TycheClient.book().listing("WITHER_HELMET"));
         context.runOnClient(mc -> {
             long now = System.currentTimeMillis();
-            KismetClient.book().putAh("WITHER_HELMET", 18_000_000, null, now);
-            KismetClient.book().putAverage("WITHER_HELMET", new PriceBook.Entry(900_000, 900_000, 900_000, LootItem.Market.AH, "Week", now), 50);
+            TycheClient.book().putAh("WITHER_HELMET", 18_000_000, null, now);
+            TycheClient.book().putAverage("WITHER_HELMET", new PriceBook.Entry(900_000, 900_000, 900_000, LootItem.Market.AH, "Week", now), 50);
         });
         command(context, "mock chest M7 RECOMBOBULATOR_3000 WITHER_HELMET");
         expectPanel(context, "Odd price: Wither Helmet's lowest BIN is 18.00M, but it sells for 900.0K");
         shot(context, "odd-price");
         context.runOnClient(mc -> {
-            KismetClient.book().noAverage("WITHER_HELMET", System.currentTimeMillis());
-            KismetClient.book().putAh("WITHER_HELMET", real, null, System.currentTimeMillis());
+            TycheClient.book().noAverage("WITHER_HELMET", System.currentTimeMillis());
+            TycheClient.book().putAh("WITHER_HELMET", real, null, System.currentTimeMillis());
         });
     }
 
@@ -733,7 +736,7 @@ public final class RunThrough implements FabricClientGameTest {
         // The next menu replaces the shop, which is when its prices are kept.
         command(context, "mock kuudra Infernal");
         expectPanel(context, "(calculated)");
-        Double coins = context.computeOnClient(mc -> KismetClient.settings().kuudraShopCoins.get("INFERNAL"));
+        Double coins = context.computeOnClient(mc -> TycheClient.settings().kuudraShopCoins.get("INFERNAL"));
         if (coins == null || coins != 2_328_000) throw new AssertionError("The Emissary's Infernal key was read as " + coins);
         // 1080p at the automatic GUI scale.
         context.getInput().resizeWindow(960, 540);
@@ -760,9 +763,9 @@ public final class RunThrough implements FabricClientGameTest {
         }
         waitForAuctions(context);
         String url = context.computeOnClient(mc -> {
-            String old = KismetClient.settings().coflBaseUrl;
+            String old = TycheClient.settings().coflBaseUrl;
             // Never answers, so a lookup lasts until its timeout.
-            KismetClient.settings().coflBaseUrl = "http://127.0.0.1:" + silent.getLocalPort();
+            TycheClient.settings().coflBaseUrl = "http://127.0.0.1:" + silent.getLocalPort();
             return old;
         });
         // At the end of a run only the chests opened here are known, not what else Croesus would list.
@@ -780,7 +783,7 @@ public final class RunThrough implements FabricClientGameTest {
         LOG.info("PANEL {}", wood);
         if (!wood.equals(lines)) throw new AssertionError("The Wood chest isn't waiting for the sword: " + wood);
         command(context, "mock reward F4 SPIRIT_SWORD");
-        context.runOnClient(mc -> KismetClient.settings().coflBaseUrl = "http://127.0.0.1:9");
+        context.runOnClient(mc -> TycheClient.settings().coflBaseUrl = "http://127.0.0.1:9");
         for (int i = 0; i < 60 && panel(context).stream().anyMatch(l -> l.contains("Waiting")); i++) context.waitTicks(20);
         // It could be worth more than any reroll brings, so not even a free Kismet makes this a KISMET.
         kismetPrice(context, -1e12);
@@ -805,7 +808,7 @@ public final class RunThrough implements FabricClientGameTest {
         clickFeather(context);
         expectPanel(context, "ALREADY REROLLED");
         kismetPrice(context, null);
-        context.runOnClient(mc -> KismetClient.settings().coflBaseUrl = url);
+        context.runOnClient(mc -> TycheClient.settings().coflBaseUrl = url);
         try {
             silent.close();
         } catch (IOException e) {
@@ -911,7 +914,7 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** The first Infernal chest asks once it is closed, and only until there is an answer. */
     private static void mandibleQuestion(ClientGameTestContext context) {
-        if (!context.computeOnClient(mc -> KismetClient.settings().kuudraMandible)) throw new AssertionError("A Mandible in the chest proved nothing");
+        if (!context.computeOnClient(mc -> TycheClient.settings().kuudraMandible)) throw new AssertionError("A Mandible in the chest proved nothing");
         neverAsked(context);
         judgedInfernal(context);
         CHAT.clear();
@@ -933,7 +936,7 @@ public final class RunThrough implements FabricClientGameTest {
             expectChat("[TY] Kuudra Mandible unlocked? [Yes] [No]");
             clickChat(context, "[TY] Kuudra Mandible unlocked?", yes ? "[Yes]" : "[No]");
             close(context);
-            if (context.computeOnClient(mc -> KismetClient.settings().mandibleUnknown() || KismetClient.settings().kuudraMandible != yes)) {
+            if (context.computeOnClient(mc -> TycheClient.settings().mandibleUnknown() || TycheClient.settings().kuudraMandible != yes)) {
                 throw new AssertionError("The answer " + (yes ? "yes" : "no") + " wasn't kept");
             }
         }
@@ -951,8 +954,8 @@ public final class RunThrough implements FabricClientGameTest {
         // An Infernal chest that is still open would ask as soon as the next one opens.
         close(context);
         context.runOnClient(mc -> {
-            KismetClient.settings().kuudraMandible = false;
-            KismetClient.settings().boosts.mandible = null;
+            TycheClient.settings().kuudraMandible = false;
+            TycheClient.settings().boosts.mandible = null;
             try {
                 hide(Class.forName("dev.lokaa.tyche.client.MandibleQuestion"), "asked", false);
             } catch (ClassNotFoundException e) {
@@ -976,13 +979,13 @@ public final class RunThrough implements FabricClientGameTest {
     private static void infernalValue(ClientGameTestContext context) {
         waitForAuctions(context);
         context.runOnClient(mc -> {
-            int pending = KismetClient.prices().ahPending();
+            int pending = TycheClient.prices().ahPending();
             KuudraTables.Tier tier = KuudraTables.tier("INFERNAL");
             for (KuudraTables.SlotItem it : tier.slot1()) {
-                PriceBook.Entry e = KismetClient.book().get(it.tag());
+                PriceBook.Entry e = TycheClient.book().get(it.tag());
                 LOG.info("INFERNAL {} {}", it.tag(), e == null ? "no price" : Math.round(e.sellOffer()));
             }
-            double ev = KuudraCalculator.evaluate(tier, KismetClient.settings(), KismetClient.book(),
+            double ev = KuudraCalculator.evaluate(tier, TycheClient.settings(), TycheClient.book(),
                     new ChestReading("Paid Chest", List.of(), null, false, true, false, false, List.of())).rerollEv();
             LOG.info("INFERNAL fresh chest {}, {} prices pending", Math.round(ev), pending);
             if (ev <= 0 || ev > 40_000_000) throw new AssertionError("A fresh Infernal chest is worth " + ev);
@@ -1004,7 +1007,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.getInput().setCursorPos((x + 40) * gui, (y + 50) * gui);
         context.waitTicks(2);
         expectAt(context, x, y);
-        if (context.computeOnClient(mc -> KismetClient.settings().overlayPosition) != Settings.OverlayPosition.RIGHT) {
+        if (context.computeOnClient(mc -> TycheClient.settings().overlayPosition) != Settings.OverlayPosition.RIGHT) {
             throw new AssertionError("A click without moving changed the panel's position setting");
         }
         // The right button doesn't move it either.
@@ -1030,8 +1033,8 @@ public final class RunThrough implements FabricClientGameTest {
         expectAt(context, x, y + 80);
         shot(context, "feather-tooltip");
         context.runOnClient(mc -> {
-            KismetClient.settings().overlayPosition = Settings.OverlayPosition.RIGHT;
-            KismetClient.saveSettings();
+            TycheClient.settings().overlayPosition = Settings.OverlayPosition.RIGHT;
+            TycheClient.saveSettings();
         });
         context.getInput().setCursorPos(2, 2);
     }
@@ -1092,12 +1095,12 @@ public final class RunThrough implements FabricClientGameTest {
         expectNoSecondReroll(context);
 
         // Turned off.
-        context.runOnClient(mc -> KismetClient.settings().blockRerolls = false);
+        context.runOnClient(mc -> TycheClient.settings().blockRerolls = false);
         command(context, "mock chest M7 NECRON_HANDLE");
         waitForPrices(context);
         clickFeather(context);
         expectNoSecondReroll(context);
-        context.runOnClient(mc -> KismetClient.settings().blockRerolls = true);
+        context.runOnClient(mc -> TycheClient.settings().blockRerolls = true);
 
         // Worth it. At the end of a run, where none of the other chests is known.
         kismetPrice(context, -1e12);
@@ -1120,8 +1123,8 @@ public final class RunThrough implements FabricClientGameTest {
         context.getInput().releaseKey(InputConstants.KEY_LCONTROL);
     }
 
-    private static void kismetPrice(ClientGameTestContext context, Double coins) {
-        context.runOnClient(mc -> KismetClient.settings().kismetManualPrice = coins);
+    static void kismetPrice(ClientGameTestContext context, Double coins) {
+        context.runOnClient(mc -> TycheClient.settings().kismetManualPrice = coins);
     }
 
     /**
@@ -1129,25 +1132,25 @@ public final class RunThrough implements FabricClientGameTest {
      * with live prices they would fail whenever Coflnet doesn't answer. Every drop is priced by hand instead, at its
      * current price where there is one.
      */
-    private static void withSetPrices(ClientGameTestContext context, Runnable steps) {
+    static void withSetPrices(ClientGameTestContext context, Runnable steps) {
         Set<String> tags = new LinkedHashSet<>();
         for (LootTables.Floor floor : LootTables.tables()) {
             for (LootItem it : floor.items()) if (it.market() != LootItem.Market.NONE) tags.add(it.tag());
             tags.addAll(GuaranteedLoot.floor(floor.table()).shards());
         }
         for (KuudraTables.Tier tier : KuudraTables.all().values()) {
-            tags.addAll(KuudraCalculator.tags(tier, LootItem.Market.AH, KismetClient.settings()));
-            tags.addAll(KuudraCalculator.tags(tier, LootItem.Market.BZ, KismetClient.settings()));
+            tags.addAll(KuudraCalculator.tags(tier, LootItem.Market.AH, TycheClient.settings()));
+            tags.addAll(KuudraCalculator.tags(tier, LootItem.Market.BZ, TycheClient.settings()));
             for (KuudraTables.Guaranteed g : tier.guaranteed()) tags.add(g.tag());
         }
         context.runOnClient(mc -> {
             for (String tag : tags) {
-                PriceBook.Entry e = KismetClient.book().get(tag);
-                KismetClient.settings().manualPrices.put(tag, e == null ? 1_000_000 : e.sellOffer());
+                PriceBook.Entry e = TycheClient.book().get(tag);
+                TycheClient.settings().manualPrices.put(tag, e == null ? 1_000_000 : e.sellOffer());
             }
         });
         steps.run();
-        context.runOnClient(mc -> KismetClient.settings().manualPrices.keySet().removeAll(tags));
+        context.runOnClient(mc -> TycheClient.settings().manualPrices.keySet().removeAll(tags));
     }
 
     private static void waitForPrices(ClientGameTestContext context) {
@@ -1163,7 +1166,7 @@ public final class RunThrough implements FabricClientGameTest {
      * aren't tried again for a minute, which a later step then trips over.
      */
     private static void waitForAuctions(ClientGameTestContext context) {
-        for (int i = 0; i < 150 && context.computeOnClient(mc -> KismetClient.prices().ahPending()) > 0; i++) context.waitTicks(20);
+        for (int i = 0; i < 150 && context.computeOnClient(mc -> TycheClient.prices().ahPending()) > 0; i++) context.waitTicks(20);
     }
 
     private static void clickFeather(ClientGameTestContext context) {
@@ -1264,8 +1267,8 @@ public final class RunThrough implements FabricClientGameTest {
         waitForAuctions(context);
         long retry = retryAfter(context, 10_000);
         String url = context.computeOnClient(mc -> {
-            String old = KismetClient.settings().coflBaseUrl;
-            KismetClient.settings().coflBaseUrl = "http://127.0.0.1:9";
+            String old = TycheClient.settings().coflBaseUrl;
+            TycheClient.settings().coflBaseUrl = "http://127.0.0.1:9";
             return old;
         });
         command(context, "mock meter M3 100");
@@ -1273,7 +1276,7 @@ public final class RunThrough implements FabricClientGameTest {
         for (int i = 0; i < 40 && panel(context).stream().noneMatch(l -> l.contains(warning)); i++) context.waitTicks(20);
         expectPanel(context, warning);
         shot(context, "rng-prices-failed");
-        context.runOnClient(mc -> KismetClient.settings().coflBaseUrl = url);
+        context.runOnClient(mc -> TycheClient.settings().coflBaseUrl = url);
         // A drop nobody sold this week still needs its current price after the retry, so the warning goes before the wait does.
         String checking = "Checking average prices";
         for (int i = 0; i < 120 && panel(context).stream().anyMatch(l -> l.contains(warning) || l.contains(checking)); i++) context.waitTicks(20);
@@ -1289,8 +1292,8 @@ public final class RunThrough implements FabricClientGameTest {
             try {
                 Field f = PriceFetcher.class.getDeclaredField("retryMs");
                 f.setAccessible(true);
-                long old = f.getLong(KismetClient.prices());
-                f.setLong(KismetClient.prices(), ms);
+                long old = f.getLong(TycheClient.prices());
+                f.setLong(TycheClient.prices(), ms);
                 return old;
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError("PriceFetcher changed, update RunThrough.retryAfter", e);
@@ -1311,7 +1314,7 @@ public final class RunThrough implements FabricClientGameTest {
             for (LootItem it : RngMeterAdvisor.drops(floor, new RngMeterState())) byTag.putIfAbsent(it.tag(), it);
         }
         List<LootItem> drops = List.copyOf(byTag.values());
-        context.runOnClient(mc -> KismetClient.prices().refreshAverages(KismetClient.settings(), drops, List.of()));
+        context.runOnClient(mc -> TycheClient.prices().refreshAverages(TycheClient.settings(), drops, List.of()));
         return drops;
     }
 
@@ -1320,13 +1323,13 @@ public final class RunThrough implements FabricClientGameTest {
         GameClock.inRealTime(() -> {
             // Asked again and again, as an open meter does: after averagesDown the lookups rest for a minute, and what was asked for then is dropped.
             for (int i = 0; i < 200 && context.computeOnClient(mc -> {
-                KismetClient.prices().refreshAverages(KismetClient.settings(), drops, List.of());
-                return KismetClient.prices().averagesLoading(KismetClient.settings(), drops) > 0
-                        || drops.stream().filter(it -> KismetClient.book().average(it.tag()) != null).count() < drops.size() * 3 / 4;
+                TycheClient.prices().refreshAverages(TycheClient.settings(), drops, List.of());
+                return TycheClient.prices().averagesLoading(TycheClient.settings(), drops) > 0
+                        || drops.stream().filter(it -> TycheClient.book().average(it.tag()) != null).count() < drops.size() * 3 / 4;
             }); i++) context.waitTicks(20);
         });
         context.runOnClient(mc -> {
-            PriceBook book = KismetClient.book();
+            PriceBook book = TycheClient.book();
             int found = 0;
             for (LootItem it : drops) {
                 PriceBook.Entry week = book.average(it.tag()), now = book.get(it.tag());
@@ -1402,13 +1405,13 @@ public final class RunThrough implements FabricClientGameTest {
         // Unclaimed it is said again after the next run, here in chat alone.
         close(context);
         context.waitTicks(80);
-        context.runOnClient(mc -> KismetClient.settings().rngAlerts = false);
+        context.runOnClient(mc -> TycheClient.settings().rngAlerts = false);
         CHAT.clear();
         command(context, "mock run M7");
         context.waitTicks(80);
         expectLine("Meter is full, select to claim \\[Select]");
         expectTitle(context, "nothing");
-        context.runOnClient(mc -> KismetClient.settings().rngAlerts = true);
+        context.runOnClient(mc -> TycheClient.settings().rngAlerts = true);
         command(context, "tyche rng open M7");
         click(context, "Necron's Handle");
         context.waitTicks(15);
@@ -1457,7 +1460,7 @@ public final class RunThrough implements FabricClientGameTest {
             close(context);
             context.waitTicks(6);
             String expected = button.startsWith("Reset") ? "NONE" : "NECRON_HANDLE";
-            String selected = context.computeOnClient(mc -> KismetClient.meter("M7").selected);
+            String selected = context.computeOnClient(mc -> TycheClient.meter("M7").selected);
             if (!expected.equals(selected)) throw new AssertionError("After " + button + " and closing the menu, the mod has " + selected);
         }
     }
@@ -1497,14 +1500,14 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** With a boost just read, the open meter gives no advice until its odds are worked out. */
     private static void oddsNotReady(ClientGameTestContext context) {
-        Integer before = context.computeOnClient(mc -> KismetClient.settings().boosts.bossLuckTier);
+        Integer before = context.computeOnClient(mc -> TycheClient.settings().boosts.bossLuckTier);
         // Put together at once, because the odds are worked out from the first time it asks for them, and can be there before the next.
         List<String> first = context.computeOnClient(mc -> {
-            KismetClient.settings().boosts.bossLuckTier = 1;
+            TycheClient.settings().boosts.bossLuckTier = 1;
             try {
                 Method rebuild = Overlay.class.getDeclaredMethod("rebuild", AbstractContainerScreen.class, Settings.class);
                 rebuild.setAccessible(true);
-                rebuild.invoke(null, mc.gui.screen(), KismetClient.settings());
+                rebuild.invoke(null, mc.gui.screen(), TycheClient.settings());
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError("Overlay changed, update RunThrough.oddsNotReady", e);
             }
@@ -1517,7 +1520,7 @@ public final class RunThrough implements FabricClientGameTest {
             for (int i = 0; i < 120 && panel(context).stream().anyMatch(l -> l.contains("Working out the odds")); i++) context.waitTicks(10);
         });
         expectPanel(context, "Deselect from");
-        context.runOnClient(mc -> KismetClient.settings().boosts.bossLuckTier = before);
+        context.runOnClient(mc -> TycheClient.settings().boosts.bossLuckTier = before);
         context.waitTicks(8);
     }
 
@@ -1569,7 +1572,7 @@ public final class RunThrough implements FabricClientGameTest {
         // Fixed, so that nothing has to be looked up that decides which drop is best.
         List<LootItem> all = Slayers.all().stream().flatMap(s -> s.meter().items().stream()).toList();
         context.runOnClient(mc -> {
-            var own = KismetClient.settings().manualPrices;
+            var own = TycheClient.settings().manualPrices;
             for (LootItem it : all) own.put(it.tag(), 1000.0);
             own.put("WARDEN_HEART", 200e6);
             own.put("SCYTHE_BLADE", 10e6);
@@ -1583,7 +1586,7 @@ public final class RunThrough implements FabricClientGameTest {
             expectPanel(context, s.meter().name() + " RNG meter");
             expectPanel(context, "SELECT ");
             expectPanel(context, "That is a guess until you finish a quest.");
-            int offered = context.computeOnClient(mc -> KismetClient.meter(s.id()).offered.size());
+            int offered = context.computeOnClient(mc -> TycheClient.meter(s.id()).offered.size());
             if (offered != s.drops().size()) throw new AssertionError("Read " + offered + " of " + s.drops().size() + " drops of " + s.boss());
             close(context);
         }
@@ -1707,13 +1710,13 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche");
         context.waitTicks(10);
         close(context);
-        context.runOnClient(mc -> all.forEach(it -> KismetClient.settings().manualPrices.remove(it.tag())));
+        context.runOnClient(mc -> all.forEach(it -> TycheClient.settings().manualPrices.remove(it.tag())));
         command(context, "mock sidebar off");
     }
 
     private static void expectSlayer(ClientGameTestContext context, double stored, int tier, int magicFind) {
         context.runOnClient(mc -> {
-            RngMeterState st = KismetClient.meter("ZOMBIE");
+            RngMeterState st = TycheClient.meter("ZOMBIE");
             if (Math.abs(st.stored - Math.round(stored)) > 1 || st.tier != tier || st.magicFind != magicFind || st.level != 9) {
                 throw new AssertionError("The zombie meter: " + st.stored + ", tier " + st.tier + ", Magic Find " + st.magicFind + ", level " + st.level);
             }
@@ -1731,7 +1734,7 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     private static void expectMeter(ClientGameTestContext context, String when, double score) {
-        double stored = context.computeOnClient(mc -> KismetClient.meter("M7").stored);
+        double stored = context.computeOnClient(mc -> TycheClient.meter("M7").stored);
         if (stored != score) throw new AssertionError("The M7 meter is at " + stored + " " + when + ", not " + score);
     }
 
@@ -1805,12 +1808,12 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche set rngDropAlert true");
 
         // A meter the mod hasn't read.
-        String selected = context.computeOnClient(mc -> KismetClient.meter("M7").selected);
-        context.runOnClient(mc -> KismetClient.meter("M7").selected = null);
+        String selected = context.computeOnClient(mc -> TycheClient.meter("M7").selected);
+        context.runOnClient(mc -> TycheClient.meter("M7").selected = null);
         command(context, "mock run M7 drop");
         context.waitTicks(20);
         expectLine("Your RNG meter drop fell, check your chests");
-        context.runOnClient(mc -> KismetClient.meter("M7").selected = selected);
+        context.runOnClient(mc -> TycheClient.meter("M7").selected = selected);
         command(context, "mock sidebar off");
     }
 
@@ -1909,13 +1912,13 @@ public final class RunThrough implements FabricClientGameTest {
             close(context);
             if (level.equals("max")) expectNoGuide(context);
             if (asked) {
-                if (context.computeOnClient(mc -> KismetClient.settings().boosts.paintPalette)) throw new AssertionError("No answer counts as yes");
+                if (context.computeOnClient(mc -> TycheClient.settings().boosts.paintPalette)) throw new AssertionError("No answer counts as yes");
                 clickChat(context, "[TY] Refractive Paint Palette used up?", "[Yes]");
-                if (!context.computeOnClient(mc -> KismetClient.settings().boosts.paintPalette)) throw new AssertionError("The button in chat did nothing");
+                if (!context.computeOnClient(mc -> TycheClient.settings().boosts.paintPalette)) throw new AssertionError("The button in chat did nothing");
             }
             expectOneLineEach(context, List.copyOf(LINES.subList(before, LINES.size())), level.equals("max") ? 0 : 1);
             for (DropBoosts.Source source : DropBoosts.Source.values()) {
-                String read = context.computeOnClient(mc -> KismetClient.settings().boosts.describe(source));
+                String read = context.computeOnClient(mc -> TycheClient.settings().boosts.describe(source));
                 LOG.info("BOOSTS {} {}: {}", level, source, read);
                 String expected = switch (source) {
                     case ACCESSORIES -> level.equals("max") ? "+3% chest quality, +5% dye odds" : level.equals("some") ? "+2% chest quality, +4% dye odds"
@@ -1928,20 +1931,20 @@ public final class RunThrough implements FabricClientGameTest {
                 if (!read.startsWith(expected)) throw new AssertionError(source + " read as " + read + ", not " + expected);
             }
         }
-        if (!context.computeOnClient(mc -> KismetClient.settings().kuudraMandible)) throw new AssertionError("The Follower Relic in the bag proved nothing");
+        if (!context.computeOnClient(mc -> TycheClient.settings().kuudraMandible)) throw new AssertionError("The Follower Relic in the bag proved nothing");
         levelsWithoutPerk(context);
         // Outside the check the perks are read too, also in Malik's shop.
         command(context, "mock boosts max");
         command(context, "mock shop");
         context.waitTicks(10);
-        if (context.computeOnClient(mc -> KismetClient.settings().boosts.bossLuckTier) != 4) throw new AssertionError("Malik's shop wasn't read");
+        if (context.computeOnClient(mc -> TycheClient.settings().boosts.bossLuckTier) != 4) throw new AssertionError("Malik's shop wasn't read");
         close(context);
         command(context, "mock boosts some");
         command(context, "sblevels");
         click(context, "Ways to Level Up");
         click(context, "Essence Shop Tasks");
         context.waitTicks(20);
-        String perks = context.computeOnClient(mc -> KismetClient.settings().boosts.describe(DropBoosts.Source.BOSS_LUCK));
+        String perks = context.computeOnClient(mc -> TycheClient.settings().boosts.describe(DropBoosts.Source.BOSS_LUCK));
         if (!perks.equals("Boss Luck 2 (+3 chest quality), Cooled Forges 3")) throw new AssertionError("The unfinished perks were read as " + perks);
         close(context);
         // The shop is read too, but a tax typed by hand stays.
@@ -1970,7 +1973,7 @@ public final class RunThrough implements FabricClientGameTest {
         // With everything read, Miracle Chance X included, dyes drop 6% more often, and 7% once the palette is used up.
         for (boolean used : new boolean[]{false, true}) {
             command(context, "tyche setup palette " + (used ? "yes" : "no"));
-            double odds = context.computeOnClient(mc -> KismetClient.settings().boosts.dyeOdds());
+            double odds = context.computeOnClient(mc -> TycheClient.settings().boosts.dyeOdds());
             if (Math.abs(odds - (used ? 1.07 : 1.06)) > 1e-9) throw new AssertionError("Dyes drop " + odds + " times as often with the palette " + used);
         }
         command(context, "tyche setup status");
@@ -2017,16 +2020,16 @@ public final class RunThrough implements FabricClientGameTest {
         expectPanel(context, "Tentacle Dye odds: 3x from Vincent, +7% from your boosts");
         shot(context, "dyes-kuudra");
         // Its few sales have to be in, because they can cap the price.
-        for (int i = 0; i < 120 && context.computeOnClient(mc -> KismetClient.prices().medianLoading(KismetClient.settings(), "TENTACLE_DYE")); i++) context.waitTicks(10);
+        for (int i = 0; i < 120 && context.computeOnClient(mc -> TycheClient.prices().medianLoading(TycheClient.settings(), "TENTACLE_DYE")); i++) context.waitTicks(10);
         expectPanel(context, "Tentacle Dye odds: ");
         // Three in 10,000 chests, less taxes, on top of what a fresh chest is worth. Without a price it adds nothing.
         context.runOnClient(mc -> {
-            PriceBook book = KismetClient.book();
-            LOG.info("DYE PRICES {}", List.of("TENTACLE_DYE", "DYE_NECRON", "DYE_LIVID").stream().map(tag -> tag + " counts at " + book.unit(tag, KismetClient.settings())
-                    + ", " + book.basis(tag, KismetClient.settings()).text + ", now " + book.get(tag) + ", sold " + book.average(tag) + " of "
+            PriceBook book = TycheClient.book();
+            LOG.info("DYE PRICES {}", List.of("TENTACLE_DYE", "DYE_NECRON", "DYE_LIVID").stream().map(tag -> tag + " counts at " + book.unit(tag, TycheClient.settings())
+                    + ", " + book.basis(tag, TycheClient.settings()).text + ", now " + book.get(tag) + ", sold " + book.average(tag) + " of "
                     + ((Map<?, ?>) hidden(PriceBook.class, book, "sales")).get(tag) + " sales").toList());
         });
-        Double price = context.computeOnClient(mc -> KismetClient.book().unit("TENTACLE_DYE", KismetClient.settings()));
+        Double price = context.computeOnClient(mc -> TycheClient.book().unit("TENTACLE_DYE", TycheClient.settings()));
         double added = fresh(context, true) - fresh(context, false);
         LOG.info("DYE ADDS {} to a fresh Infernal chest, at {}", added, price);
         if (price != null && (added < price * 3.21e-4 * 0.9 || added > price * 3.21e-4)) throw new AssertionError("The dye adds " + added + " at a price of " + price);
@@ -2040,16 +2043,16 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     private static String vincent(ClientGameTestContext context) {
-        return context.computeOnClient(mc -> KismetClient.settings().vincent.describe(System.currentTimeMillis()));
+        return context.computeOnClient(mc -> TycheClient.settings().vincent.describe(System.currentTimeMillis()));
     }
 
     /** What the average fresh Infernal chest is worth, with the Tentacle Dye or without it. */
     private static double fresh(ClientGameTestContext context, boolean dye) {
         return context.computeOnClient(mc -> {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             boolean now = s.countTentacleDye;
             s.countTentacleDye = dye;
-            double worth = KuudraCalculator.evaluate(KuudraTables.tier("INFERNAL"), s, KismetClient.book(),
+            double worth = KuudraCalculator.evaluate(KuudraTables.tier("INFERNAL"), s, TycheClient.book(),
                     new ChestReading("Paid Chest", List.of(), null, false, true, false, false, List.of())).rerollEv();
             s.countTentacleDye = now;
             return worth;
@@ -2160,7 +2163,7 @@ public final class RunThrough implements FabricClientGameTest {
             command(context, "mock arrive " + c.arrival);
             for (String menu : List.of("Accessory Bag", "Attribute Menu", "Pets")) {
                 startBoosts(context);
-                context.runOnClient(mc -> forget(KismetClient.settings().boosts));
+                context.runOnClient(mc -> forget(TycheClient.settings().boosts));
                 boostButtonNow(context, "[Open]", menu.equals("Accessory Bag") ? 0 : menu.equals("Pets") ? 2 : 1);
                 PageWait first = waitForPage(context, "(1/2) " + menu);
                 String next = menu.equals("Attribute Menu") ? "Advanced Mode" : "Next Page";
@@ -2180,14 +2183,14 @@ public final class RunThrough implements FabricClientGameTest {
         for (String arrival : List.of("pieces", "lag")) {
             command(context, "mock arrive " + arrival);
             startBoosts(context);
-            context.runOnClient(mc -> forget(KismetClient.settings().boosts));
+            context.runOnClient(mc -> forget(TycheClient.settings().boosts));
             boostButtonNow(context, "[Open]", 0);
             for (int i = 0; i < 20 && !(title(context).equals("(1/2) Accessory Bag") && lookedAt(context)); i++) context.waitTicks(1);
             if (boostPage(context) != null) throw new AssertionError("Read before its items came: " + boostPage(context));
             clickNow(context, "Next Page");
             waitForPage(context, "(2/2) Accessory Bag");
             if (!Objects.equals(boostPage(context).clickNext(), "Previous Page")) throw new AssertionError("The page left early isn't asked for: " + boostPage(context));
-            if (context.computeOnClient(mc -> KismetClient.settings().boosts.fourLeafClover) != null) throw new AssertionError("The clover counts as missing");
+            if (context.computeOnClient(mc -> TycheClient.settings().boosts.fourLeafClover) != null) throw new AssertionError("The clover counts as missing");
             if (arrival.equals("pieces")) shot(context, "boosts-left-early");
             clickNow(context, "Previous Page");
             waitForPage(context, "(1/2) Accessory Bag");
@@ -2208,7 +2211,7 @@ public final class RunThrough implements FabricClientGameTest {
 
     private static void expectAllFound(ClientGameTestContext context, String menu, String arrival) {
         context.runOnClient(mc -> {
-            DropBoosts b = KismetClient.settings().boosts;
+            DropBoosts b = TycheClient.settings().boosts;
             boolean right = switch (menu) {
                 case "Accessory Bag" -> Objects.equals(b.treasurePct, 2) && Objects.equals(b.fourLeafClover, true);
                 case "Pets" -> Objects.equals(b.kuudraPetPct, 12.0);
@@ -2219,7 +2222,7 @@ public final class RunThrough implements FabricClientGameTest {
         });
     }
 
-    private static String title(ClientGameTestContext context) {
+    static String title(ClientGameTestContext context) {
         return context.computeOnClient(mc -> mc.gui.screen() == null ? "nothing" : mc.gui.screen().getTitle().getString());
     }
 
@@ -2596,7 +2599,7 @@ public final class RunThrough implements FabricClientGameTest {
         close(context);
         command(context, "mock run M7 300");
         context.waitTicks(10);
-        double estimate = context.computeOnClient(mc -> KismetClient.meter("M7").stored);
+        double estimate = context.computeOnClient(mc -> TycheClient.meter("M7").stored);
         if (Math.abs(estimate - 10_330) > 0.01) throw new AssertionError("The meter is at " + estimate + " after a run, not 10,330");
         command(context, "rng");
         expectPanel(context, "10,330");
@@ -2621,7 +2624,7 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     private static void expectBazaarTax(ClientGameTestContext context, double expected) {
-        double tax = context.computeOnClient(mc -> KismetClient.settings().bzTaxPct);
+        double tax = context.computeOnClient(mc -> TycheClient.settings().bzTaxPct);
         if (tax != expected) throw new AssertionError("The Bazaar tax is " + tax + ", not " + expected);
     }
 
@@ -2829,15 +2832,15 @@ public final class RunThrough implements FabricClientGameTest {
         moveTrackerAtCroesus(context);
         onlyAtChests(context);
         // It moves aside for the chest panel.
-        context.runOnClient(mc -> KismetClient.settings().overlayPosition = Settings.OverlayPosition.LEFT);
+        context.runOnClient(mc -> TycheClient.settings().overlayPosition = Settings.OverlayPosition.LEFT);
         command(context, "mock reward F6 RECOMBOBULATOR_3000");
         expectPanel(context, "Profit: ");
         expectShown(context, "beside a chest with the panel on the left", true);
         shot(context, "tracker-panel-left");
         context.runOnClient(mc -> {
-            KismetClient.settings().overlayPosition = Settings.OverlayPosition.CUSTOM;
-            KismetClient.settings().overlayX = 10;
-            KismetClient.settings().overlayY = 60;
+            TycheClient.settings().overlayPosition = Settings.OverlayPosition.CUSTOM;
+            TycheClient.settings().overlayX = 10;
+            TycheClient.settings().overlayY = 60;
         });
         expectShown(context, "beside a chest with the panel in its place", true);
         shot(context, "tracker-panel-over");
@@ -2849,7 +2852,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.getInput().resizeWindow(1280, 720);
         context.waitTicks(5);
         rightClickTracker(context);
-        context.runOnClient(mc -> KismetClient.settings().overlayPosition = Settings.OverlayPosition.RIGHT);
+        context.runOnClient(mc -> TycheClient.settings().overlayPosition = Settings.OverlayPosition.RIGHT);
         // Nowhere but on SkyBlock.
         close(context);
         sidebar(context, "none");
@@ -2897,7 +2900,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(10);
         expectTrackerSays(context, "the slim bar", "Kismets", false);
         shot(context, "tracker-slim-m137");
-        context.runOnClient(mc -> KismetClient.settings().trackerFloor = Settings.ALL_FLOORS);
+        context.runOnClient(mc -> TycheClient.settings().trackerFloor = Settings.ALL_FLOORS);
         context.waitTicks(10);
         expectTrackerSays(context, "the slim bar of all floors", "Dungeons", false);
         shot(context, "tracker-slim");
@@ -2910,9 +2913,9 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(10);
         expectTrackerSays(context, "the whole tracker", "Kismets", true);
         shot(context, "tracker-hud");
-        context.runOnClient(mc -> KismetClient.settings().trackerBackground = 0);
+        context.runOnClient(mc -> TycheClient.settings().trackerBackground = 0);
         shot(context, "tracker-no-background");
-        context.runOnClient(mc -> KismetClient.settings().trackerBackground = 70);
+        context.runOnClient(mc -> TycheClient.settings().trackerBackground = 70);
         openInventory(context);
         trackerButton(context, "All");
         expectTracker(context, "all floors again", 3, 9, 2);
@@ -2943,7 +2946,7 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "ty tracker reset lifetime confirm");
         expectTracker(context, "the lifetime reset", 0, 0, 0);
         context.runOnClient(mc -> TrackerWatcher.tracker().resetSession());
-        context.runOnClient(mc -> KismetClient.settings().trackerPeriod = Settings.TrackerPeriod.SESSION);
+        context.runOnClient(mc -> TycheClient.settings().trackerPeriod = Settings.TrackerPeriod.SESSION);
         kismetPrice(context, null);
     }
 
@@ -3047,8 +3050,8 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "ty kuudra tracker reset session");
         // A price of the player's own stays the price of a piece, so this one has a live one.
         context.runOnClient(mc -> {
-            KismetClient.settings().manualPrices.remove("TERROR_CHESTPLATE");
-            KismetClient.settings().boosts.cooledForges = null;
+            TycheClient.settings().manualPrices.remove("TERROR_CHESTPLATE");
+            TycheClient.settings().boosts.cooledForges = null;
         });
         KuudraTables.SlotItem piece = KuudraTables.tier("INFERNAL").slot1().stream().filter(it -> it.tag().equals("TERROR_CHESTPLATE")).findFirst().orElseThrow();
         // The first ones show no stars, so they count with the 6 that Infernal's usually have.
@@ -3065,7 +3068,7 @@ public final class RunThrough implements FabricClientGameTest {
                     command(context, "mock iceshop " + level);
                     context.waitTicks(10);
                     close(context);
-                    Integer read = context.computeOnClient(mc -> KismetClient.settings().boosts.cooledForges);
+                    Integer read = context.computeOnClient(mc -> TycheClient.settings().boosts.cooledForges);
                     if (read == null || read != level) throw new AssertionError("Cooled Forges " + level + " was read as " + read);
                 }
             }
@@ -3079,13 +3082,13 @@ public final class RunThrough implements FabricClientGameTest {
             // Together, because a price that comes in between the two would change one of them.
             double[] seen = context.computeOnClient(mc -> new double[]{kuudraProfit(mc), inKuudraChest(mc).slot1().value()});
             double panel = seen[0], worth = seen[1],
-                    essence = context.computeOnClient(mc -> KismetCalculator.afterTax(KismetClient.book().unit("ESSENCE_CRIMSON", KismetClient.settings()),
-                            LootItem.Market.BZ, KismetClient.settings(), KismetClient.book()));
+                    essence = context.computeOnClient(mc -> KismetCalculator.afterTax(TycheClient.book().unit("ESSENCE_CRIMSON", TycheClient.settings()),
+                            LootItem.Market.BZ, TycheClient.settings(), TycheClient.book()));
             click(context, "Open Reward Chest");
             context.waitTicks(6);
             // A sold piece waits for what it usually goes for, which can be less than the listing that the panel started with.
             for (int wait = 0; wait < 100 && tracked(context).missing > 0; wait++) context.waitTicks(20);
-            double usual = context.computeOnClient(mc -> KuudraCalculator.value(piece, KismetClient.settings(), KismetClient.book()));
+            double usual = context.computeOnClient(mc -> KuudraCalculator.value(piece, TycheClient.settings(), TycheClient.book()));
             if (i > 0 && Math.abs(worth - salvaged[i] * essence) > 50) throw new AssertionError("The panel counts a piece as " + worth + ", not " + salvaged[i] + " essence");
             double counted = tracked(context).profit() - before, expected = i == 0 ? panel - worth + usual : panel;
             LOG.info("ARMOUR {}: the panel counts the piece at {}, an essence at {} and the chest at {}, the tracker counts {}", i, worth, essence, panel, counted);
@@ -3208,7 +3211,7 @@ public final class RunThrough implements FabricClientGameTest {
         click(context, "Free Chest");
         expectScreen(context, "Free Chest");
         context.waitTicks(6);
-        double free = context.computeOnClient(mc -> KismetClient.book().unit("ESSENCE_CRIMSON", KismetClient.settings())) * Math.round(KuudraTables.tier("FIERY").freeEssence());
+        double free = context.computeOnClient(mc -> TycheClient.book().unit("ESSENCE_CRIMSON", TycheClient.settings())) * Math.round(KuudraTables.tier("FIERY").freeEssence());
         TrackerStats.Bucket one = tracked(context);
         click(context, "Open Reward Chest");
         expectTracker(context, "a Free Chest was claimed", 2, 2, 1);
@@ -3231,7 +3234,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectScreen(context, "Paid Chest");
         expectPanel(context, "Can't be opened: you took the Free Chest");
         // Even where any loot would be worth a Kismet, it would be lost on this chest.
-        Double kismet = context.computeOnClient(mc -> KismetClient.settings().kismetManualPrice);
+        Double kismet = context.computeOnClient(mc -> TycheClient.settings().kismetManualPrice);
         kismetPrice(context, -1e12);
         clickFeather(context);
         expectPanel(context, "Reroll blocked. Hold Left Control to reroll anyway.");
@@ -3344,7 +3347,7 @@ public final class RunThrough implements FabricClientGameTest {
 
     private static KuudraCalculator.Result inKuudraChest(Minecraft mc) {
         var chest = ChestScanner.read((AbstractContainerScreen<?>) mc.gui.screen(), "Paid Chest");
-        return KuudraCalculator.evaluate(KismetClient.pickKuudraTier(chest).tier(), KismetClient.settings(), KismetClient.book(), chest);
+        return KuudraCalculator.evaluate(TycheClient.pickKuudraTier(chest).tier(), TycheClient.settings(), TycheClient.book(), chest);
     }
 
     private static void expectKuudra(ClientGameTestContext context, String after, int runs, int paid, int rerolls, double profit) {
@@ -3361,7 +3364,7 @@ public final class RunThrough implements FabricClientGameTest {
 
     private static void expectMeterF6(ClientGameTestContext context, double stored) {
         String meter = context.computeOnClient(mc -> {
-            RngMeterState st = KismetClient.meter("F6");
+            RngMeterState st = TycheClient.meter("F6");
             return st.selected + " " + Math.round(st.stored);
         });
         String expected = "PRECURSOR_EYE " + Math.round(stored);
@@ -3410,16 +3413,16 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** It can be dragged and resized in Croesus's menus and beside a chest, and never ends up on the menu or the panel. */
     private static void moveTrackerAtCroesus(ClientGameTestContext context) {
-        int[] before = context.computeOnClient(mc -> new int[]{KismetClient.settings().trackerX, KismetClient.settings().trackerY});
+        int[] before = context.computeOnClient(mc -> new int[]{TycheClient.settings().trackerX, TycheClient.settings().trackerY});
         command(context, "mock croesus");
         expectShown(context, "in Croesus's list", true);
         dragTracker(context, 20, 300);
         expectTrackerAt(context, 20, trackerAfter(context, 300));
         shot(context, "tracker-croesus-list");
-        double scale = context.computeOnClient(mc -> KismetClient.settings().trackerScale);
+        double scale = context.computeOnClient(mc -> TycheClient.settings().trackerScale);
         context.getInput().scroll(-1);
         context.waitTicks(3);
-        double smaller = context.computeOnClient(mc -> KismetClient.settings().trackerScale);
+        double smaller = context.computeOnClient(mc -> TycheClient.settings().trackerScale);
         if (Math.abs(scale - 0.1 - smaller) > 0.001) throw new AssertionError("Scrolling at Croesus changed the tracker's size from " + scale + " to " + smaller);
         context.getInput().scroll(1);
         context.waitTicks(3);
@@ -3443,31 +3446,31 @@ public final class RunThrough implements FabricClientGameTest {
         expectTrackerAt(context, 12, 90);
         shot(context, "tracker-croesus-chest");
         // With the setting on the middle button, that one drags both and the left one neither.
-        Settings.OverlayPosition panelWas = context.computeOnClient(mc -> KismetClient.settings().overlayPosition);
-        context.runOnClient(mc -> KismetClient.settings().dragButton = "key.mouse.middle");
+        Settings.OverlayPosition panelWas = context.computeOnClient(mc -> TycheClient.settings().overlayPosition);
+        context.runOnClient(mc -> TycheClient.settings().dragButton = "key.mouse.middle");
         dragPanel(context, InputConstants.MOUSE_BUTTON_LEFT, 0);
         dragPanel(context, InputConstants.MOUSE_BUTTON_MIDDLE, 30);
         dragTracker(context, 12, 70, InputConstants.MOUSE_BUTTON_MIDDLE);
         expectTrackerAt(context, 12, 70);
         // A key drags as well, and doesn't do what else it is for: E would close the chest.
-        context.runOnClient(mc -> KismetClient.settings().dragButton = "key.keyboard.e");
+        context.runOnClient(mc -> TycheClient.settings().dragButton = "key.keyboard.e");
         dragPanel(context, InputConstants.MOUSE_BUTTON_LEFT, 0);
         keyDrag(context, trackerPlace(context), 0, 20);
         expectTrackerAt(context, 12, 90);
         keyDrag(context, context.computeOnClient(mc -> new int[]{overlayInt("lastX"), overlayInt("lastY")}), 0, 10);
-        keyDrag(context, context.computeOnClient(mc -> new int[]{KismetClient.settings().unclaimedX, KismetClient.settings().unclaimedY}), 5, 3);
+        keyDrag(context, context.computeOnClient(mc -> new int[]{TycheClient.settings().unclaimedX, TycheClient.settings().unclaimedY}), 5, 3);
         expectWidgetAt(context, 9, 23, 1);
         keyDrag(context, new int[]{9, 23}, -5, -3);
         expectWidgetAt(context, 4, 20, 1);
         expectPanel(context, "Profit: ");
         // The right button drags too, and still opens the menu without a drag, which rightClickTracker checks with others.
-        context.runOnClient(mc -> KismetClient.settings().dragButton = "key.mouse.right");
+        context.runOnClient(mc -> TycheClient.settings().dragButton = "key.mouse.right");
         dragTracker(context, 12, 70, InputConstants.MOUSE_BUTTON_RIGHT);
         expectTrackerAt(context, 12, 70);
         expectPanel(context, "Profit: ");
         context.runOnClient(mc -> {
-            KismetClient.settings().dragButton = "key.mouse.left";
-            KismetClient.settings().overlayPosition = panelWas;
+            TycheClient.settings().dragButton = "key.mouse.left";
+            TycheClient.settings().overlayPosition = panelWas;
         });
         dragTracker(context, 12, 90);
         // It is in the same place beside a Kuudra chest and in a Kuudra run's menu.
@@ -3495,9 +3498,9 @@ public final class RunThrough implements FabricClientGameTest {
         expectShown(context, "after a click on the switch", true);
         close(context);
         context.runOnClient(mc -> {
-            KismetClient.settings().trackerX = before[0];
-            KismetClient.settings().trackerY = before[1];
-            KismetClient.saveSettings();
+            TycheClient.settings().trackerX = before[0];
+            TycheClient.settings().trackerY = before[1];
+            TycheClient.saveSettings();
         });
     }
 
@@ -3519,7 +3522,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectPanel(context, "Bedrock");
         expectTrackerFree(context, "in a run's menu, with its buttons");
         trackerButton(context, "6");
-        String floors = context.computeOnClient(mc -> KismetClient.settings().trackerFloor);
+        String floors = context.computeOnClient(mc -> TycheClient.settings().trackerFloor);
         if (!floors.equals("6")) throw new AssertionError("The tracker's F6 button in a run's menu picked " + floors);
         expectScreen(context, "Catacombs - Floor VI");
         shot(context, "tracker-only-run");
@@ -3666,7 +3669,7 @@ public final class RunThrough implements FabricClientGameTest {
     private static void expectShown(ClientGameTestContext context, String where, boolean expected) {
         boolean shown = context.computeOnClient(mc -> (boolean) tracker("shown"));
         if (shown != expected) throw new AssertionError("The tracker is " + (shown ? "" : "not ") + "shown " + where);
-        Settings.TrackerGame game = context.computeOnClient(mc -> KismetClient.settings().trackerGame);
+        Settings.TrackerGame game = context.computeOnClient(mc -> TycheClient.settings().trackerGame);
         if (shown && game != hud) throw new AssertionError("The tracker shows " + game + " " + where + ", not " + hud);
     }
 
@@ -3722,7 +3725,7 @@ public final class RunThrough implements FabricClientGameTest {
         shot(context, "tracker-reset-open");
         for (int i = 0; i < 2; i++) context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT); // a double click
         context.waitTicks(3);
-        if (context.computeOnClient(mc -> KismetClient.settings().trackerPeriod) != Settings.TrackerPeriod.SESSION) throw new AssertionError("The second click went through to Lifetime");
+        if (context.computeOnClient(mc -> TycheClient.settings().trackerPeriod) != Settings.TrackerPeriod.SESSION) throw new AssertionError("The second click went through to Lifetime");
         shot(context, "tracker-reset-done");
     }
 
@@ -3989,11 +3992,11 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** In the open menu of a run without an opened chest: when none makes anything, the free Wood Chest is the one to open. */
     private static void nothingWorthOpening(ClientGameTestContext context) {
-        boolean essence = context.computeOnClient(mc -> KismetClient.settings().countEssence);
-        Map<String, Double> were = context.computeOnClient(mc -> new LinkedHashMap<>(KismetClient.settings().manualPrices));
+        boolean essence = context.computeOnClient(mc -> TycheClient.settings().countEssence);
+        Map<String, Double> were = context.computeOnClient(mc -> new LinkedHashMap<>(TycheClient.settings().manualPrices));
         context.runOnClient(mc -> {
-            KismetClient.settings().countEssence = false;
-            KismetClient.settings().manualPrices.replaceAll((tag, coins) -> 0.0);
+            TycheClient.settings().countEssence = false;
+            TycheClient.settings().manualPrices.replaceAll((tag, coins) -> 0.0);
         });
         context.waitTicks(10);
         List<String> rows = profits(context);
@@ -4001,8 +4004,8 @@ public final class RunThrough implements FabricClientGameTest {
         if (!marks(context).equals(List.of("Wood BEST false"))) throw new AssertionError("Nothing is worth opening, but marked are " + marks(context));
         shot(context, "croesus-run-nothing");
         context.runOnClient(mc -> {
-            KismetClient.settings().countEssence = essence;
-            KismetClient.settings().manualPrices.putAll(were);
+            TycheClient.settings().countEssence = essence;
+            TycheClient.settings().manualPrices.putAll(were);
         });
         context.waitTicks(10);
         expectGreen(context, profits(context));
@@ -4161,7 +4164,7 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche set unclaimedShown true");
         if (!Arrays.equals(with, without)) throw new AssertionError("The unclaimed chests are drawn over another mod's field");
         // Held on the field, it stays where it is, and the field gets the click.
-        int wasX = context.computeOnClient(mc -> KismetClient.settings().unclaimedX), wasY = context.computeOnClient(mc -> KismetClient.settings().unclaimedY);
+        int wasX = context.computeOnClient(mc -> TycheClient.settings().unclaimedX), wasY = context.computeOnClient(mc -> TycheClient.settings().unclaimedY);
         context.getInput().setCursorPos((x + 8) * 2, (y + 8) * 2);
         context.waitTicks(2);
         context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -4174,14 +4177,14 @@ public final class RunThrough implements FabricClientGameTest {
         if (!context.computeOnClient(mc -> mc.gui.screen().getFocused() instanceof EditBox)) throw new AssertionError("The field over the unclaimed chests got no click");
         // By the chest it is still dragged, and let go on the inventory it goes to the nearest free place, where it can be seen.
         dragWidget(context, 270, 80);
-        int[] now = context.computeOnClient(mc -> new int[]{KismetClient.settings().unclaimedX, KismetClient.settings().unclaimedY, mc.gui.screen().width, mc.gui.screen().height});
+        int[] now = context.computeOnClient(mc -> new int[]{TycheClient.settings().unclaimedX, TycheClient.settings().unclaimedY, mc.gui.screen().width, mc.gui.screen().height});
         if (now[0] == wasX && now[1] == wasY) throw new AssertionError("The unclaimed chests can't be dragged beside a field");
         if (meet(now[0], now[1], 40, 15, (now[2] - 176) / 2, (now[3] - 166) / 2, 176, 166)) throw new AssertionError("The unclaimed chests went behind the inventory, to " + now[0] + "," + now[1]);
         shot(context, "unclaimed-beside-inventory");
         context.runOnClient(mc -> {
-            KismetClient.settings().unclaimedX = wasX;
-            KismetClient.settings().unclaimedY = wasY;
-            KismetClient.saveSettings();
+            TycheClient.settings().unclaimedX = wasX;
+            TycheClient.settings().unclaimedY = wasY;
+            TycheClient.saveSettings();
         });
         close(context);
         openInventory(context);
@@ -4242,14 +4245,14 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     private static void expectWidgetAt(ClientGameTestContext context, int x, int y, double scale) {
-        String at = context.computeOnClient(mc -> KismetClient.settings().unclaimedX + " " + KismetClient.settings().unclaimedY + " " + KismetClient.settings().unclaimedScale);
+        String at = context.computeOnClient(mc -> TycheClient.settings().unclaimedX + " " + TycheClient.settings().unclaimedY + " " + TycheClient.settings().unclaimedScale);
         String expected = x + " " + y + " " + scale;
         if (!at.equals(expected)) throw new AssertionError("The widget is at " + at + ", not " + expected);
     }
 
     /** A place on the widget to hold it by. */
     private static double[] widgetAt(ClientGameTestContext context) {
-        return context.computeOnClient(mc -> new double[]{KismetClient.settings().unclaimedX + 10, KismetClient.settings().unclaimedY + 6});
+        return context.computeOnClient(mc -> new double[]{TycheClient.settings().unclaimedX + 10, TycheClient.settings().unclaimedY + 6});
     }
 
     private static void dragWidget(ClientGameTestContext context, int dx, int dy) {
@@ -4351,30 +4354,6 @@ public final class RunThrough implements FabricClientGameTest {
         if (after.judged != judged + 1 || Math.abs(is - expected) > 10_000) throw new AssertionError("The reroll counts as " + is + ", not " + expected);
     }
 
-    /** After a reroll that goes back to the run's menu, the trackers read the new loot there, without the chest being opened again. */
-    private static void rerollGoesBack(ClientGameTestContext context) {
-        kismetPrice(context, 1_000_000.0);
-        command(context, "mock goback on");
-        goesBack(context, "chest M7", "Master Catacombs - Floor VII", () -> TrackerWatcher.tracker().view());
-        goesBack(context, "kuudra INFERNAL", "Kuudra - Infernal", () -> TrackerWatcher.kuudra().view());
-        command(context, "mock goback off");
-        kismetPrice(context, null);
-        command(context, "mock reset");
-    }
-
-    private static void goesBack(ClientGameTestContext context, String chest, String run, Supplier<TrackerStats.Bucket> view) {
-        command(context, "mock croesus");
-        command(context, "mock " + chest);
-        waitForPrices(context);
-        int judged = context.computeOnClient(mc -> view.get().judged), rerolls = context.computeOnClient(mc -> view.get().rerolls);
-        rerollAnyway(context);
-        expectScreen(context, run);
-        for (int i = 0; i < 60 && context.computeOnClient(mc -> view.get().judged) == judged; i++) context.waitTicks(10);
-        int now = context.computeOnClient(mc -> view.get().judged), used = context.computeOnClient(mc -> view.get().rerolls);
-        if (now != judged + 1 || used != rerolls + 1) throw new AssertionError(run + " shows " + (now - judged) + " judged of " + (used - rerolls) + " rerolls, not 1 of 1");
-        close(context);
-    }
-
     /** Waits for a row of the panel, such as "Oldest unclaimed is number 59 of 60", that starts like this. */
     private static void expectRow(ClientGameTestContext context, String start) {
         List<String> rows = List.of();
@@ -4410,7 +4389,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectCount(context, "15");
         waitForPrices(context);
         shot(context, "kismet-count");
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.at(null, MenuCategory.PRICES)));
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.at(null, MenuCategory.PRICES)));
         context.waitTicks(10);
         shot(context, "menu-kismets");
         context.runOnClient(mc -> mc.gui.setScreen(null));
@@ -4490,7 +4469,7 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     /** The list in a run's menu as "Bedrock Chest +2.10M", once every price is there. */
-    private static List<String> profits(ClientGameTestContext context) {
+    static List<String> profits(ClientGameTestContext context) {
         List<String> rows = List.of();
         for (int i = 0; i < 60; i++) {
             context.waitTicks(10);
@@ -4503,7 +4482,7 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     /** The marked slots as "name color feather". */
-    private static List<String> marks(ClientGameTestContext context) {
+    static List<String> marks(ClientGameTestContext context) {
         return context.computeOnClient(mc -> {
             Class<?> screen = croesusScreen();
             List<String> out = new ArrayList<>();
@@ -4542,7 +4521,7 @@ public final class RunThrough implements FabricClientGameTest {
         }
     }
 
-    private static Object hidden(Class<?> type, Object of, String field) {
+    static Object hidden(Class<?> type, Object of, String field) {
         try {
             Field f = type.getDeclaredField(field);
             f.setAccessible(true);
@@ -4552,7 +4531,7 @@ public final class RunThrough implements FabricClientGameTest {
         }
     }
 
-    private static void expectRun(ClientGameTestContext context, String run, String color, boolean feather) {
+    static void expectRun(ClientGameTestContext context, String run, String color, boolean feather) {
         List<String> marks = marks(context);
         if (!marks.contains(run + " " + color + " " + feather)) throw new AssertionError(run + " isn't " + color + ", feather " + feather + ": " + marks);
         if (marks.size() != LootTables.all().size() + KuudraTables.all().size()) throw new AssertionError("Marked something that isn't a run: " + marks);
@@ -4625,7 +4604,7 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche commands");
         shot(context, "chat-commands-page");
         String open = context.computeOnClient(mc -> mc.gui.screen() == null ? "nothing" : mc.gui.screen().getClass().getSimpleName());
-        if (!open.equals("KismetMenu")) throw new AssertionError("/tyche commands opened " + open);
+        if (!open.equals("TycheMenu")) throw new AssertionError("/tyche commands opened " + open);
         close(context);
     }
 
@@ -4646,12 +4625,12 @@ public final class RunThrough implements FabricClientGameTest {
 
     // ---- helpers ----
 
-    private static void command(ClientGameTestContext context, String command) {
+    static void command(ClientGameTestContext context, String command) {
         context.runOnClient(mc -> mc.player.connection.sendCommand(command));
         context.waitTicks(6);
     }
 
-    private static void close(ClientGameTestContext context) {
+    static void close(ClientGameTestContext context) {
         context.runOnClient(mc -> {
             if (mc.gui.screen() != null) mc.player.closeContainer();
         });
@@ -4662,13 +4641,13 @@ public final class RunThrough implements FabricClientGameTest {
     private static final int SLOW_TICKS = 60;
 
     /** Clicks the menu item with this name. */
-    private static void click(ClientGameTestContext context, String name) {
+    static void click(ClientGameTestContext context, String name) {
         clickNow(context, name);
         context.waitTicks(6);
     }
 
     /** The same without a wait after it. While the machine is busy, a menu can be open some ticks before its items are there. */
-    private static void clickNow(ClientGameTestContext context, String name) {
+    static void clickNow(ClientGameTestContext context, String name) {
         for (int i = 0; !clickIfThere(context, name); i++) {
             if (i == SLOW_TICKS) throw new AssertionError("No " + name + " in " + title(context));
             context.waitTicks(1);
@@ -4717,7 +4696,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(8);
     }
 
-    private static void expectLine(String pattern) {
+    static void expectLine(String pattern) {
         if (CHAT.stream().noneMatch(l -> l.matches("\\[TY] " + pattern))) throw new AssertionError("No line like " + pattern + ": " + CHAT);
     }
 
@@ -4739,12 +4718,12 @@ public final class RunThrough implements FabricClientGameTest {
         if (!title.equals(text)) throw new AssertionError("Expected the title " + text + ", not " + title);
     }
 
-    private static void shot(ClientGameTestContext context, String name) {
+    static void shot(ClientGameTestContext context, String name) {
         context.waitTicks(8);
         context.takeScreenshot("kit-" + name);
     }
 
-    private static void expectScreen(ClientGameTestContext context, String title) {
+    static void expectScreen(ClientGameTestContext context, String title) {
         for (int i = 0; i < SLOW_TICKS && !title(context).equals(title); i++) context.waitTicks(1);
         if (!title(context).equals(title)) throw new AssertionError("Expected " + title + ", but " + title(context) + " is open");
     }

@@ -38,7 +38,7 @@ import java.util.stream.Stream;
  * Stands in for Hypixel in a singleplayer world. Everything here runs on the server side, which on your own computer
  * is the world you opened, so on a real server this mod does nothing.
  */
-public final class KismetTestKit implements ModInitializer {
+public final class TycheTestKit implements ModInitializer {
 
     /** Keeps what Tyche learns here apart from your own SkyBlock profiles. */
     private static final String PROFILE = "00000000-0000-4000-8000-000000000001";
@@ -55,7 +55,7 @@ public final class KismetTestKit implements ModInitializer {
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(Boosts::tick);
-        ServerTickEvents.END_SERVER_TICK.register(server -> SlayerMeters.tick());
+        ServerTickEvents.END_SERVER_TICK.register(server -> MockMenu.tick());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> Npcs.clear());
         UseEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
                 player instanceof ServerPlayer p && Npcs.clicked(p, entity) ? InteractionResult.SUCCESS : InteractionResult.PASS);
@@ -77,12 +77,16 @@ public final class KismetTestKit implements ModInitializer {
 
     private static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("mock")
-                .executes(c -> act(c, KismetTestKit::hub))
+                .executes(c -> act(c, TycheTestKit::hub))
                 .then(Commands.literal("croesus").executes(c -> act(c, Chests::croesus))
+                        .then(Commands.literal("npc").executes(c -> act(c, Npcs::croesus)))
                         .then(Commands.argument("older", IntegerArgumentType.integer(0, 41)).executes(c -> {
-                            Chests.fill(IntegerArgumentType.getInteger(c, "older"));
+                            Chests.fill(IntegerArgumentType.getInteger(c, "older"), false);
                             return act(c, Chests::croesus);
-                        })))
+                        }).then(Commands.literal("opened").executes(c -> {
+                            Chests.fill(IntegerArgumentType.getInteger(c, "older"), true);
+                            return act(c, Chests::croesus);
+                        }))))
                 .then(Commands.literal("chest").then(floor()
                         .executes(c -> chest(c, ""))
                         .then(Commands.argument("loot", StringArgumentType.greedyString())
@@ -102,7 +106,11 @@ public final class KismetTestKit implements ModInitializer {
                         .then(Commands.argument("loot", StringArgumentType.greedyString())
                                 .executes(c -> kuudra(c, StringArgumentType.getString(c, "loot"))))))
                 .then(Commands.literal("kuudragone").executes(c -> act(c, Chests::paidAfterFree)))
-                .then(Commands.literal("vesuvius").executes(c -> act(c, Chests::vesuvius)))
+                .then(Commands.literal("vesuvius").executes(c -> act(c, Chests::vesuvius))
+                        .then(Commands.literal("npc").executes(c -> act(c, Npcs::vesuvius))))
+                .then(Commands.literal("passerby")
+                        .then(Commands.literal("front").executes(c -> act(c, p -> Npcs.passerby(p, true))))
+                        .then(Commands.literal("beside").executes(c -> act(c, p -> Npcs.passerby(p, false)))))
                 .then(Commands.literal("kuudradown").executes(c -> act(c, p -> Text.plain(p, "                               KUUDRA DOWN!", ChatFormatting.GOLD))))
                 .then(Commands.literal("unknown")
                         .then(Commands.literal("floor").executes(c -> act(c, Chests::unknownFloor)))
@@ -129,7 +137,7 @@ public final class KismetTestKit implements ModInitializer {
                         Text.plain(p, "[NPC] Mort: Here, I found this map when I first entered the dungeon.", ChatFormatting.YELLOW);
                     });
                 })))
-                .then(Commands.literal("lobby").executes(c -> act(c, KismetTestKit::changeLobby)))
+                .then(Commands.literal("lobby").executes(c -> act(c, TycheTestKit::changeLobby)))
                 .then(Commands.literal("reopen").executes(c -> act(c, Chests::reopen)))
                 .then(Commands.literal("quiet")
                         .then(Commands.literal("on").executes(c -> act(c, p -> Chests.quiet = true)))
@@ -137,6 +145,28 @@ public final class KismetTestKit implements ModInitializer {
                 .then(Commands.literal("goback")
                         .then(Commands.literal("on").executes(c -> act(c, p -> Chests.goBack = true)))
                         .then(Commands.literal("off").executes(c -> act(c, p -> Chests.goBack = false))))
+                .then(Commands.literal("lag")
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 100)).executes(c -> act(c, p -> MockMenu.lag = IntegerArgumentType.getInteger(c, "ticks")))))
+                .then(Commands.literal("tps")
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 20)).executes(c -> act(c, p -> MockMenu.tps = IntegerArgumentType.getInteger(c, "ticks")))))
+                .then(Commands.literal("nokey")
+                        .then(Commands.literal("on").executes(c -> act(c, p -> Chests.noKey = true)))
+                        .then(Commands.literal("off").executes(c -> act(c, p -> Chests.noKey = false))))
+                .then(Commands.literal("kuudrakeys")
+                        .then(Commands.literal("on").executes(c -> act(c, p -> Chests.kuudraKeys = true)))
+                        .then(Commands.literal("off").executes(c -> act(c, p -> Chests.kuudraKeys = false)))
+                        .then(Commands.argument("tier", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(KuudraTables.all().keySet(), b))
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1, 64)).executes(c -> {
+                                    KuudraTables.Tier tier = KuudraTables.tier(StringArgumentType.getString(c, "tier").toUpperCase(Locale.ROOT));
+                                    return tier == null ? 0 : act(c, p -> Kismets.kuudraKeys(p, tier, IntegerArgumentType.getInteger(c, "amount")));
+                                }))))
+                .then(Commands.literal("nokismet")
+                        .then(Commands.literal("on").executes(c -> act(c, p -> Chests.noKismet = true)))
+                        .then(Commands.literal("off").executes(c -> act(c, p -> Chests.noKismet = false))))
+                .then(Commands.literal("keys").then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
+                        .executes(c -> act(c, p -> Kismets.keys(p, IntegerArgumentType.getInteger(c, "amount"))))))
+                .then(Commands.literal("sackkeys").then(Commands.argument("amount", IntegerArgumentType.integer(0, 20_000))
+                        .executes(c -> act(c, p -> Kismets.storedKeys = IntegerArgumentType.getInteger(c, "amount")))))
                 .then(Commands.literal("helmet")
                         .then(Commands.literal("double").executes(c -> act(c, p -> Chests.helmet = "JACKPOT! You just DOUBLED")))
                         .then(Commands.literal("delete").executes(c -> act(c, p -> Chests.helmet = "WOMP WOMP! You just DELETED")))
@@ -201,7 +231,10 @@ public final class KismetTestKit implements ModInitializer {
                     Meters.reset(p);
                     SlayerMeters.reset(p);
                     Chests.helmet = null;
-                    Chests.goBack = false;
+                    Chests.goBack = Chests.kuudraKeys = Chests.noKey = Chests.noKismet = false;
+                    Kismets.storedKeys = 9;
+                    MockMenu.lag = 0;
+                    MockMenu.tps = 20;
                     Boosts.reset(p);
                     Npcs.clear();
                     TabList.hide(p);

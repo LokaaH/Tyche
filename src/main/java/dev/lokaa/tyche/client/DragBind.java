@@ -14,7 +14,7 @@ public final class DragBind {
     private static InputConstants.Key bound = null;
 
     private static InputConstants.Key bound() {
-        String now = KismetClient.settings().dragButton;
+        String now = TycheClient.settings().dragButton;
         if (now.equals(name)) return bound;
         name = now;
         try {

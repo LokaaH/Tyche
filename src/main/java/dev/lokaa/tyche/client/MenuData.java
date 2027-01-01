@@ -31,21 +31,21 @@ public final class MenuData {
 
     /** The floor set for every dungeon chest until the game restarts, or null. */
     public static String forcedFloor() {
-        return KismetClient.floorOverride;
+        return TycheClient.floorOverride;
     }
 
     public static void forceFloor(String id) {
-        KismetClient.floorOverride = id;
+        TycheClient.floorOverride = id;
         Overlay.invalidate();
     }
 
     /** The same for the Kuudra tier. */
     public static String forcedTier() {
-        return KismetClient.kuudraOverride;
+        return TycheClient.kuudraOverride;
     }
 
     public static void forceTier(String id) {
-        KismetClient.kuudraOverride = id;
+        TycheClient.kuudraOverride = id;
         Overlay.invalidate();
     }
 
@@ -92,7 +92,7 @@ public final class MenuData {
     }
 
     private static Meter read(LootTables.Floor floor) {
-        RngMeterState st = KismetClient.meter(floor.id());
+        RngMeterState st = TycheClient.meter(floor.id());
         if (st.stored < 0) return new Meter(-1, false, null, -1, false, null, -1, false, null, false);
         String selected = null;
         int selectedPct = -1;
@@ -102,9 +102,9 @@ public final class MenuData {
             double required = st.required(floor.id(), it != null ? it.tag() : st.chosen());
             if (required > 0) selectedPct = st.percent(required);
         }
-        RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, KismetClient.settings(), KismetClient.book());
+        RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, TycheClient.settings(), TycheClient.book());
         boolean loading = RngMeterTracker.loadPrices(floor, ranking) > 0;
-        boolean prices = ranking.preferred() != null || KismetClient.prices().bazaarLoaded();
+        boolean prices = ranking.preferred() != null || TycheClient.prices().bazaarLoaded();
         // As in the chat: without a drop of the player's own, prices alone pick it.
         boolean failed = st.known() && st.chosen() == null && RngMeterTracker.pricesFailed(ranking) > 0;
         RngMeterAdvisor.Advice advice = loading || !prices || failed ? null : RngMeterAdvisor.advise(floor, st, ranking);

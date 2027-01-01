@@ -1,8 +1,8 @@
 package dev.lokaa.tyche.client.menu;
 
-import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.MenuData;
 import dev.lokaa.tyche.client.TrackerWatcher;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.draw.Icon;
 import dev.lokaa.tyche.config.ConfigIO;
 import dev.lokaa.tyche.core.Argb;
@@ -244,7 +244,7 @@ final class Rows {
         }
 
         private DropBoosts boosts() {
-            return KismetClient.settings().boosts;
+            return TycheClient.settings().boosts;
         }
 
         @Override
@@ -294,7 +294,7 @@ final class Rows {
         }
 
         private static String dyes() {
-            return KismetClient.settings().vincent.describe(System.currentTimeMillis());
+            return TycheClient.settings().vincent.describe(System.currentTimeMillis());
         }
 
         @Override
@@ -326,8 +326,8 @@ final class Rows {
 
         @Override
         String help() {
-            PriceBook.KismetPrice k = KismetClient.book().kismet();
-            boolean loaded = KismetClient.prices().bazaarLoaded(), failed = KismetClient.prices().bazaarFailed();
+            PriceBook.KismetPrice k = TycheClient.book().kismet();
+            boolean loaded = TycheClient.prices().bazaarLoaded(), failed = TycheClient.prices().bazaarFailed();
             if (k == null) return failed ? "Couldn't load, trying again" : loaded ? "The Bazaar has no price for it" : "Loading";
             // The last one known can be from an earlier session.
             return failed || !loaded ? "From " + PriceBook.age(k.at()) + (failed ? ", retrying" : ", loading") : "Updated " + PriceBook.age(k.at());
@@ -336,23 +336,23 @@ final class Rows {
         @Override
         String detail() {
             // An older price can show while none could be fetched, and then this says why.
-            if (!KismetClient.prices().bazaarLoaded() && !(KismetClient.prices().bazaarFailed() && KismetClient.book().kismet() != null)) return "";
-            String status = KismetClient.prices().status().replaceFirst("^Prices: ", "");
+            if (!TycheClient.prices().bazaarLoaded() && !(TycheClient.prices().bazaarFailed() && TycheClient.book().kismet() != null)) return "";
+            String status = TycheClient.prices().status().replaceFirst("^Prices: ", "");
             return Character.toUpperCase(status.charAt(0)) + status.substring(1) + ".";
         }
 
         @Override
         float controlWidth() {
-            return KismetClient.book().kismet() != null ? 154 : 17;
+            return TycheClient.book().kismet() != null ? 154 : 17;
         }
 
         @Override
         void control(float right, float middle) {
-            Settings s = KismetClient.settings();
-            PriceBook.KismetPrice k = KismetClient.book().kismet();
+            Settings s = TycheClient.settings();
+            PriceBook.KismetPrice k = TycheClient.book().kismet();
             if (System.currentTimeMillis() - askedAt > 1000) {
                 askedAt = System.currentTimeMillis();
-                KismetClient.prices().refreshBazaar(s);
+                TycheClient.prices().refreshBazaar(s);
             }
             if (k != null) {
                 float x = right - controlWidth();
@@ -360,7 +360,7 @@ final class Rows {
                 price("Buy order", fmtCoins(k.buyOrder(), false), x + 62, middle, s.kismetManualPrice == null && s.kismetMode == Settings.KismetMode.BUY_ORDER);
             }
             m.iconButton("refresh", Icon.REFRESH, right - 17, middle - 8.5f, 17, "Fetch prices now", () -> {
-                KismetClient.prices().refreshIfStale(s, null, null, true);
+                TycheClient.prices().refreshIfStale(s, null, null, true);
                 m.say("Fetching Bazaar prices.", null, null);
             });
         }
@@ -400,10 +400,10 @@ final class Rows {
             Double was = prices.remove(key);
             m.clearError(id);
             if (was == null) return;
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
             m.say("Removed your price for " + label + ".", "Undo", () -> {
                 prices.put(key, was);
-                KismetClient.saveSettings();
+                TycheClient.saveSettings();
             });
         }
 
@@ -426,15 +426,15 @@ final class Rows {
                 } catch (IllegalArgumentException e) {
                     return e.getMessage();
                 }
-                KismetClient.saveSettings();
+                TycheClient.saveSettings();
                 return null;
             });
         }
     }
 
     static Row key(MenuScreen m, KuudraTables.Tier tier) {
-        Row row = new Coins(m, "key:" + tier.id(), tier.name() + " key", KismetClient.settings().kuudraKeyCost, tier.id(),
-                () -> KismetClient.prices().bazaarLoaded() ? "Now " + fmtCoins(KuudraKey.calculated(tier, KismetClient.settings(), KismetClient.book()), false) : "Loading");
+        Row row = new Coins(m, "key:" + tier.id(), tier.name() + " key", TycheClient.settings().kuudraKeyCost, tier.id(),
+                () -> TycheClient.prices().bazaarLoaded() ? "Now " + fmtCoins(KuudraKey.calculated(tier, TycheClient.settings(), TycheClient.book()), false) : "Loading");
         return row.words("kuudra key cost price").more("Type what a key costs you to count that instead of live prices.");
     }
 
@@ -626,7 +626,7 @@ final class Rows {
 
         @Override
         String covers() {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             return floors(s) + period(s.trackerPeriod);
         }
 
@@ -659,7 +659,7 @@ final class Rows {
 
         @Override
         String covers() {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             return (s.trackedTier() == null ? "All tiers" : s.trackedTier()) + period(s.kuudraTrackerPeriod);
         }
 
@@ -681,7 +681,7 @@ final class Rows {
         m.c.centered(label, x, w, y + 6.5f, 7.2f, true, on ? Argb.textOn(Theme.accent()) : over ? Theme.TEXT : Theme.MUTED);
         m.click(id, x, y, w, 13, () -> {
             run.run();
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         });
     }
 
@@ -702,13 +702,13 @@ final class Rows {
 
         @Override
         boolean changed() {
-            return KismetClient.settings().trackedTier() != null;
+            return TycheClient.settings().trackedTier() != null;
         }
 
         @Override
         void reset() {
-            KismetClient.settings().kuudraTrackerTier = Settings.ALL_FLOORS;
-            KismetClient.saveSettings();
+            TycheClient.settings().kuudraTrackerTier = Settings.ALL_FLOORS;
+            TycheClient.saveSettings();
         }
 
         @Override
@@ -718,7 +718,7 @@ final class Rows {
 
         @Override
         void control(float right, float middle) {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             float x = right - controlWidth(), y = middle - 6.5f;
             chip(m, "tiers:ALL", "All", x, y, ALL, s.trackedTier() == null, () -> s.kuudraTrackerTier = Settings.ALL_FLOORS);
             x += ALL + 3;
@@ -754,14 +754,14 @@ final class Rows {
 
         @Override
         boolean changed() {
-            return KismetClient.settings().trackedFloor() != null;
+            return TycheClient.settings().trackedFloor() != null;
         }
 
         @Override
         void reset() {
-            KismetClient.settings().trackerFloor = Settings.ALL_FLOORS;
-            KismetClient.settings().trackerMaster = false;
-            KismetClient.saveSettings();
+            TycheClient.settings().trackerFloor = Settings.ALL_FLOORS;
+            TycheClient.settings().trackerMaster = false;
+            TycheClient.saveSettings();
         }
 
         private static final List<SettingInfo.Choice> MODES = List.of(new SettingInfo.Choice("ALL", "All", "Every floor of both modes"),
@@ -774,14 +774,14 @@ final class Rows {
 
         @Override
         void control(float right, float middle) {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             int mode = s.trackedFloor() == null ? 0 : s.trackerMaster ? 2 : 1;
             m.segments(id, MODES, MODES.get(mode), right, middle - 10, value -> {
                 if (value.equals("ALL")) {
                     s.trackerFloor = Settings.ALL_FLOORS;
                     s.trackerMaster = false;
                 } else s.trackMode(value.equals("MASTER"));
-                KismetClient.saveSettings();
+                TycheClient.saveSettings();
             });
             float x = right - CHIP * 7 - 3 * 6, y = middle + 5;
             for (int i = 1; i <= 7; i++) {
@@ -845,7 +845,7 @@ final class Rows {
 
         @Override
         void control(float right, float middle) {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             String[] colors = {s.markOpen, s.markOpened, s.markDone, s.markKey}, names = {"Open", "Opened", "Done", "Key"};
             for (int i = 0; i < 4; i++) {
                 float x = right - 34 * (4 - i) + 8;

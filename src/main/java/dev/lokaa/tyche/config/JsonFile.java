@@ -28,7 +28,7 @@ public final class JsonFile {
     private static final long CLOSE_MS = 10_000;
     private static final int TRIES = 5;
     private static final long WAIT_MS = 100;
-    /** Files that are there but couldn't be opened. */
+    /** Files that are there but couldn't be opened, by their whole path as in the queue. */
     private static final Set<Path> UNSEEN = ConcurrentHashMap.newKeySet();
     private static final SaveQueue QUEUE = new SaveQueue(JsonFile::replace);
 
@@ -61,9 +61,9 @@ public final class JsonFile {
         String text;
         try {
             text = text(file, from);
-            UNSEEN.remove(file);
+            UNSEEN.remove(SaveQueue.key(file));
         } catch (IOException e) {
-            UNSEEN.add(file);
+            UNSEEN.add(SaveQueue.key(file));
             LOG.warn("Couldn't open {}, starting over. The old file will be kept as {}: {}", file, broken(file).getFileName(), e.toString());
             return null;
         }
@@ -140,9 +140,9 @@ public final class JsonFile {
      */
     static void replace(Path file, String text) throws IOException {
         // What it holds was never read, so it is only replaced once there is a copy. Until that works, the save is tried again.
-        if (UNSEEN.contains(file)) {
+        if (UNSEEN.contains(SaveQueue.key(file))) {
             if (Files.exists(file)) Files.copy(file, broken(file), StandardCopyOption.REPLACE_EXISTING);
-            UNSEEN.remove(file);
+            UNSEEN.remove(SaveQueue.key(file));
         }
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         Files.createDirectories(file.getParent());

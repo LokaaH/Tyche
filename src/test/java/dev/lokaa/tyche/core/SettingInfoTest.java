@@ -30,9 +30,19 @@ class SettingInfoTest {
     void everyEntryIsASetting() {
         List<String> listed = SettingInfo.list(ConfigIO.settableFields()).stream().map(SettingInfo::field).toList();
         assertEquals(ConfigIO.settableFields().stream().filter(f -> !SettingInfo.hidden(f)).count(), listed.size());
-        for (MenuCategory c : MenuCategory.values()) {
+        for (MenuCategory c : MenuCategory.all()) {
             assertTrue(SettingInfo.list(ConfigIO.settableFields()).stream().anyMatch(i -> i.category() == c), c + " is empty");
         }
+    }
+
+    /** The page for settings from elsewhere is only there once it has a name. */
+    @Test
+    void theExtraCategoryNeedsAName() {
+        assertFalse(MenuCategory.all().contains(MenuCategory.EXTRA));
+        MenuCategory.call("Extra", "Something else");
+        assertEquals(List.of(MenuCategory.values()), MenuCategory.all());
+        MenuCategory.call(null, null);
+        assertFalse(MenuCategory.EXTRA.shown());
     }
 
     @Test
@@ -63,7 +73,7 @@ class SettingInfoTest {
         }
         for (CommandInfo c : CommandInfo.ALL) assertTrue(c.what().split(" ").length <= 9, c.usage() + ": " + c.what());
         assertTrue(CommandInfo.ALL.stream().filter(CommandInfo::important).count() <= 8, "/tyche help fills the chat");
-        for (MenuCategory c : MenuCategory.values()) assertTrue(c.about.split(" ").length <= 7, c + ": " + c.about);
+        for (MenuCategory c : MenuCategory.all()) assertTrue(c.about.split(" ").length <= 7, c + ": " + c.about);
     }
 
     /** What the menu starts with and every choice it offers is something the setting accepts and shows again. */

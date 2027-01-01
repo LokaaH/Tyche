@@ -1,7 +1,7 @@
 package dev.lokaa.tyche.client.menu;
 
 import com.google.gson.Gson;
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.config.JsonFile;
 import dev.lokaa.tyche.core.MenuCategory;
 import net.fabricmc.loader.api.FabricLoader;
@@ -14,7 +14,7 @@ import java.util.TreeSet;
 final class MenuMemory {
 
     private static final Gson GSON = new Gson();
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve(KismetClient.MOD_ID + "-menu.json");
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve(TycheClient.MOD_ID + "-menu.json");
     private static MenuMemory instance = null;
 
     MenuCategory category = MenuCategory.GENERAL;
@@ -38,7 +38,7 @@ final class MenuMemory {
     }
 
     private MenuMemory check() {
-        if (category == null) category = MenuCategory.GENERAL;
+        if (category == null || !category.shown()) category = MenuCategory.GENERAL;
         if (open == null) open = new TreeSet<>();
         if (closed == null) closed = new TreeSet<>();
         if (!(scroll >= 0)) scroll = 0;

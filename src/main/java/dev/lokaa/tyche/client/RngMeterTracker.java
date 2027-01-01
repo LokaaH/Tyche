@@ -37,6 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Keeps every floor's and slayer's RNG meter up to date without the player typing anything: exact numbers whenever an RNG
@@ -73,7 +74,7 @@ public final class RngMeterTracker {
         applyToSettings(false);
 
         // Runs before other mods' listeners, some of which hide the end-of-run lines.
-        Identifier early = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "rng_meter");
+        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "rng_meter");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (!overlay) onChat(message.getString());
@@ -110,7 +111,7 @@ public final class RngMeterTracker {
     }
 
     /** Stands for the profile until Hypixel names it. */
-    private static String unnamed() {
+    static String unnamed() {
         return account() + "/unknown";
     }
 
@@ -129,9 +130,9 @@ public final class RngMeterTracker {
 
     private static Store check(Store s) {
         if (s.profiles == null) s.profiles = new HashMap<>();
-        s.profiles.values().removeIf(java.util.Objects::isNull);
+        s.profiles.values().removeIf(Objects::isNull);
         for (Map<String, RngMeterState> p : s.profiles.values()) {
-            p.values().removeIf(java.util.Objects::isNull);
+            p.values().removeIf(Objects::isNull);
             p.values().forEach(RngMeterState::normalise);
         }
         return s;
@@ -143,13 +144,13 @@ public final class RngMeterTracker {
 
     /** Feeds the captured meters of the profile being played to the reroll maths, and switches to its loot boosts. */
     static void applyToSettings(boolean resetUnread) {
-        if (KismetClient.settings().useProfile(profileKey(), unnamed())) {
-            KismetClient.saveSettings();
-            ChestQuality.warmUp(KismetClient.settings());
+        if (TycheClient.settings().useProfile(profileKey(), unnamed())) {
+            TycheClient.saveSettings();
+            ChestQuality.warmUp(TycheClient.settings());
         }
         for (LootTables.Floor floor : LootTables.all().values()) {
             RngMeterState st = state(floor.id());
-            Settings.FloorSettings fs = KismetClient.settings().floor(floor.id());
+            Settings.FloorSettings fs = TycheClient.settings().floor(floor.id());
             if (!st.known()) {
                 if (resetUnread) {
                     fs.rngTarget = "NONE";
@@ -193,7 +194,7 @@ public final class RngMeterTracker {
         }
         if (!changed) return;
         changed();
-        if (LootTables.floor(floorId) != null) ChestQuality.warmUp(KismetClient.settings(), floorId, null);
+        if (LootTables.floor(floorId) != null) ChestQuality.warmUp(TycheClient.settings(), floorId, null);
     }
 
     private static List<ChestReading.ChestItem> items(AbstractContainerScreen<?> screen) {
@@ -255,7 +256,7 @@ public final class RngMeterTracker {
     // ---- chat ----
 
     private static void onChat(String message) {
-        KismetClient.runReroll().chat(message);
+        TycheClient.runReroll().chat(message);
         BoostGuide.onChat(message);
         SoundWatcher.chat(message);
         String profile = RngMeterReader.profileId(message);
@@ -296,7 +297,7 @@ public final class RngMeterTracker {
             if (it == null && "Enchanted Book Bundle".equals(chosen.item())) state(floor.id()).selected = null;
             else state(floor.id()).choose(it, chosen.item(), System.currentTimeMillis());
             changed();
-            if (Slayers.of(floor.id()) == null) ChestQuality.warmUp(KismetClient.settings(), floor.id(), null);
+            if (Slayers.of(floor.id()) == null) ChestQuality.warmUp(TycheClient.settings(), floor.id(), null);
             return;
         }
         if (slayerChat(message)) return;
@@ -304,11 +305,11 @@ public final class RngMeterTracker {
         if (run == null) return;
         LootTables.Floor floor = LootTables.floor(run.floor());
         if (floor == null) return;
-        KismetClient.runEnded(floor.id(), run.score(), run.grade());
+        TycheClient.runEnded(floor.id(), run.score(), run.grade());
         RngMeterState st = state(floor.id());
-        st.addRun(run.score(), run.grade(), KismetClient.settings().boosts.meterFill());
+        st.addRun(run.score(), run.grade(), TycheClient.settings().boosts.meterFill());
         changed();
-        ChestQuality.warmUp(KismetClient.settings(), floor.id(), run.grade());
+        ChestQuality.warmUp(TycheClient.settings(), floor.id(), run.grade());
         SoundWatcher.runEnded(floor.id(), run.score(), run.grade(), describe(floor, st), st.known() && st.hasSelection() ? dropName(floor, st) : null);
         dropTold = false;
         // Waits for the rest of the summary, and for a "Reselected" line if the drop was in this run.
@@ -325,7 +326,7 @@ public final class RngMeterTracker {
     /** What a line says about slayers. Returns whether it was about them. */
     private static boolean slayerChat(String message) {
         if (message.contains("Magic Find")) {
-            QUESTS.sidebar(KismetClient.sidebar());
+            QUESTS.sidebar(TycheClient.sidebar());
             SlayerWatch.Quest quest = QUESTS.last();
             int magicFind = quest == null ? -1 : SlayerWatch.magicFind(quest.slayer(), message);
             if (magicFind < 0) return false;
@@ -344,17 +345,17 @@ public final class RngMeterTracker {
             if (st.storedNow(done.stored())) changed();
             return true;
         }
-        QUESTS.sidebar(KismetClient.sidebar());
+        QUESTS.sidebar(TycheClient.sidebar());
         SlayerWatch.Quest quest = QUESTS.last();
         int tier = quest != null && quest.slayer() == slayer ? quest.tier() : 0;
         st.level = done.level();
         double xp = slayer.xp(tier);
         if (xp > 0) st.tier = tier;
         // The line with the exact number comes right after this one, if it does.
-        st.addBoss(xp * KismetClient.settings().boosts.meterFill());
+        st.addBoss(xp * TycheClient.settings().boosts.meterFill());
         changed();
         // The low tiers don't fill the meter, so there is nothing to say after them.
-        if (tier > 0 && xp == 0 || !KismetClient.settings().slayerMeters) return true;
+        if (tier > 0 && xp == 0 || !TycheClient.settings().slayerMeters) return true;
         noticeFloor = slayer.meter();
         noticeInTicks = 60;
         dropTold = false;
@@ -371,9 +372,9 @@ public final class RngMeterTracker {
     /** The sounds of the run that just ended say that the selected drop fell: takes it off the meter and tells the player. */
     static void dropped(RngMeterNotice n) {
         if (noticeFloor != null) takeOff(noticeFloor);
-        if (Minecraft.getInstance().player == null || !KismetClient.settings().rngDropAlert) return;
+        if (Minecraft.getInstance().player == null || !TycheClient.settings().rngDropAlert) return;
         say(null, n);
-        if (!KismetClient.settings().rngAlerts) return;
+        if (!TycheClient.settings().rngAlerts) return;
         alert(n, ChatFormatting.LIGHT_PURPLE);
         dropTold = true;
     }
@@ -408,12 +409,12 @@ public final class RngMeterTracker {
 
     /** How many drops that could be the best have no price because it failed to load. */
     static int pricesFailed(RngMeterAdvisor.Ranking ranking) {
-        Settings s = KismetClient.settings();
-        return KismetClient.prices().pricesFailed(s, RngMeterAdvisor.contenders(ranking, s, KismetClient.book()));
+        Settings s = TycheClient.settings();
+        return TycheClient.prices().pricesFailed(s, RngMeterAdvisor.contenders(ranking, s, TycheClient.book()));
     }
 
     private static RngMeterAdvisor.Ranking rank(LootTables.Floor floor) {
-        return RngMeterAdvisor.rank(floor, state(floor.id()), KismetClient.settings(), KismetClient.book());
+        return RngMeterAdvisor.rank(floor, state(floor.id()), TycheClient.settings(), TycheClient.book());
     }
 
     /**
@@ -422,9 +423,9 @@ public final class RngMeterTracker {
      * to be called again.
      */
     static int loadPrices(LootTables.Floor floor, RngMeterAdvisor.Ranking ranking) {
-        Settings s = KismetClient.settings();
-        PriceFetcher prices = KismetClient.prices();
-        List<LootItem> first = RngMeterAdvisor.contenders(ranking, s, KismetClient.book());
+        Settings s = TycheClient.settings();
+        PriceFetcher prices = TycheClient.prices();
+        List<LootItem> first = RngMeterAdvisor.contenders(ranking, s, TycheClient.book());
         prices.refreshAverages(s, first, RngMeterAdvisor.drops(floor, state(floor.id())));
         int left = prices.averagesLoading(s, first);
         if (ranking.ready()) return left;
@@ -434,7 +435,7 @@ public final class RngMeterTracker {
 
     /** Tells the player when the wrong drop is selected, and when the meter should be switched off, claimed or switched back on. */
     private static void notifyAfterRun(LootTables.Floor floor) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (!s.rngMessages) return;
         RngMeterState st = state(floor.id());
         RngMeterAdvisor.Ranking ranking = rank(floor);

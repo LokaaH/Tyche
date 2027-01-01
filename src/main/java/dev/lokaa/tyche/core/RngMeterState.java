@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** What the mod knows about one floor's or slayer's RNG meter on one profile. Saved as JSON, so fields stay simple. */
@@ -176,7 +177,7 @@ public class RngMeterState {
         if (required == null) required = new HashMap<>();
         if (offered == null) offered = new HashSet<>();
         if (heardDrops == null) heardDrops = new ArrayList<>();
-        heardDrops.removeIf(java.util.Objects::isNull);
+        heardDrops.removeIf(Objects::isNull);
         if (!(runScore > 0)) runScore = DEFAULT_RUN_SCORE;
     }
 }

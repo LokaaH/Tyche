@@ -23,7 +23,7 @@ public final class BehindMenu {
     private static boolean drawn = false;
 
     static void init() {
-        Identifier last = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "dragged");
+        Identifier last = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "dragged");
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof AbstractContainerScreen<?> menu)) return;
             ScreenEvents.afterBackground(screen).register((s, g, mouseX, mouseY, delta) -> {

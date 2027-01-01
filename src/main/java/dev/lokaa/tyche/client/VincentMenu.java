@@ -17,12 +17,12 @@ final class VincentMenu {
         long now = System.currentTimeMillis();
         if (!Every.due(now, lastRead, READ_EVERY_MS)) return;
         lastRead = now;
-        VincentDyes seen = VincentDyes.read(BoostGuide.items(screen)), known = KismetClient.settings().vincent;
+        VincentDyes seen = VincentDyes.read(BoostGuide.items(screen)), known = TycheClient.settings().vincent;
         if (seen == null) return;
         boolean worked = !known.outdated();
         if (!known.take(seen)) return;
-        if (worked && known.outdated()) KismetClient.LOG.warn("Vincent's dyes can't be worked out any more, so they only count when /dyes shows them");
-        KismetClient.saveSettings();
+        if (worked && known.outdated()) TycheClient.LOG.warn("Vincent's dyes can't be worked out any more, so they only count when /dyes shows them");
+        TycheClient.saveSettings();
         Overlay.invalidate();
     }
 }

@@ -553,8 +553,8 @@ public final class CroesusRuns {
     }
 
     /** Ids of everything in the chests that a key could still open, to look their prices up. */
-    public static Set<String> tags(Run run, Settings s, PriceBook prices) {
-        return takesKey(run) ? CroesusProfits.tags(run.floor, chests(run), s, prices) : Set.of();
+    public static Set<String> tags(Run run) {
+        return takesKey(run) ? CroesusProfits.tags(run.floor, chests(run)) : Set.of();
     }
 
     /** Ids of everything that a reroll of one of those chests could bring. None once the reroll is used. */
@@ -563,7 +563,7 @@ public final class CroesusRuns {
         Set<String> out = new TreeSet<>();
         for (ChestReading c : run.chests.values()) {
             LootTables.Floor table = LootTables.chest(run.floor, c.title());
-            if (table != null) for (LootItem it : table.items()) if (it.market() != LootItem.Market.NONE) out.add(it.tag());
+            if (table != null) out.addAll(table.soldTags());
         }
         return out;
     }
@@ -576,7 +576,7 @@ public final class CroesusRuns {
         if (!takesKey(run)) return false;
         if (CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked).best() != null) return true;
         if (run.rerolled) return false;
-        if (Stream.concat(tags(run, s, prices).stream(), tables(run).stream()).anyMatch(t -> loading.test(t) || unchecked.test(t))) return false;
+        if (Stream.concat(tags(run).stream(), tables(run).stream()).anyMatch(t -> loading.test(t) || unchecked.test(t))) return false;
         RunChests chests = new RunChests();
         chests.graded(run.grade);
         chests.bought(run.opened.isEmpty() ? "" : run.opened.get(0));

@@ -57,4 +57,17 @@ class JsonFileTest {
         assertTrue(JsonFile.writeNow(file, GSON, json("{}")));
         assertEquals(OLD, Files.readString(kept), "the copy is of the first one");
     }
+
+    /** Started without a folder of its own, the game names its files from where it runs. */
+    @Test
+    void aLockedFileIsKeptHoweverItsPathIsWritten() throws IOException {
+        Path file = Files.writeString(dir.resolve("tracker.json"), OLD), same = dir.resolve("other").resolve("..").resolve("tracker.json");
+        Files.createDirectories(dir.resolve("other"));
+        assertNull(JsonFile.read(same, GSON, JsonObject.class, j -> j, f -> {
+            throw new IOException("locked");
+        }));
+        assertTrue(JsonFile.writeNow(same, GSON, json(NEW)));
+        assertEquals(NEW, Files.readString(file));
+        assertEquals(OLD, Files.readString(dir.resolve("tracker.json.broken")));
+    }
 }

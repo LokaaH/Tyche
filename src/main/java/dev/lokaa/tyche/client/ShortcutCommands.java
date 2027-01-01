@@ -15,7 +15,7 @@ final class ShortcutCommands {
 
     static void register(CommandDispatcher<FabricClientCommandSource> d) {
         Shortcuts.all().forEach((shortcut, command) ->
-                d.register(ClientCommands.literal(shortcut).requires(s -> KismetClient.settings().shortcuts).executes(c -> {
+                d.register(ClientCommands.literal(shortcut).requires(s -> TycheClient.settings().shortcuts).executes(c -> {
                     c.getSource().getPlayer().connection.sendCommand(command);
                     return 1;
                 })));

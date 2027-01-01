@@ -274,7 +274,7 @@ final class TrackerBox {
     static Part choice(String text, int group, boolean chosen, Runnable set) {
         return new Part(text, Theme.MUTED, group, null, chosen, () -> {
             set.run();
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         });
     }
 

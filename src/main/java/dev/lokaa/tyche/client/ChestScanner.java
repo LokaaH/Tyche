@@ -227,19 +227,19 @@ public final class ChestScanner {
             KuudraTables.Tier tier = KuudraKey.tier(name(stack));
             if (tier == null) continue;
             Double coins = tier.key().shopCoins(lore(stack).stream().map(ChestDetector::plain).toList());
-            if (coins != null && !coins.equals(KismetClient.settings().kuudraShopCoins.put(tier.id(), coins))) changed = true;
+            if (coins != null && !coins.equals(TycheClient.settings().kuudraShopCoins.put(tier.id(), coins))) changed = true;
         }
-        if (changed) KismetClient.saveSettings();
+        if (changed) TycheClient.saveSettings();
     }
 
     /** Remembers the player's level of Cooled Forges, if this menu is the Essence Shop that sells it. */
     static void readForges(AbstractContainerScreen<?> screen) {
         if (!BoostReader.sellsPerks(screen.getTitle().getString())) return;
         Integer level = BoostReader.forges(BoostGuide.items(screen));
-        DropBoosts boosts = KismetClient.settings().boosts;
+        DropBoosts boosts = TycheClient.settings().boosts;
         if (level == null || level.equals(boosts.cooledForges)) return;
         boosts.cooledForges = level;
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
     }
 
     static List<String> lore(ItemStack stack) {

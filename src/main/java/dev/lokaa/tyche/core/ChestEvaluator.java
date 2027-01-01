@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,14 +58,26 @@ public final class ChestEvaluator {
     private static final String SHARD_READ = "SHARD";
     private static final Pattern ESSENCE = Pattern.compile("^(\\w+) Essence(?: x(\\d+))?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern SHARD = Pattern.compile("^(.+) Shard(?: x\\d+)?$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern COUNT_SUFFIX = Pattern.compile("\\s+x\\d+$");
-    private static final Pattern COUNT = Pattern.compile("\\sx(\\d+)$");
 
-    /** Lower-case letters and digits only, without an "x40" at the end. Runs for every line of lore, so no regex by default. */
+    /** What a regex takes for a space. */
+    private static final String SPACES = " \t\n\u000B\f\r";
+
+    /**
+     * Where the number of an "x40" at the end of a name starts, or -1 without one. Every item of a chest is asked for it several times a
+     * second, so there is no regex here or in {@link #norm}.
+     */
+    private static int countAt(String name) {
+        int at = name.length();
+        while (at > 0 && name.charAt(at - 1) >= '0' && name.charAt(at - 1) <= '9') at--;
+        return at < name.length() && at >= 2 && name.charAt(at - 1) == 'x' && SPACES.indexOf(name.charAt(at - 2)) >= 0 ? at : -1;
+    }
+
+    /** Lower-case letters and digits only, without an "x40" at the end. */
     static String norm(String s) {
         if (s == null) return "";
         String t = s.trim();
-        if (!t.isEmpty() && Character.isDigit(t.charAt(t.length() - 1))) t = COUNT_SUFFIX.matcher(t).replaceAll("");
+        int count = countAt(t);
+        if (count >= 0) t = t.substring(0, count - 1);
         t = t.toLowerCase(Locale.ROOT);
         StringBuilder out = new StringBuilder(t.length());
         for (int i = 0; i < t.length(); i++) {
@@ -139,6 +152,21 @@ public final class ChestEvaluator {
         return chest.items().stream().filter(ci -> identify(floor, ci) == null).map(ChestEvaluator::extraTag).filter(Objects::nonNull).toList();
     }
 
+    /**
+     * Ids of the loot that {@link #evaluate} counts at a price of its own: all but what is guaranteed and what the mod doesn't know. They
+     * hang on no price, so this is for whoever only has to ask for those.
+     */
+    static Set<String> countedTags(LootTables.Floor floor, ChestReading chest) {
+        List<String> shards = GuaranteedLoot.floor(floor.table()).shards();
+        Set<String> out = new TreeSet<>();
+        for (ChestReading.ChestItem ci : chest.items()) {
+            LootItem it = identify(floor, ci);
+            String tag = it != null ? it.tag() : extraTag(ci);
+            if (it != null || tag != null && !GuaranteedLoot.isEssence(tag) && !shards.contains(tag)) out.add(tag);
+        }
+        return out;
+    }
+
     /** The item's name, with the enchantment for an enchanted book. Its lore starts with that, or with "Combinable in Anvil" above it. */
     public static String label(ChestReading.ChestItem ci) {
         String first = ci.lore().stream().map(String::trim).filter(l -> !l.isEmpty() && !l.equals("Combinable in Anvil")).findFirst().orElse("");
@@ -148,9 +176,8 @@ public final class ChestEvaluator {
     /** How many of the item there are: from an "x40" at the end of its name, else the stack size. */
     public static int count(ChestReading.ChestItem ci) {
         String name = ci.name() == null ? "" : ci.name().trim();
-        if (name.isEmpty() || !Character.isDigit(name.charAt(name.length() - 1))) return Math.max(1, ci.count());
-        Matcher m = COUNT.matcher(name);
-        return m.find() ? Integer.parseInt(m.group(1)) : Math.max(1, ci.count());
+        int at = countAt(name);
+        return at >= 0 ? Integer.parseInt(name.substring(at)) : Math.max(1, ci.count());
     }
 
     public static Evaluation evaluate(LootTables.Floor floor, Settings s, PriceBook prices, ChestReading chest) {

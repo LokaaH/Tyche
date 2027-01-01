@@ -10,10 +10,8 @@ import dev.lokaa.tyche.core.FloorDetector;
 import dev.lokaa.tyche.core.FloorMemory;
 import dev.lokaa.tyche.core.FloorPicker;
 import dev.lokaa.tyche.core.KuudraCalculator;
-import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootData;
 import dev.lokaa.tyche.core.LootItem;
-import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.RngMeterReader;
 import dev.lokaa.tyche.core.RngMeterState;
@@ -47,11 +45,11 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Client entry point. The mod reads screens, draws on top of them and can hold back a bad reroll: it never clicks or
- * moves items. It only sends a command to the server when you type or click one: a
+ * Client entry point. The mod reads screens, draws on top of them and can hold back a bad reroll. It never clicks
+ * in a menu or moves items. It only sends a command to the server when you type or click one: a
  * shortcut such as /m5 or /dh, or a chat link that opens a menu.
  */
-public final class KismetClient implements ClientModInitializer {
+public final class TycheClient implements ClientModInitializer {
 
     public static final String MOD_ID = "tyche";
     static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
@@ -150,10 +148,10 @@ public final class KismetClient implements ClientModInitializer {
         });
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, buildContext) -> {
-            KismetCommands.register(dispatcher);
+            TycheCommands.register(dispatcher);
             ShortcutCommands.register(dispatcher);
         });
-        LOG.info("Tyche loaded (never clicks for you)");
+        LOG.info("Tyche loaded");
     }
 
     /** Nothing of the mod runs on broken loot data: a missing or wrong table would only show as wrong advice. Says so once in the chat. */

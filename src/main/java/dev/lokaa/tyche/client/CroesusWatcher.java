@@ -3,7 +3,6 @@ package dev.lokaa.tyche.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.lokaa.tyche.config.JsonFile;
-import dev.lokaa.tyche.core.ChestDetector;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.CroesusEntry;
 import dev.lokaa.tyche.core.CroesusProfits;
@@ -21,6 +20,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Tells {@link CroesusRuns} which runs you finish and which chests you see and claim, and saves them for each SkyBlock
@@ -51,7 +51,7 @@ final class CroesusWatcher {
         if (saved != null) store = saved;
 
         // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "croesus");
+        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "croesus");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (!overlay) onChat(message.getString());
@@ -63,7 +63,7 @@ final class CroesusWatcher {
 
     private static Store check(Store s) {
         if (s.profiles == null) s.profiles = new HashMap<>();
-        s.profiles.values().removeIf(java.util.Objects::isNull);
+        s.profiles.values().removeIf(Objects::isNull);
         s.profiles.values().forEach(CroesusRuns::normalise);
         return s;
     }
@@ -131,7 +131,7 @@ final class CroesusWatcher {
             runs().rerolled(TrackerText.isKuudraChest(title) ? TrackerText.kuudraChest(title) : TrackerText.chest(title));
             changed = true;
         } else if (CroesusEntry.finishesKuudra(line)) {
-            finished(CroesusEntry.kuudraTier(KismetClient.sidebar()), null, null);
+            finished(CroesusEntry.kuudraTier(TycheClient.sidebar()), null, null);
         }
     }
 
@@ -150,7 +150,7 @@ final class CroesusWatcher {
         if (mc.gui.screen() == null) save();
         if (warnInTicks == 0 || mc.player == null || --warnInTicks > 0) return;
         String warning = runs().warning();
-        if (warning != null && KismetClient.settings().croesusCounter) {
+        if (warning != null && TycheClient.settings().croesusCounter) {
             Chat.line().text(warning, "oldest unclaimed run", Chat.WARN).send();
         }
     }

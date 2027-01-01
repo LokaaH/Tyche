@@ -3,7 +3,7 @@ package dev.lokaa.tyche.client.menu;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.GameInput;
 import dev.lokaa.tyche.client.HudPreview;
-import dev.lokaa.tyche.client.KismetClient;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.draw.Canvas;
 import dev.lokaa.tyche.client.draw.Icon;
 import dev.lokaa.tyche.core.Argb;
@@ -22,10 +22,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * A window of the menu and the controls in it. Screens draw themselves anew every frame in {@link #body}, and each control says
@@ -189,7 +190,7 @@ public abstract class MenuScreen extends Screen {
         if (holds("menuScale")) return;
         float gui = (float) minecraft.getWindow().getGuiScale();
         // At GUI scale 1 the small text would have too few pixels.
-        float wanted = (float) KismetClient.settings().menuScale * (gui < 2 ? 1.35f : 1);
+        float wanted = (float) TycheClient.settings().menuScale * (gui < 2 ? 1.35f : 1);
         float roomW = width - 12, roomH = height - 10;
         unit = Math.min(wanted, Math.min(roomW / MIN_W, roomH / MIN_H));
         winW = Math.clamp(width * 0.6f / unit, MIN_W, Math.max(MIN_W, Math.min(MAX_W, roomW / unit)));
@@ -502,20 +503,55 @@ public abstract class MenuScreen extends Screen {
      * @param set     called for every new value while it is dragged; {@code end} when it is let go
      */
     final void slider(String id, double value, SettingInfo.Slider range, float x, float middle, float w, String preview, DoubleConsumer set, Runnable end) {
-        float share = (float) Math.clamp((value - range.min()) / (range.max() - range.min()), 0, 1);
-        boolean held = drag != null && drag.id.equals(id), over = held || over(x - 4, middle - 7, w + 8, 14);
-        float knob = motion.fade(id + ":hover", over, 0.1f);
-        c.fill(x, middle - 1.7f, w, 3.4f, 1.7f, 0xFF3A4254);
-        if (share > 0) c.fill(x, middle - 1.7f, Math.max(3.4f, w * share), 3.4f, 1.7f, Theme.accent());
-        float r = 4.3f + 0.7f * knob;
-        c.fill(x + w * share - r, middle - r, r * 2, r * 2, r, Theme.KNOB);
+        float share = share(value, range);
+        knob(x + w * share, middle, track(id, x, middle, w, 0, share));
+        click(id + ":slider", x - 4, middle - 7, w + 8, 14, () -> drag = new Drag(id, preview, () -> set.accept(under(range, x, w)), end));
+    }
+
+    /**
+     * A slider with a handle for each end of a range. The one that is nearer to the mouse moves, and stops at the other.
+     *
+     * @param set called with both ends for every new value while one is dragged; {@code end} when it is let go
+     */
+    final void range(String id, double low, double high, SettingInfo.Slider range, float x, float middle, float w, BiConsumer<Double, Double> set, Runnable end) {
+        float from = share(low, range), to = share(high, range);
+        float r = track(id, x, middle, w, from, to);
+        knob(x + w * from, middle, r);
+        knob(x + w * to, middle, r);
         click(id + ":slider", x - 4, middle - 7, w + 8, 14, () -> {
-            drag = new Drag(id, preview, () -> {
-                double at = range.min() + Math.clamp((mx - x) / w, 0, 1) * (range.max() - range.min());
-                // The second rounding takes away what 0.1 can't hold exactly, such as in 0.7000000000000001.
-                set.accept(Math.clamp(Math.round(Math.round(at / range.step()) * range.step() * 100) / 100.0, range.min(), range.max()));
+            float at = (mx - x) / w, middleOf = (from + to) / 2;
+            // Where both lie on each other, the first move away from there tells which one it is.
+            Boolean[] upper = {low == high ? null : at > middleOf};
+            drag = new Drag(id, null, () -> {
+                double v = under(range, x, w);
+                if (upper[0] == null && v != low) upper[0] = v > low;
+                if (upper[0] == null) return;
+                if (upper[0]) set.accept(low, Math.max(v, low));
+                else set.accept(Math.min(v, high), high);
             }, end);
         });
+    }
+
+    private static float share(double value, SettingInfo.Slider range) {
+        return (float) Math.clamp((value - range.min()) / (range.max() - range.min()), 0, 1);
+    }
+
+    /** The slider's value where the mouse is. */
+    private double under(SettingInfo.Slider range, float x, float w) {
+        double at = range.min() + Math.clamp((mx - x) / w, 0, 1) * (range.max() - range.min());
+        // The second rounding takes away what 0.1 can't hold exactly, such as in 0.7000000000000001.
+        return Math.clamp(Math.round(Math.round(at / range.step()) * range.step() * 100) / 100.0, range.min(), range.max());
+    }
+
+    /** A slider's line, in colour between these shares of it. Returns how large its handles are, which grow under the mouse. */
+    private float track(String id, float x, float middle, float w, float from, float to) {
+        c.fill(x, middle - 1.7f, w, 3.4f, 1.7f, 0xFF3A4254);
+        if (to > 0) c.fill(x + w * from, middle - 1.7f, Math.max(3.4f, w * (to - from)), 3.4f, 1.7f, Theme.accent());
+        return 4.3f + 0.7f * motion.fade(id + ":hover", holds(id) || over(x - 4, middle - 7, w + 8, 14), 0.1f);
+    }
+
+    private void knob(float at, float middle, float r) {
+        c.fill(at - r, middle - r, r * 2, r * 2, r, Theme.KNOB);
     }
 
     /**

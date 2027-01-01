@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 public class UtilMixin {
 
     @ModifyReturnValue(method = "getNanos", at = @At("RETURN"))
-    private static long kismet$skipIdleTime(long nanos) {
+    private static long tyche$skipIdleTime(long nanos) {
         return nanos + TestClock.skipped();
     }
 }
