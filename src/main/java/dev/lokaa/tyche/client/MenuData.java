@@ -99,7 +99,7 @@ public final class MenuData {
         if (st.hasSelection()) {
             LootItem it = floor.item(st.selected);
             selected = it != null ? it.name() : st.selectedName != null ? st.selectedName : st.selected;
-            double required = st.required(floor.id(), it != null ? it.tag() : st.chosen());
+            double required = st.needed(floor);
             if (required > 0) selectedPct = st.percent(required);
         }
         RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, TycheClient.settings(), TycheClient.book());

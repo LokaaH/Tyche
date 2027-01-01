@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -290,5 +291,22 @@ class PriceBookTest {
         };
         assertEquals(500, book.sellOffer("BOOK", offer));
         assertEquals(900, book.sellOffer("BOOK", offer));
+    }
+
+    /** The thread that loads prices can take one away while a tracker looks at it. */
+    @Test
+    void aPriceThatGoesWhileATrackerLooksAtItDoesNoHarm() {
+        long now = System.currentTimeMillis();
+        for (int reads = 1; reads <= 4; reads++) {
+            int[] left = {reads};
+            PriceBook going = new PriceBook() {
+                @Override
+                public Entry get(String tag) {
+                    return left[0]-- > 0 ? super.get(tag) : null;
+                }
+            };
+            going.put("RARE", new PriceBook.Entry(5e6, 5e6, 5e6, Market.AH, "Week", now));
+            assertDoesNotThrow(() -> TrackerPrices.unit(TrackerStats.Kind.LOOT, "RARE", new Settings(), going, tag -> false, now));
+        }
     }
 }

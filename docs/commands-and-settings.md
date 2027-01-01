@@ -25,7 +25,7 @@ Every setting here is also in the `/tyche` menu, where it has a name and an expl
 | `/tyche set <setting> <value>` | Change a setting, listed under [Settings](#settings) |
 | `/tyche help` | List the main commands in chat, with a button for all of them |
 | `/tyche commands` | Open the list of all commands in the menu |
-| `/tyche reload` | Reload `config/tyche.json` after editing it |
+| `/tyche reload` | Reload `config/tyche.json` after editing it. If it has a mistake, your settings stay as they were |
 | `/tyche debug` | How the last chest menu you closed was read: title, classes, slots, what it was taken for and why, floor, loot that floor shouldn't have, items and their ids, then the verdict with the numbers behind it. **[Copy]** puts it on the clipboard |
 
 ### Panel and verdict
@@ -126,6 +126,7 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | --- | --- | --- |
 | `croesusProfits` | `true` | List every chest's profit in a dungeon or Kuudra run's menu and mark the one to reroll first and the one to open. See [At Croesus](features.md#at-croesus) |
 | `croesusRuns` | `true` | Colour the runs in Croesus's list, with a feather where the reroll is used |
+| `bigProfitMin` | `10000000` | Coins above which a chest's profit turns its run gold in Croesus's list, such as `25m`. `0` turns that off |
 | `croesusCounter` | `true` | Warn beside Croesus's list and in chat before he throws out an unclaimed run |
 | `croesusKeys` | `true` | Colour claimed runs in Croesus's list light blue where a second chest is worth a Dungeon Chest Key |
 | `keyMinProfit` | `0` | Coins a second chest has to make on top of its key's price to be worth one, such as `500k` |
@@ -151,6 +152,7 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | `preferLividDye`, `preferNecronDye` | `false` | In the RNG meter advice, always go for the Livid Dye on M5, or the Necron Dye on M7, whatever the other drops earn. See [Going for the dye](features.md#going-for-the-dye) |
 | `slayerMeters` | `true` | The advice on the slayers' RNG meters: the panel and outlines in their menus, the chat messages and their rows in the menu. Off, only the dungeons' meters get advice |
 | `preferSlayerDyes` | none | The slayers in whose RNG meter the advice always goes for the dye, such as `zombie,blaze`. `none` for no slayer |
+| `preferBurger` | `false` | In the Vampire's RNG meter, always go for McGrubber's Burger, whatever the other drops earn. It comes before the Vampire's dye |
 | `keepDyeSelected` | `false` | Never say to deselect a dye while its meter fills, in dungeons and slayers |
 
 ### Profit tracker
@@ -188,7 +190,8 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | `menuAccent` | `#8E5CF2` | Colour of the menu's switches and choices |
 | `menuMotion` | `FULL` | Animations in the menu: `FULL`, `REDUCED` for short fades only, or `OFF` |
 | `markOpen` | `#22C55E` | Colour for a run's best chest, runs you haven't opened and the RNG meter drop to select |
-| `markOpened`, `markDone` | `#EAB308`, `#DC2626` | Colours for runs with one chest claimed and runs with nothing left |
+| `markProfit` | `#FFAA00` | Colour for runs with a chest that makes more than `bigProfitMin` |
+| `markDone` | `#DC2626` | Colour for runs with nothing left worth opening |
 | `markKey` | `#38BDF8` | Colour for runs and chests that are worth a Dungeon Chest Key |
 
 ### Chat

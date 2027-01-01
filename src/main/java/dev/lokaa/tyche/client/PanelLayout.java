@@ -34,6 +34,8 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
     private static final float INSET = 4, HEAD_INDENT = 3;
     /** A row of the breakdown, the space above one of its headings and below its last row, and between a name and its note. */
     private static final float DETAIL = 10, GROUP = 5, NOTE = 4;
+    /** How high the bar of a meter is. */
+    private static final float BAR = 4;
     /** A line that ends in an amount, such as "Profit: +1.1M". */
     private static final Pattern AMOUNT = Pattern.compile("(.*[^\\s,:]):? ([+-]?\\d[\\d.,]*[KMBT]?)");
 
@@ -42,11 +44,12 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
      *
      * @param right at the panel's right edge beside the last row, or null
      * @param note  small print of the breakdown behind the last row, or below it, or null
+     * @param meter the part of the slayers' meters it is, or null
      * @param step  from one row of text to the next
      * @param y     where it starts and how tall it is, in the panel's own pixels
      */
     record Row(List<String> text, float size, boolean bold, boolean head, int color, String right, int rightColor, int background, String setting,
-               Note note, float step, float y, float h) {
+               Note note, Overlay.Meter meter, float step, float y, float h) {
 
         boolean at(double py) {
             return py >= y && py < y + h;
@@ -94,6 +97,14 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
                 inGroup = true;
                 continue;
             }
+            if (line.meter() != null) {
+                Row row = meter(line, y);
+                rows.add(row);
+                y += row.h();
+                if (row.right() != null) width = Math.max(width, Canvas.width(row.text().getFirst(), row.size(), row.bold(), density) + Hud.BETWEEN + Canvas.width(row.right(), rightSize(row), true, density));
+                else width = Math.max(width, Canvas.width(row.text().getFirst(), row.size(), row.bold(), density));
+                continue;
+            }
             // What follows the breakdown isn't part of its last group.
             if (inGroup) y += GROUP;
             inGroup = false;
@@ -135,7 +146,7 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
             float step = head ? 12 : title ? 12.5f : small ? 10 : line.background() != 0 ? 12.5f : 11.5f;
             if (head && rows.isEmpty()) y = INSET;
             float h = step * parts.size() + (head ? 4 : 0);
-            rows.add(new Row(parts, size, bold, head, color, right, rightColor, line.background(), line.setting(), null, step, y, h));
+            rows.add(new Row(parts, size, bold, head, color, right, rightColor, line.background(), line.setting(), null, null, step, y, h));
             y += h + (head ? 2.5f : 0);
         }
         boolean last = !rows.isEmpty() && (rows.getLast().head() || rows.getLast().background() != 0);
@@ -156,7 +167,41 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
             note = new Note(below ? Canvas.wrap(d.note(), size, false, maxWidth - INDENT, density) : List.of(d.note()), below ? INDENT : heading ? -1 : end, below, heading);
         }
         float h = DETAIL * (parts.size() + (note != null && note.below() ? note.text().size() : 0)) + (heading ? GROUP : 0);
-        return new Row(parts, size, heading, false, heading ? Overlay.WHITE : Theme.SOFT, right, Overlay.WHITE, 0, null, note, DETAIL, y, h);
+        return new Row(parts, size, heading, false, heading ? Overlay.WHITE : Theme.SOFT, right, Overlay.WHITE, 0, null, note, null, DETAIL, y, h);
+    }
+
+    /** A part of the slayers' meters. Each is one row, as their names are short. */
+    private static Row meter(Overlay.Line line, float y) {
+        boolean lead = line.meter().look() == Overlay.Look.LEAD;
+        float h = switch (line.meter().look()) {
+            case LEAD -> 14;
+            case BAR -> 8;
+            case RULE -> 7;
+            case REST -> 11;
+        };
+        return new Row(List.of(line.text().getString()), lead ? Hud.TITLE : Hud.METERS, lead, false, line.color(), line.right() == null ? null : line.right().getString(),
+                line.rightColor(), 0, null, null, line.meter(), h, y, h);
+    }
+
+    private static float rightSize(Row r) {
+        return r.meter().look() == Overlay.Look.LEAD ? Hud.PROGRESS : r.size();
+    }
+
+    private void paintMeter(Canvas c, Row r) {
+        float middle = r.y() + r.h() / 2, across = w - Hud.PAD * 2;
+        int color = Hud.ink(r.color());
+        switch (r.meter().look()) {
+            case BAR -> {
+                c.fill(Hud.PAD, middle - BAR / 2, across, BAR, BAR / 2, Theme.TRACK);
+                // Shorter than it is high, its round ends would be cut off.
+                if (r.meter().share() > 0) c.fill(Hud.PAD, middle - BAR / 2, Math.max(BAR, across * r.meter().share()), BAR, BAR / 2, r.color() == Overlay.INDIGO ? Theme.accent() : color);
+            }
+            case RULE -> c.fill(Hud.PAD, middle - 0.3f, across, 0.6f, 0, Theme.EDGE);
+            default -> {
+                c.text(r.text().getFirst(), Hud.PAD, middle, r.size(), r.bold(), color);
+                if (r.right() != null) c.right(r.right(), w - Hud.PAD, middle, rightSize(r), true, r.rightColor());
+            }
+        }
     }
 
     private static float detailWidth(Row r, float maxWidth, float density) {
@@ -205,6 +250,10 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
         for (Row r : rows) {
             if (r.note() != null) {
                 paintDetail(c, r);
+                continue;
+            }
+            if (r.meter() != null) {
+                paintMeter(c, r);
                 continue;
             }
             int color = Hud.ink(r.color());

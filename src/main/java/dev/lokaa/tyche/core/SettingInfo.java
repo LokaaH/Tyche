@@ -45,13 +45,13 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             "trackerBackground", OPACITY, "unclaimedBackground", OPACITY, "priceCacheMinutes", new Slider(1, 30, 1),
             "menuScale", new Slider(0.8, 1.6, 0.05), "menuOpacity", new Slider(50, 100, 1));
 
-    private static final Set<String> COLORS = Set.of("menuAccent", "markOpen", "markOpened", "markDone", "markKey");
-    private static final Set<String> COINS = Set.of("kismetManualPrice", "keyMinProfit");
+    private static final Set<String> COLORS = Set.of("menuAccent", "markOpen", "markProfit", "markDone", "markKey");
+    private static final Set<String> COINS = Set.of("kismetManualPrice", "keyMinProfit", "bigProfitMin");
 
     /** Words the search finds a setting by that its texts don't have. */
     private static final Map<String, String> WORDS = Map.ofEntries(
             Map.entry("trackerBackground", "hud transparency"), Map.entry("unclaimedBackground", "hud transparency"), Map.entry("enabled", "hide disable turn off"),
-            Map.entry("dragButton", "keybind key mouse move"), Map.entry("rngMessages", "notification notify remind"), Map.entry("preferLividDye", "rng meter advice best drop"), Map.entry("preferNecronDye", "rng meter advice best drop"), Map.entry("slayerMeters", "rng meters hide disable turn off best drop reminders"), Map.entry("preferSlayerDyes", "rng meter advice best drop matcha brick red celeste byzantium sangria flame"), Map.entry("keepDyeSelected", "rng meter advice deselect turn off kuudra slayer dungeon"), Map.entry("clickAnywhere", "press deselect select screen"), Map.entry("rngDropAlert", "sound alert notification"),
+            Map.entry("dragButton", "keybind key mouse move"), Map.entry("rngMessages", "notification notify remind"), Map.entry("preferLividDye", "rng meter advice best drop"), Map.entry("preferNecronDye", "rng meter advice best drop"), Map.entry("slayerMeters", "rng meters hide disable turn off best drop reminders"), Map.entry("preferSlayerDyes", "rng meter advice best drop matcha brick red celeste byzantium sangria flame"), Map.entry("preferBurger", "rng meter advice best drop riftstalker grubber stack"), Map.entry("keepDyeSelected", "rng meter advice deselect turn off kuudra slayer dungeon"), Map.entry("clickAnywhere", "press deselect select screen"), Map.entry("rngDropAlert", "sound alert notification"),
             Map.entry("overlayPosition", "chest panel beside place move"), Map.entry("overlayScale", "chest panel scrolling changes"),
             Map.entry("trackerScale", "scrolling changes"), Map.entry("unclaimedScale", "scrolling changes"), Map.entry("blockRerolls", "chest panel reroll verdict holds back"),
             Map.entry("unclaimedShown", "anywhere on skyblock"),
@@ -60,7 +60,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             Map.entry("kuudraTier", "doesn't say"), Map.entry("kismetMode", "decides"), Map.entry("kismetManualPrice", "counts instead"),
             Map.entry("bzTaxPct", "once read prices"), Map.entry("panelDetails", "chest panel reroll verdict"), Map.entry("ahTaxPct", "auction house prices"), Map.entry("kismetCount", "your kismets"), Map.entry("priceCacheMinutes", "update"),
             Map.entry("croesusProfits", "slot marked colour chests run's menu"), Map.entry("croesusRuns", "whether chests"),
-            Map.entry("keyMinProfit", "chest make"), Map.entry("rngAlerts", "audio noise notification"), Map.entry("trackerPeriod", "screen"), Map.entry("kuudraTrackerPeriod", "screen session lifetime"),
+            Map.entry("keyMinProfit", "chest make"), Map.entry("bigProfitMin", "gold highlight million minimum"), Map.entry("rngAlerts", "audio noise notification"), Map.entry("trackerPeriod", "screen"), Map.entry("kuudraTrackerPeriod", "screen session lifetime"),
             Map.entry("kuudraTrackerShown", "hide profit counts either way"), Map.entry("kuudraArmour", "loot value reroll verdict armor sell salvage auction essence stars tracker"), Map.entry("kuudraMandible", "kuudra rerolls"), Map.entry("countTentacleDye", "kuudra infernal rerolls"), Map.entry("trackerShown", "counts either way kuudra vesuvius forgotten skull"),
             Map.entry("recordRunSounds", "correct"), Map.entry("chestLog", "record csv spreadsheet odds statistics"), Map.entry("sellMode", "price insta-sell instasell"), Map.entry("menuAccent", "chosen"), Map.entry("markOpen", "best run's"));
 
@@ -128,7 +128,8 @@ public record SettingInfo(String field, MenuCategory category, String section, S
                 choice("LEFT", "Left", "Left of the chest"), choice("RIGHT", "Right", "Right of the chest"), choice("CUSTOM", "Custom", "Where you last dragged it"));
         add(c, "Reward chests", "overlayScale", "Panel size", "Or scroll on the panel", "");
         add(c, "Reward chests", "croesusProfits", "Show every chest's profit", "Also marks the best chest to open", "The best chest comes first in the list. A gold slot is the one to reroll first.");
-        add(c, "List of runs", "croesusRuns", "Colour the runs", "Shows which are unopened, opened or done", "A feather marks a used reroll.");
+        add(c, "List of runs", "croesusRuns", "Colour the runs", "Shows which are unopened or done", "One without a colour has an opened chest, and the mod can't tell yet whether a second one is worth a key: open its menu once. A feather marks a used reroll.");
+        under("croesusRuns", "bigProfitMin", "Big profit above", "Turns its run gold, 0 for off", "Such as 10m. It goes by the profit that the run's menu shows, so a second chest has its Dungeon Chest Key taken off. The mod knows a run's chests once you opened its menu.");
         add(c, "List of runs", "croesusKeys", "Highlight runs worth a key", "When a second chest pays for its key", "Light blue, when that chest makes more than its Dungeon Chest Key costs.");
         under("croesusKeys", "keyMinProfit", "Profit needed for a key", "On top of the key's price", "Such as 500k. At 0, any profit will do.");
         add(c, "Unclaimed runs", "croesusCounter", "Warn about unclaimed runs", "Before Croesus throws one out", "Beside the list and in chat.");
@@ -153,6 +154,8 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Advice", "slayerMeters", "Slayer meter advice", "The panel, outlines and reminders for slayers", "Turned off, only the dungeons' meters get advice. The mod still keeps the slayers' XP up to date for when you turn it on again. The reminders also need the switch for them on the RNG Meter page.");
         under("slayerMeters", "preferSlayerDyes", "Prefer slayer dyes", "In the slayers you tick", "The advice for their meters then always goes for the dye, even if another drop earns more.",
                 Slayers.all().stream().map(s -> choice(s.id(), s.type(), s.drops().stream().map(d -> d.item()).filter(it -> it.tag().startsWith("DYE_")).map(LootItem::name).findFirst().orElse(""))).toArray(Choice[]::new));
+        under("slayerMeters", "preferBurger", "Prefer McGrubber's Burger", "On the Vampire, even if another drop earns more",
+                "It can't be sold, so the advice never picks it otherwise. If you tick the Vampire's dye too, the burger comes first. Turn this off once you have eaten all 5.");
 
         c = MenuCategory.TRACKER;
         add(c, "Statistics", "trackerPeriod", "Period", "What the statistics and tracker cover", "",
@@ -182,8 +185,8 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Menu", "menuMotion", "Animations", "", "",
                 choice("FULL", "Full", "Everything slides and fades"), choice("REDUCED", "Reduced", "Only short fades"), choice("OFF", "Off", "Nothing moves"));
         add(c, "Marks on slots", "markOpen", "Open it", "Chests to open and unopened runs", "Also the RNG meter drop to select.");
-        add(c, "Marks on slots", "markOpened", "Opened", "Runs with their first chest claimed", "");
-        add(c, "Marks on slots", "markDone", "Done", "Runs with nothing left to claim", "");
+        add(c, "Marks on slots", "markProfit", "Big profit", "Runs with a chest that makes a lot", "How much that is, you set at Croesus, under Colour the runs.");
+        add(c, "Marks on slots", "markDone", "Done", "Runs with nothing left worth opening", "");
         add(c, "Marks on slots", "markKey", "Worth a key", "Runs and chests worth a Dungeon Chest Key", "");
     }
 
@@ -280,8 +283,9 @@ public record SettingInfo(String field, MenuCategory category, String section, S
                     : new Idle("trackerShown", "Turn on " + quoted("trackerShown") + " or " + quoted("kuudraTrackerShown"));
             case "kismetMode" -> s.kismetManualPrice == null ? null : new Idle("kismetManualPrice", "Not used with a fixed Kismet price");
             case "rngAlerts" -> s.rngMessages || s.rngDropAlert ? null : new Idle("rngMessages", "Turn on the reminders or the announcement");
-            case "preferSlayerDyes" -> s.slayerMeters ? null : off("slayerMeters");
-            case "markOpened", "markDone" -> !s.enabled ? off("enabled") : s.croesusRuns ? null : off("croesusRuns");
+            case "preferSlayerDyes", "preferBurger" -> s.slayerMeters ? null : off("slayerMeters");
+            case "bigProfitMin", "markProfit", "markDone" -> !s.enabled ? off("enabled") : !s.croesusRuns ? off("croesusRuns")
+                    : field.equals("markProfit") && s.bigProfitMin <= 0 ? new Idle("bigProfitMin", quoted("bigProfitMin") + " is at 0, which is off") : null;
             case "keyMinProfit", "markKey" -> !s.enabled ? off("enabled") : s.croesusKeys ? null : off("croesusKeys");
             case "markOpen" -> s.enabled ? null : off("enabled");
             default -> {

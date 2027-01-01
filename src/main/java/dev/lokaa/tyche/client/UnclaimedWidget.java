@@ -113,6 +113,11 @@ public final class UnclaimedWidget {
         return new TrackerSpot.Area(AT.x, AT.y, AT.w, AT.h);
     }
 
+    /** What it was last drawn at. */
+    static double drawnScale() {
+        return AT.scale;
+    }
+
     private static void paint(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean live) {
         float opacity = TycheClient.settings().unclaimedBackground / 100f, shade = Hud.shade(opacity), middle = H / 2f;
         Canvas c = new Canvas(g);

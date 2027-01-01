@@ -320,6 +320,23 @@ class KismetStockTest {
         expect(4);
     }
 
+    /** On another server the inventory is empty until it was sent. */
+    @Test
+    void oneFromTheSackRightBeforeAChangeOfServer() {
+        sack("5");
+        inventory = 2;
+        now += 60_000;
+        used();
+        assertTrue(stock.unsure());
+        stock.worldChanged();
+        assertFalse(stock.unsure());
+        stock.inventory(0);
+        expect(4);
+        now += 20_000;
+        message(0, 1);
+        expect(4);
+    }
+
     @Test
     void twoRerollsRightAfterEachOther() {
         sack("5");

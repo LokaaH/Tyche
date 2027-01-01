@@ -183,6 +183,7 @@ the chest shows once it is open.
 - The chest to open has a **green slot**. When none is worth opening, that is the free Wood Chest. A second chest gets a **light blue** one
   when it makes more than a Dungeon Chest Key costs. After you opened one, the best of the rest is light blue if it still makes coins with
   the key. Their rows in the panel have the same colours, and light blue also marks the runs worth a key in the list of runs.
+- When you click a chest, the panel and the slots stay as they are until it opens.
 - Nothing is marked while the price of a drop is loading or being checked for a spike ("...") or failed to load
   ("No price"), or when another chest holds something without a price, because that drop could change which chest is best. The panel then
   names that chest.
@@ -201,30 +202,41 @@ and a reroll of it is blocked.
 
 ### In the list of runs
 
-The colour behind a run says which chests are left:
+The colour behind a run says what is left to open:
 
 | Colour | Meaning |
 | :-- | :-- |
 | **Green** | No chest was opened. A Kuudra run is green until you open its chest, then red |
-| **Yellow** | One was, so that another costs a key |
-| **Red** | There is nothing left to open |
-| **Light blue** | Worth a key (instead of yellow) |
+| **Gold** | It has a chest that makes more than 10 million |
+| **Light blue** | One chest was opened, and another is worth a key |
+| **Red** | Done: there is nothing left to open, or no second chest is worth a key |
+| None | One chest was opened, and the mod can't tell yet whether another is worth a key. Open the run's menu once |
 
-A **feather** marks a run whose reroll is used.
+A **feather** marks a run whose reroll is used. The colours can be changed under **Menu and Colours**. When you click a run, they stay as they are until its menu opens.
+
+### Runs with a big profit
+
+These are gold instead of green or light blue, dungeon and Kuudra runs alike.
+
+- **Big profit above** (`bigProfitMin`) in the menu's settings is what one of the run's chests has to make more than, 10 million at first. At 0 no run turns gold, and each has its other colour.
+- It goes by the profit that the run's menu shows, at today's prices. Once you opened a chest, the others have the price of a Dungeon Chest Key taken off,
+  and have to be worth one. What a reroll could bring doesn't count.
+- The list doesn't say what is in the chests, so a run stays green until you opened its menu once, or looked at the chest at the end of the run.
+- With **Highlight runs worth a key** off, second chests don't count, and a run is red after its first chest.
 
 ### Runs worth a key
 
-These are light blue instead of yellow: you claimed one chest, and another would pay for its Dungeon Chest Key. If the run's
+These are light blue instead of red: you claimed one chest, and another would pay for its Dungeon Chest Key. If the run's
 reroll is unused, that counts too: a chest that pays for both the Kismet and the key makes the run light blue. Open the run's menu to see which
 chest it is.
 
 - **Profit needed for a key** (`keyMinProfit`) in the menu's settings is what the chest has to make on top of the key's price. At 0,
   any profit will do. It also decides which second chest is light blue in a run's menu. Reroll verdicts don't use it.
 - The mod only knows chests it has seen, so open a run's menu at Croesus before you claim its first chest, or look at its chests at the end of the
-  run. A claimed run without a mark isn't worth a key, or its other chests weren't seen.
+  run. A claimed run without a colour is one whose other chests weren't all seen, or hold something whose price is missing or still loading.
 - The profit uses today's prices, not those from when you looked.
 - Runs have no number, so the mod tells them apart by floor, party, time and place in the list. When two could be the same one, it
-  forgets their chests and marks neither. Opening the run's menu again brings the mark back.
+  forgets their chests, and neither is gold or light blue. Opening the run's menu again brings the mark back.
 
 ### Unclaimed runs
 
@@ -427,6 +439,9 @@ The other floors have no dye and keep their most profitable drop.
 **Prefer slayer dyes** (`preferSlayerDyes`) does the same for the slayers you tick. All six have a dye: Matcha (Zombie), Brick Red (Spider),
 Celeste (Wolf), Byzantium (Enderman), Sangria (Vampire) and Flame (Blaze).
 
+**Prefer McGrubber's Burger** (`preferBurger`), on the menu's **Slayers** page, makes the Vampire's advice always go for the burger, which can't be sold and so is
+never picked otherwise. If you tick the Vampire's dye too, the burger comes first. Turn it off once you have eaten all 5.
+
 **Keep dyes selected** (`keepDyeSelected`) is for when you only want one. The advice then never says to deselect a dye while its meter fills.
 Deselecting it past [some point](#when-to-turn-the-meter-off) brings more dyes over many runs, but none before the meter is full. It counts for
 the dyes of M5, M7 and the slayers. Kuudra has no RNG meter, so there is nothing to select for its Tentacle Dye.
@@ -462,6 +477,15 @@ The Zombie, Spider, Wolf, Enderman, Vampire and Blaze Slayer meters get the same
 meter's menu, when to turn the meter off, the chat lines, and a row for each on the menu's **Slayers** page. `/rng slayer`
 opens them, and so does `/tyche rng open zombie`.
 
+**The list of slayers** shows how far all of them are:
+
+- **On top** is the slayer whose quest is in your sidebar, else the one you did last, and before your first quest the one closest to done. It has the
+  selected drop, a bar, the XP in the meter and about how much is left.
+- **The others** have a line each, the closest to done first. A full meter says **Ready**.
+- A meter with nothing selected, or with a new drop the mod doesn't know, shows its XP and comes last.
+
+In a slayer's own menu:
+
 - The best drop is the one for which the meter adds the most coins per boss at average prices. Every slayer drop is rolled on its own and has no
   chest to pay for, so one more counts for all it sells for.
 - **Tier:** higher tiers drop more and fill the meter faster, and some drops need them. The mod goes by the tier of your last quest, which it
@@ -471,7 +495,11 @@ opens them, and so does `/tyche rng open zombie`.
   level its pick drops, if that is above 3.
 - After a boss it takes your stored XP from the chat. Bosses below tier III don't fill the meter, so nothing is said after them.
 - A wrong drop, or a meter to turn off, is repeated every 10 bosses and not after each.
-- McGrubber's Burger and Unfanged Vampire Part can't be sold, so they aren't compared. For the Vampire's two Enchanted Book Bundles the book in them
+- **Unfanged Vampire Part** can't be sold, so it counts as the Vampire Dentist Relic it crafts, after tax. The 8 Bloodbadges that this takes cost no
+  coins: neither they nor what they are made of can be bought or sold. Without a price for the relic the part has none either. To set one yourself, set the relic's.
+- **McGrubber's Burger** can't be sold either and crafts nothing, so it counts as earning nothing: with it selected, the advice is to go for the most
+  profitable drop, unless you turn on [the switch](#going-for-the-dye) that goes for it. How far the meter is for it shows either way.
+- For the Vampire's two Enchanted Book Bundles the book in them
   counts. Both have the same name in chat, so after you picked one the mod only knows which when it sees the menu.
 - There is no alert for a selected slayer drop, because the chat names it anyway.
 
@@ -558,7 +586,7 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
 | **Croesus** | The reroll block and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
 | **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, and below them how the tracker on screen looks |
 | **RNG Meter** | The reminders, which dyes to go for and every floor's drop, progress and score |
-| **Slayers** | The switch for the advice on slayer meters, which dyes to go for, and every slayer's drop, progress and XP |
+| **Slayers** | The switch for the advice on slayer meters, which dyes to go for, the one for the burger, and every slayer's drop, progress and XP |
 
 ### Sharing and looks
 
@@ -728,6 +756,10 @@ You don't have to aim at a button such as **[Deselect]** or **[Select]**: open t
 - It works once for each button, and for a minute after it came.
 - It does nothing while you have typed something.
 - Where a line has two buttons, such as Yes and No, or one that erases statistics, you have to click the button itself.
+
+When the game refuses a chest because you have no Dungeon Chest Key, or a reroll because you have no Kismet Feather, a **[Buy one at the Bazaar]** button
+comes right below its message, once for each try. It sends `/bz Dungeon Chest Key` or `/bz Kismet Feather` for you, which opens the Bazaar. You buy it there
+yourself. Hypixel needs an active Booster Cookie for that command. Kuudra Keys get no button, because the Bazaar doesn't sell them.
 
 **Click anywhere for a chat button** in the menu, under General (`clickAnywhere`) turns it off.
 

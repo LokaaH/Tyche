@@ -85,11 +85,12 @@ final class TrackerPrices {
     private static Coins loot(String tag, Settings s, PriceBook book, Predicate<String> medianLoading, long now) {
         if (medianLoading.test(tag)) return null;
         boolean manual = s.manualPrices.containsKey(tag);
-        if (!manual && !current(book.get(tag), s, now)) return null;
+        PriceBook.Entry e = book.get(tag); // once, because prices come and go on another thread
+        if (!manual && !current(e, s, now)) return null;
         double offer = ChestEvaluator.extraUnitAfterTax(tag, s.selling(Settings.SellMode.SELL_OFFER), book);
         double insta = ChestEvaluator.extraUnitAfterTax(tag, s.selling(Settings.SellMode.INSTA_SELL), book);
         // The Bazaar knows it and has no price: it is a book or the like that nobody trades, so it is worth nothing.
-        return offer > 0 || manual || book.get(tag).market() == LootItem.Market.BZ ? new Coins(offer, insta) : null;
+        return offer > 0 || manual || e.market() == LootItem.Market.BZ ? new Coins(offer, insta) : null;
     }
 
     /**

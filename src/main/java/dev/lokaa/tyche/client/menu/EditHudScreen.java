@@ -221,8 +221,9 @@ public final class EditHudScreen extends Screen {
     private void resize(Element e, double by) {
         Settings s = TycheClient.settings();
         Area a = places.get(e);
-        double before = e.scale(s), after = Math.clamp(Math.round((before + by) * 10) / 10.0, 0.5, 3.0);
-        if (after == before) return;
+        // From the size on screen, which is smaller than the saved one where there is little room.
+        double saved = e.scale(s), before = e.shownScale(s), after = Math.clamp(Math.round((by > 0 ? Math.max(saved, before + by) : before + by) * 10) / 10.0, 0.5, 3.0);
+        if (after == saved) return;
         keep();
         if (e == Element.PANEL && s.overlayPosition != Settings.OverlayPosition.CUSTOM) {
             // Beside the chest it keeps its place there.

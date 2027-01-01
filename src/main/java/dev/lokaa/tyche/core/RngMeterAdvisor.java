@@ -78,7 +78,7 @@ public final class RngMeterAdvisor {
      *                    difference worth having there, and it moves after every run, which would turn the advice back and forth
      * @param ready       whether every drop's odds are worked out. For a few seconds after the start, or after a boost changed, some are
      *                    only estimated, and then the order can be wrong: see {@link ChestQuality#warmUpMeter}
-     * @param preferred   the drop to go for whatever the others earn, or null: a dye by {@link Settings#prefers}
+     * @param preferred   the drop to go for whatever the others earn, or null: a dye or the burger by {@link Settings#prefers}
      */
     public record Ranking(List<Option> options, List<String> notCompared, double perRun, double usualRun, boolean ready, Option preferred) {
         /** Runs left until the stored score reaches a goal. */
@@ -235,7 +235,7 @@ public final class RngMeterAdvisor {
     }
 
     /**
-     * The drops that can turn out to be the best once their average prices are in: those without any price yet, and
+     * The drops, by what they count as ({@link Slayers#sold}), that can turn out to be the best once their average prices are in: those without any price yet, and
      * those worth at least a fifth of the best one now. For the rest the current price would have to be a crash to
      * under a fifth of the usual one. None with a drop that the player prefers, because no price changes that.
      */
@@ -245,7 +245,7 @@ public final class RngMeterAdvisor {
         PriceBook week = prices.averaged();
         double best = ranking.options().isEmpty() ? 0 : ranking.options().get(0).coinsPerRun();
         for (Option o : ranking.options()) {
-            LootItem it = o.item();
+            LootItem it = Slayers.sold(o.item());
             boolean priced = s.manualPrices.containsKey(it.tag()) || week.forItem(it).sellOffer() > 0;
             if (!priced) unpriced.add(it);
             else if (o.coinsPerRun() * 5 >= best) close.add(it);
@@ -301,10 +301,13 @@ public final class RngMeterAdvisor {
         return required > 0 ? unlisted(chosen, required, ranking.usualRun(), Slayers.of(floor.id())) : null;
     }
 
-    /** A drop outside the loot table. Requirements are 300 points per drop chance, or a slayer's XP for it, so they give its chance too. */
+    /**
+     * A drop outside the loot table. Nothing shows that one is wrong, except for a slayer's that can't be sold: it is known to earn nothing.
+     * Requirements are 300 points per drop chance, or a slayer's XP for it, so they give its chance too.
+     */
     private static Option unlisted(String name, double required, double usualRun, Slayers.Slayer slayer) {
         LootItem it = new LootItem(name, name, name, LootItem.Market.NONE, 0, 0, 1, 0, List.of());
-        return new Option(it, required, offPercent(new Chance(null, 0, name, Math.min(1, (slayer == null ? 300 : slayer.xpPerDrop()) / required)), required, usualRun), 0, 0, false);
+        return new Option(it, required, offPercent(new Chance(null, 0, name, Math.min(1, (slayer == null ? 300 : slayer.xpPerDrop()) / required)), required, usualRun), 0, 0, slayer != null && slayer.unsold().containsKey(name));
     }
 
     /** What to do about one drop, given whether it is the selected one. */

@@ -15,24 +15,28 @@ public final class Slayers {
 
     private Slayers() {}
 
+    /** The Vampire's drop that can't be sold, but that {@link Settings#preferBurger} goes for. It is among the {@link Slayer#unsold}. */
+    public static final String BURGER = "McGrubber's Burger";
+
     /**
      * @param item    {@link LootItem#baseWeight} is the chance from the tier where it is highest
+     * @param sold    what its price is that of: the same, or for a drop that can't be sold, the item it crafts
      * @param level   the Slayer Level it takes, 0 for none
      * @param chances by tier, in percent and without Magic Find, 0 where the boss doesn't drop it
      * @param amounts by tier, how many drop at once on average
      * @param needed  Slayer XP that fills the meter for it
      */
-    public record Drop(LootItem item, int level, List<Double> chances, List<Double> amounts, int needed) {}
+    public record Drop(LootItem item, LootItem sold, int level, List<Double> chances, List<Double> amounts, int needed) {}
 
     /**
      * @param id        its name in Hypixel's /rng command in upper case, and the key of its meter in the saved states
      * @param boss      the boss's name, without its tier
      * @param xp        by tier, what a boss puts in the RNG meter, 0 for the tiers that don't
      * @param xpPerDrop a drop needs this much for each time it takes on average
-     * @param unsold    drops that can't be sold, so the mod has no value for them
+     * @param unsold    names of the drops that can't be sold and craft nothing that can, so the mod has no value for them, with the Slayer XP that fills the meter for each
      * @param meter     the same drops as a table, as the RNG meter's classes take it
      */
-    public record Slayer(String id, String boss, List<Integer> xp, int xpPerDrop, List<Drop> drops, List<String> unsold, LootTables.Floor meter) {
+    public record Slayer(String id, String boss, List<Integer> xp, int xpPerDrop, List<Drop> drops, Map<String, Integer> unsold, LootTables.Floor meter) {
 
         /** "Zombie". */
         public String type() {
@@ -78,6 +82,12 @@ public final class Slayers {
     static Slayer named(String name) {
         for (Slayer s : ALL.values()) if (s.meter().name().equalsIgnoreCase(name) || s.boss().equalsIgnoreCase(name)) return s;
         return null;
+    }
+
+    /** What a meter's drop counts as: itself, or for one that can't be sold, what it crafts. Anything that asks for its price has to ask for this. */
+    public static LootItem sold(LootItem it) {
+        for (Slayer s : ALL.values()) for (Drop d : s.drops()) if (d.item().equals(it)) return d.sold();
+        return it;
     }
 
     /** What fills a meter: "run" for a floor's, "boss" for a slayer's. */

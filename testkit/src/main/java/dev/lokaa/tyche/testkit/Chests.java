@@ -483,7 +483,7 @@ final class Chests {
     /** A Paid Chest is only opened with its Kuudra Key in the inventory. It takes one that is there either way. */
     static boolean kuudraKeys = false;
 
-    /** The player has no Kismet Feather, so a click on a reroll does nothing. */
+    /** The player has no Kismet Feather, so a click on a reroll is refused. */
     static boolean noKismet = false;
 
     /** The button of a rerolled chest doesn't say so, in case Hypixel words it in a way the mod can't read. */
@@ -496,7 +496,10 @@ final class Chests {
         }
         menu.put(REROLL, MockItem.of("feather", "Reroll Chest", ChatFormatting.GREEN, "Reroll this chest's rewards.", "",
                 "Cost", "Kismet Feather", "", "Click to reroll!"), () -> {
-            if (noKismet) return;
+            if (noKismet) {
+                Text.plain(player, "You need a Kismet Feather to reroll this chest.", ChatFormatting.RED);
+                return;
+            }
             action.run();
             Text.plain(player, "You used a Kismet Feather!", ChatFormatting.GREEN);
             Text.kit(player, "Rerolled. No Kismet Feather needed here.");

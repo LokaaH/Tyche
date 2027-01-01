@@ -70,7 +70,7 @@ showed, because you claim one of the two.
 **Croesus's menus** have their own path. In a run's menu, `Overlay` hands over to `CroesusScreen`, which lists every chest's profit in the panel
 and marks the ones to open. `CroesusReader` reads each chest from the lore of its item there, and `CroesusProfits` values and ranks them with the
 same `ChestEvaluator`. The chests also go into the run's `RunChests`, which says which one to reroll first there and beside each open chest.
-In the list of runs `CroesusScreen` colours the slots by whether a run's chests were opened or one is worth a key (`CroesusRuns`).
+In the list of runs `CroesusScreen` colours the slots by what `CroesusRuns` knows of a run's chests: one to open, one with a big profit (`bigProfit`), a second one worth a key (`second`) or nothing left. An opened run without all it takes to tell gets no colour, never the one for done.
 After a reroll there the trackers read the new loot from the run's menu (`SeenChests.listed`), because the chest may never be opened again.
 
 **Loot data** is one JSON file per chest in `src/main/resources/tyche/loot`, copied from the Hypixel SkyBlock Wiki. `docs/loot-data.md` has
@@ -81,7 +81,7 @@ Lokaa's original calculator page covered (top chests of M4, M6, M7, and Infernal
 `DropWeight` use and which never counts as a price. No chest shows a verdict until live prices load.
 
 **Slayers** have only RNG meter advice. `loot/slayer` has a file for each, which `Slayers` hands out. A slayer's meter is a `LootTables.Floor` of its own (`RngMeterTable.meter`, id `ZOMBIE`), so that the
-menus, the advice and the messages treat it like a floor's. It isn't among `LootTables.all()`. `SlayerMeter` ranks its drops, and `SlayerWatch` reads finished quests, the tier and Magic Find.
+menus, the advice and the messages treat it like a floor's. It isn't among `LootTables.all()`. A drop that can't be sold but crafts something that can (`crafts` in `items.json`) has its price, so ask for the price of `Slayers.sold`. `SlayerMeter` ranks its drops, `MeterOverview` is what the panel beside the list of slayers says, with the one you are on first, and `SlayerWatch` reads finished quests, the tier and Magic Find.
 
 `ChestCosts` learns from the player's own chests whether every costly drop adds to a chest's cost or only the dearest, and `LootTables.Floor.cost` and `FreshChest` go by it.
 
@@ -119,6 +119,7 @@ its old name because the game saves the player's own key under it.
 **Chat.** Every line the mod says goes through `Chat`, which gives them all the same look: `Chat.line` starts one, `more` adds an indented one below it.
 `ClickAnywhere` lets a click on nothing in the open chat press the last button there, by the rules in `ChatButton`: never one of two, nor one that erases something.
 `DropNames` finds the drops in a text, for the colour of their rarity.
+`BuyButton` puts a button for the Bazaar below the game's line that a key or Kismet is missing, which `MissingItem` reads.
 
 **Settings and commands.** A public number, text, boolean or enum field in `Settings` shows up in `/tyche set` and in the menu
 by itself. Give it a category, a name and help in `SettingInfo`, which a test asks for, and limits in `ConfigIO` if it is a number. What is only about Kuudra goes on the page of what it does, as there is none for Kuudra alone. Code outside of `src/` adds its own as `ExtraSetting`s, whose values are in `Settings.others`, and can have a page of their own with `MenuCategory.call`. A new command also needs a line in `CommandInfo`, which feeds the list of commands under General. `/tyche help` lists only those marked `important`.

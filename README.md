@@ -58,7 +58,7 @@ Yellow and grey lines are things to know or do, such as a price still loading.
 
 | Feature | What it does |
 | :-- | :-- |
-| **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
+| **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests, which has one that makes over 10 million and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
 | **Unclaimed chests** | On screen as **12/60**, with a warning before Croesus throws a run out |
 | **RNG meter advice** | For every floor and all six slayers: outlines the drop that adds the most coins and says when to turn the meter off. In dungeons it also alerts you when your selected drop falls |
 | **Profit tracker** | What your dungeon and Kuudra chests made, this session or all time, by floor or tier. It switches between the two with what you play |

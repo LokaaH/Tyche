@@ -52,7 +52,7 @@ class SlayerMeterTest {
     @CsvSource({"ZOMBIE,FOUL_FLESH,5000", "ZOMBIE,SCYTHE_BLADE,250000", "ZOMBIE,SEVERED_HAND,666666", "ZOMBIE,WARDEN_HEART,2500000", "ZOMBIE,RUNE_SNAKE,333333",
             "ZOMBIE,DYE_MATCHA,25000000", "SPIDER,PRIMORDIAL_EYE,2500000", "SPIDER,TARANTULA_SILK,10000", "WOLF,SOUL_OF_THE_OMEGA,1666666", "WOLF,GRIZZLY_BAIT,500000",
             "ENDERMAN,JUDGEMENT_CORE,666666", "ENDERMAN,NULL_ATOM,10000", "ENDERMAN,ENCHANTMENT_SMARTY_PANTS_1,25000", "ENDERMAN,SHARD_PARAGON,500000",
-            "VAMPIRE,ENCHANTMENT_ULTIMATE_THE_ONE_4,12857", "VAMPIRE,BUBBA_BLISTER,3000", "VAMPIRE,DYE_SANGRIA,500000", "BLAZE,HIGH_CLASS_ARCHFIEND_DICE,200000"})
+            "VAMPIRE,ENCHANTMENT_ULTIMATE_THE_ONE_4,12857", "VAMPIRE,BUBBA_BLISTER,3000", "VAMPIRE,DYE_SANGRIA,500000", "VAMPIRE,McGrubber's Burger,9000", "VAMPIRE,UNFANGED_VAMPIRE_PART,22500", "BLAZE,HIGH_CLASS_ARCHFIEND_DICE,200000"})
     void requirements(String slayer, String tag, double xp) {
         assertEquals(xp, new RngMeterState().required(slayer, tag));
     }
@@ -79,13 +79,34 @@ class SlayerMeterTest {
     @Test
     void readsTheListOfSlayers() {
         var none = RngMeterReader.readFloorListItem(new ChestReading.ChestItem(null, "RNG Meter", List.of("\u00a78Tarantula Broodfather", "",
-                "Tarantula Broodfather III or higher!", "You don't have an RNG drop", "selected.", "", "Stored Slayer XP: 1,500"), 1));
+                "Tarantula Broodfather III or higher!", "You don't have an RNG drop", "selected.", "", "Stored Slayer XP: 1,500"), 1), id -> null);
         assertEquals("SPIDER", none.floor());
         assertEquals(1500, none.stored());
         assertEquals("NONE", none.selected());
         var some = RngMeterReader.readFloorListItem(new ChestReading.ChestItem(null, "RNG Meter", List.of("Voidgloom Seraph", "", "Selected Drop",
-                "Judgement Core", "", "Slayer XP: 10,000/666.6k"), 1));
+                "Judgement Core", "", "Slayer XP: 10,000/666.6k"), 1), id -> null);
         assertEquals("JUDGEMENT_CORE", some.selected());
+        assertTrue(some.required().isEmpty(), "What a drop in the table needs is known");
+    }
+
+    /** What the list says of them is all there is. The Vampire's bundles have one name, so there the list doesn't tell which one it is either. */
+    @Test
+    void theListSaysWhatADropOutsideTheTableNeeds() {
+        RngMeterState st = new RngMeterState();
+        for (var wanted : java.util.Map.of("Brand New Drop", 0.0, "Brand New Drop 820/50k", 50_000.0, "Enchanted Book Bundle 820/2.2k", 2_200.0, "McGrubber's Burger 820/9k", 9_000.0).entrySet()) {
+            String[] parts = wanted.getKey().split(" (?=\\d)");
+            var r = RngMeterReader.readFloorListItem(new ChestReading.ChestItem(null, "RNG Meter", List.of("Riftstalker Bloodfiend", "", "Selected Drop",
+                    parts[0], "", parts.length == 1 ? "Stored Slayer XP: 820" : "Slayer XP: " + parts[1]), 1), id -> st);
+            st.required.clear();
+            RngMeterReader.apply(r, st);
+            assertEquals(820, st.stored);
+            assertEquals(wanted.getValue(), st.needed(RngMeterTable.meter("VAMPIRE")), wanted.getKey());
+        }
+        // An exact number from the slayer's own menu stays.
+        st.required.put("Enchanted Book Bundle", 2_250.0);
+        var r = RngMeterReader.readFloorListItem(new ChestReading.ChestItem(null, "RNG Meter", List.of("Riftstalker Bloodfiend", "Selected Drop",
+                "Enchanted Book Bundle", "Slayer XP: 820/2.2k"), 1), id -> st);
+        assertTrue(r.required().isEmpty());
     }
 
     @Test
@@ -260,7 +281,147 @@ class SlayerMeterTest {
         assertEquals("Warden Heart", a.target().item().name());
         assertEquals("Scythe Blade", a.wrong().item().name());
         LootTables.Floor vampire = RngMeterTable.meter("VAMPIRE");
-        assertEquals(List.of("McGrubber's Burger", "Unfanged Vampire Part"), RngMeterAdvisor.rank(vampire, new RngMeterState(), settings(), book).notCompared());
+        assertEquals(List.of("McGrubber's Burger"), RngMeterAdvisor.rank(vampire, new RngMeterState(), settings(), book).notCompared());
+    }
+
+    private static final LootTables.Floor VAMPIRE = RngMeterTable.meter("VAMPIRE");
+    private static final String BURGER = "McGrubber's Burger", PART = "UNFANGED_VAMPIRE_PART", RELIC = "VAMPIRE_DENTIST_RELIC", ONE = "ENCHANTMENT_ULTIMATE_THE_ONE_4";
+
+    /** The part can't be sold, but it crafts the relic. What else that takes can't be bought or sold either, so it costs no coins. */
+    @Test
+    void theVampirePartCountsAsTheRelicItCrafts() {
+        Settings s = new Settings().normalise();
+        RngMeterAdvisor.Option part = RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), s, book(RELIC, 50e6)).of(PART);
+        assertTrue(part.priced());
+        assertEquals(KismetCalculator.afterTax(50e6, LootItem.Market.AH, s, new PriceBook()), part.netValue(), 1e-6);
+        assertEquals(48.5e6, part.netValue(), 1e-6, "2% for the listing and 1% for collecting");
+        assertEquals(RELIC, Slayers.sold(part.item()).tag());
+
+        // Bloodbadges have no price, and one that somebody made up changes nothing.
+        assertEquals(part.netValue(), RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), s, book(RELIC, 50e6, "BLOODBADGE", 1e6)).of(PART).netValue());
+        // Your own price for the relic counts, and the week's average before the price now.
+        PriceBook book = book(RELIC, 50e6);
+        book.putAverage(RELIC, new PriceBook.Entry(40e6, 40e6, 40e6, LootItem.Market.AH, "Week", System.currentTimeMillis()));
+        assertEquals(40e6 * 0.97, RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), s, book).of(PART).netValue(), 1e-6);
+        s.manualPrices.put(RELIC, 20e6);
+        assertEquals(20e6 * 0.97, RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), s, book).of(PART).netValue(), 1e-6);
+        // It is the relic whose price you can set.
+        assertEquals(List.of(RELIC), LootNames.find("vampire dentist", 5));
+        assertEquals(List.of(), LootNames.find("unfanged", 5));
+    }
+
+    /** No price for the relic is none for the part, and never a made-up one. However little the relic goes for, the part isn't worth less than nothing. */
+    @Test
+    void thePartHasNoValueWithoutAPriceForTheRelic() {
+        PriceBook none = book(ONE, 1e6);
+        RngMeterAdvisor.Ranking r = RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), settings(), none);
+        assertFalse(r.of(PART).priced());
+        assertEquals(0, r.of(PART).netValue());
+        assertEquals(ONE, r.best().item().tag());
+        // It may still be the best, so the advice waits for the relic's price and not for one of the part.
+        List<String> wanted = RngMeterAdvisor.contenders(r, settings(), none).stream().map(LootItem::tag).toList();
+        assertTrue(wanted.contains(RELIC) && !wanted.contains(PART), wanted.toString());
+        // A selected part without a price is left alone.
+        var a = RngMeterAdvisor.advise(VAMPIRE, state(1000, PART), r);
+        assertEquals(PART, a.target().item().tag());
+        assertNull(a.wrong());
+        for (double price : new double[]{0, 1, 100}) assertTrue(RngMeterAdvisor.rank(VAMPIRE, state(0, "NONE"), new Settings().normalise(), book(RELIC, price)).of(PART).netValue() >= 0);
+    }
+
+    @Test
+    void theVampiresAdviceGoesForTheMostProfitUnlessTheBurgerIsPreferred() {
+        // Chance times price: 1% x 50M is more than 1.75% x 20M, and less than 1.75% x 40M.
+        PriceBook book = book(RELIC, 50e6, ONE, 20e6), dearBook = book(RELIC, 50e6, ONE, 40e6);
+        Settings s = settings();
+        RngMeterState st = state(820, "NONE");
+        assertEquals(PART, RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book)).target().item().tag());
+        st = state(820, "NONE");
+        assertEquals(ONE, RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, dearBook)).target().item().tag());
+        // Tier III doesn't drop the part, and neither does a level below 5.
+        st.tier = 3;
+        assertEquals(0, RngMeterAdvisor.rank(VAMPIRE, st, s, book).of(PART).coinsPerRun());
+
+        s.preferBurger = true;
+        for (PriceBook b : List.of(book, dearBook, new PriceBook())) {
+            st = state(820, "NONE");
+            var r = RngMeterAdvisor.rank(VAMPIRE, st, s, b);
+            assertEquals(BURGER, r.preferred().item().name());
+            assertEquals(9000, r.preferred().required());
+            assertEquals(List.of(), r.notCompared());
+            assertEquals(List.of(), RngMeterAdvisor.contenders(r, s, b), "No price changes it");
+            var a = RngMeterAdvisor.advise(VAMPIRE, st, r);
+            assertEquals(RngMeterAdvisor.Action.SELECT, a.action());
+            assertEquals(BURGER, a.target().item().name());
+            assertEquals("select " + BURGER, a.inShort(st, "boss"));
+        }
+        // Another one is wrong then.
+        st = state(820, PART);
+        var a = RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book));
+        assertEquals(PART, a.wrong().item().tag());
+        // The burger itself is saved by its name, as nothing in the table has it.
+        st = state(820, "?");
+        st.selectedName = BURGER;
+        a = RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book));
+        assertEquals(RngMeterAdvisor.Action.KEEP, a.action());
+        assertNull(a.wrong());
+        st.stored = 9000;
+        assertEquals("drops in your next boss", RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book)).inShort(st, "boss"));
+        // With the option off it earns nothing, so it is the wrong one, and isn't suggested again either.
+        s.preferBurger = false;
+        a = RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book));
+        assertEquals(PART, a.target().item().tag());
+        assertEquals(BURGER, a.wrong().item().name());
+        st.choose(null, BURGER, 0);
+        st.choose(null, null, 0);
+        assertEquals(BURGER, st.chosen());
+        assertEquals(PART, RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book)).target().item().tag());
+        // Without any price nothing is better, and a drop that the mod doesn't know is left alone.
+        st = state(820, "?");
+        st.selectedName = BURGER;
+        assertNull(RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, new PriceBook())).wrong());
+        st.selectedName = "Brand New Drop";
+        st.required.put("Brand New Drop", 50_000.0);
+        assertNull(RngMeterAdvisor.advise(VAMPIRE, st, RngMeterAdvisor.rank(VAMPIRE, st, s, book)).wrong());
+    }
+
+    @Test
+    void theBurgerComesBeforeTheVampiresDyeAndChangesNoOtherSlayer() {
+        Settings s = settings();
+        s.preferBurger = true;
+        s.preferSlayerDyes = "ZOMBIE,VAMPIRE";
+        for (Slayers.Slayer other : Slayers.all()) {
+            var preferred = RngMeterAdvisor.rank(other.meter(), new RngMeterState(), s, new PriceBook()).preferred();
+            String wanted = switch (other.id()) {
+                case "VAMPIRE" -> BURGER;
+                case "ZOMBIE" -> "Matcha Dye";
+                default -> null;
+            };
+            assertEquals(wanted, preferred == null ? null : preferred.item().name(), other.id());
+        }
+        s.preferBurger = false;
+        assertEquals("DYE_SANGRIA", RngMeterAdvisor.rank(VAMPIRE, new RngMeterState(), s, new PriceBook()).preferred().item().tag());
+        assertFalse(new Settings().preferBurger, "Off until it is turned on");
+    }
+
+    /** The saved meters of before the part was in the table had it by its name. */
+    @Test
+    void aPartSelectedBeforeTheUpdateIsKnown() {
+        RngMeterState st = state(1000, "?");
+        st.selectedName = st.lastSelected = "Unfanged Vampire Part";
+        st.offered.add(ONE);
+        st.required.put("Unfanged Vampire Part", 22_400.0);
+        st.recognise(VAMPIRE);
+        assertEquals(PART, st.selected);
+        assertEquals(PART, st.chosen());
+        assertEquals(PART, st.lastSelected);
+        assertEquals(22_400, st.needed(VAMPIRE));
+        assertEquals(java.util.Map.of(PART, 22_400.0), st.required);
+        assertTrue(RngMeterAdvisor.rank(VAMPIRE, st, settings(), book(RELIC, 50e6)).of(PART).priced());
+        RngMeterState burger = state(1000, "?");
+        burger.selectedName = BURGER;
+        burger.recognise(VAMPIRE);
+        assertEquals("?", burger.selected);
+        assertEquals(9000, burger.needed(VAMPIRE));
     }
 
     /** Plays the advice boss by boss, with the wiki's formula, and compares the copies with what the ranking says. */

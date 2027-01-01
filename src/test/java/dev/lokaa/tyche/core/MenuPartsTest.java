@@ -3,6 +3,7 @@ package dev.lokaa.tyche.core;
 import dev.lokaa.tyche.core.TrackerSpot.Area;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -121,6 +122,24 @@ class MenuPartsTest {
         // An id the mod doesn't know can be priced too.
         assertEquals(List.of("SOME_NEW_ITEM"), LootNames.find("some_new_item", 6));
         assertTrue(LootNames.find("shard", 4).size() <= 4);
+    }
+
+    /** A fixed price is for one of an item, so the menu must not call it "5x Kuudra Teeth". */
+    @Test
+    void noItemIsNamedAfterAStack() {
+        List<String> stacks = new ArrayList<>();
+        for (KuudraTables.Tier t : KuudraTables.all().values()) {
+            for (List<KuudraTables.SlotItem> slot : List.of(t.slot1(), t.slot2(), t.dyes())) {
+                for (KuudraTables.SlotItem it : slot) if (LootNames.of(it.tag()).matches("\\d+x .*")) stacks.add(LootNames.of(it.tag()));
+            }
+        }
+        assertEquals(List.of(), stacks);
+        assertEquals("Kuudra Teeth", LootNames.of("KUUDRA_TEETH"));
+        assertEquals("KUUDRA_TEETH", LootNames.find("teeth", 6).getFirst());
+        // For the command that sets one, which takes an id in any case.
+        assertEquals("NECRON_HANDLE", LootNames.id("necron_handle"));
+        assertEquals("POTION_wisp_ice", LootNames.id("potion_wisp_ice"));
+        assertEquals("SOME_NEW_ITEM", LootNames.id("some_new_item"));
     }
 
     @Test

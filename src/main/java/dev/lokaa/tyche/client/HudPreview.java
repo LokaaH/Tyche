@@ -54,6 +54,11 @@ public final class HudPreview {
             public Area draw(GuiGraphicsExtractor g, int width, int height) {
                 return samplePanel(g, width, height);
             }
+
+            @Override
+            double drawn() {
+                return panelScale;
+            }
         },
         TRACKER("Profit tracker", "trackerShown") {
             @Override
@@ -82,6 +87,11 @@ public final class HudPreview {
             @Override
             public Area draw(GuiGraphicsExtractor g, int width, int height) {
                 return TrackerHud.drawWhole(g, width, height);
+            }
+
+            @Override
+            double drawn() {
+                return TrackerHud.drawnScale();
             }
         },
         UNCLAIMED("Unclaimed chests", "unclaimedShown") {
@@ -112,6 +122,11 @@ public final class HudPreview {
             public Area draw(GuiGraphicsExtractor g, int width, int height) {
                 return UnclaimedWidget.drawInMenu(g, width, height);
             }
+
+            @Override
+            double drawn() {
+                return UnclaimedWidget.drawnScale();
+            }
         };
 
         /** The setting that a right click opens. */
@@ -133,6 +148,13 @@ public final class HudPreview {
 
         /** Draws it at its saved place and returns where that is, in GUI pixels. */
         public abstract Area draw(GuiGraphicsExtractor g, int width, int height);
+
+        abstract double drawn();
+
+        /** The size it was last drawn at, which is smaller than {@link #scale} where there was little room. */
+        public double shownScale(Settings s) {
+            return Math.min(scale(s), drawn() / Hud.scale(1));
+        }
 
         /** Moves and resizes it. The size is kept from 0.5 to 3. */
         public void place(int x, int y, double scale) {
@@ -181,9 +203,13 @@ public final class HudPreview {
         for (int i = 0; i < 9; i++) c.fill(x + i * 18 + 1, y + 1, 16, 16, 2, 0x30000000);
     }
 
+    /** What {@link #samplePanel} drew it at. */
+    private static double panelScale = 1;
+
     private static Area samplePanel(GuiGraphicsExtractor g, int width, int height) {
         Settings s = TycheClient.settings();
         PanelLayout layout = PanelLayout.fit(SAMPLE, width, height, s.overlayScale);
+        panelScale = layout.scale();
         int w = Math.round(layout.w() * layout.scale()), h = Math.round(layout.h() * layout.scale());
         Overlay.Place p = Overlay.place(s, width, height, CHEST_ROWS, w, h);
         Canvas c = new Canvas(g);

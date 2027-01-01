@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,10 +51,12 @@ public final class LootData {
     }
 
     /**
+     * @param market  where it sells, or where what it crafts does
+     * @param crafts  for an item that can't be sold, the one it crafts, which can. Else null
      * @param rarity  null for what isn't named in chat, and for enchanted books, which have colours of their own
      * @param aliases extra in-game names, see {@link LootItem}
      */
-    record Item(String id, String name, Market market, Rarity rarity, List<String> aliases) {}
+    record Item(String id, String name, Market market, Item crafts, Rarity rarity, List<String> aliases) {}
 
     /**
      * @param key       {@link LootItem#key}
@@ -176,15 +179,36 @@ public final class LootData {
 
     private void readItems(Fields file) {
         Map<String, Item> read = new HashMap<>();
+        Map<String, Fields> crafting = new LinkedHashMap<>();
         for (String id : file.names()) {
             Fields f = new Fields(id, file.take(id));
-            read.put(id, new Item(id, f.text("name"), f.market("market"), f.rarity(), f.texts("aliases", false)));
+            if (f.has("crafts")) {
+                crafting.put(id, f);
+                continue;
+            }
+            read.put(id, new Item(id, f.text("name"), f.market("market"), null, f.rarity(), f.texts("aliases", false)));
             f.done();
         }
+        Map<String, Item> parts = new HashMap<>();
+        crafting.forEach((id, f) -> {
+            String crafts = f.text("crafts");
+            Item made = read.get(crafts);
+            if (made == null) throw f.wrong("nothing that sells is called " + crafts);
+            parts.put(id, new Item(id, f.text("name"), made.market(), made, f.rarity(), f.texts("aliases", false)));
+            f.done();
+        });
         items.putAll(read);
+        items.putAll(parts);
     }
 
+    /** An item of a chest. What a chest holds counts at its own price. */
     private Item item(Fields f) {
+        Item item = anyItem(f);
+        if (item.crafts() != null) throw f.wrong(item.id() + " can't be sold");
+        return item;
+    }
+
+    private Item anyItem(Fields f) {
         String id = f.text("id");
         Item item = items.get(id);
         if (item == null) throw f.wrong("items.json has no " + id);
@@ -253,26 +277,37 @@ public final class LootData {
         List<Integer> xp = f.numbers("xp", 0).stream().map(Double::intValue).toList();
         if (xp.isEmpty() || xp.getLast() == 0) throw f.wrong("the highest tier puts nothing in the meter");
         int perDrop = f.whole("xpPerDrop", 1);
-        List<String> unsold = f.texts("unsold", false);
+        Map<String, Integer> unsold = new LinkedHashMap<>();
+        if (f.has("unsold")) for (Fields d : f.rows("unsold")) {
+            if (unsold.put(d.text("name"), needed(perDrop, d.percent("chance"))) != null) throw d.wrong("the drop is there twice");
+            d.done();
+        }
         List<Slayers.Drop> drops = new ArrayList<>();
         Set<String> ids = new HashSet<>();
         for (Fields d : f.rows("drops")) {
-            Item item = item(d);
+            Item item = anyItem(d), made = item.crafts();
             String key = d.has("key") ? d.text("key") : item.id();
             int level = d.whole("level", 0);
             List<Double> chances = d.numbers("chances", xp.size()), amounts = d.numbers("amounts", xp.size());
             double most = chances.stream().mapToDouble(c -> c).max().orElse(0);
             if (!(most > 0) || most > 100) throw d.wrong("chances have none above 0, or one above 100%");
             for (int i = 0; i < xp.size(); i++) if (chances.get(i) > 0 != amounts.get(i) > 0) throw d.wrong("only one of chance and amount is 0");
-            int needed = d.has("needed") ? d.whole("needed", 1) : (int) (100 * perDrop / most + 1e-6); // the wiki's formula. Hypixel cuts the decimals off
+            int needed = d.has("needed") ? d.whole("needed", 1) : needed(perDrop, most);
             d.done();
             if (!ids.add(item.id())) throw d.wrong("the drop is there twice");
-            drops.add(new Slayers.Drop(new LootItem(key, item.name(), item.id(), item.market(), 0, most, 1, 0, item.aliases()), level, chances, amounts, needed));
+            LootItem drop = new LootItem(key, item.name(), item.id(), item.market(), 0, most, 1, 0, item.aliases());
+            LootItem sold = made == null ? drop : new LootItem(made.id(), made.name(), made.id(), made.market(), 0, most, 1, 0, made.aliases());
+            drops.add(new Slayers.Drop(drop, sold, level, chances, amounts, needed));
         }
         f.done();
         String id = type.toUpperCase(Locale.ROOT);
         LootTables.Floor meter = new LootTables.Floor(id, "SLAYER_" + id, type + " Slayer", boss, null, drops.stream().map(Slayers.Drop::item).toList());
-        return new Slayers.Slayer(id, boss, xp, perDrop, List.copyOf(drops), unsold, meter);
+        return new Slayers.Slayer(id, boss, xp, perDrop, List.copyOf(drops), Collections.unmodifiableMap(unsold), meter);
+    }
+
+    /** The Slayer XP that a drop with this chance in percent needs, by the wiki's formula. Hypixel cuts the decimals off. */
+    private static int needed(int xpPerDrop, double chance) {
+        return (int) (100 * xpPerDrop / chance + 1e-6);
     }
 
     private List<KuudraTables.SlotItem> slot(Fields f, String slot) {

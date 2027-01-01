@@ -48,7 +48,15 @@ class CroesusRunsTest {
     }
 
     private boolean worthKey(CroesusRuns.Run run) {
-        return CroesusRuns.worthKey(run, s, prices, t -> false, t -> false, t -> false);
+        return second(run) == CroesusRuns.Second.WORTH_KEY;
+    }
+
+    private CroesusRuns.Second second(CroesusRuns.Run run) {
+        return CroesusRuns.second(run, s, prices, t -> false, t -> false, t -> false);
+    }
+
+    private boolean bigProfit(CroesusRuns.Run run) {
+        return CroesusRuns.bigProfit(run, s, prices, t -> false, t -> false, t -> false);
     }
 
     // ---- reading ----
@@ -136,6 +144,42 @@ class CroesusRunsTest {
         runs.see(all.subList(3, 9), 1, 1, true, NOW);
         assertEquals(40, runs.unclaimed());
         assertTrue(runs.complete());
+    }
+
+    /** A known run that the list no longer has where it was. Between two pages it could be on either until both were read, and then on neither. */
+    @Test
+    void aRunThatIsOnNoPageIsForgottenAtTheirBorderToo() {
+        // Too far apart to be taken for each other.
+        List<CroesusEntry> all = new ArrayList<>();
+        for (int i = 0; i < 36; i++) all.add(run(2 * i, NOW));
+        for (int place = 1; place <= 36; place++) {
+            CroesusRuns runs = new CroesusRuns();
+            List<CroesusEntry> before = new ArrayList<>(all);
+            CroesusEntry was = all.get(place - 1);
+            before.set(place - 1, new CroesusEntry(was.floor(), "C: Healer", was.from(), was.to(), was.state(), was.opened(), false));
+            runs.see(before.subList(0, 28), 1, 2, false, NOW);
+            runs.see(before.subList(28, 36), 2, 2, false, NOW);
+            assertEquals(36, runs.unclaimed());
+            runs.see(all.subList(0, 28), 1, 2, false, NOW + 1000);
+            runs.see(all.subList(28, 36), 2, 2, false, NOW + 2000);
+            assertEquals(36, runs.unclaimed(), "place " + place);
+            assertTrue(runs.complete());
+        }
+    }
+
+    /** Its item may have no feather to cross out, and then doesn't say that its reroll is used. */
+    @Test
+    void aRerolledKuudraRunIsTheSameInTheList() {
+        List<CroesusEntry> all = new ArrayList<>(hourly(1, 40));
+        all.set(27, CroesusEntry.read("Kuudra's Hollow", List.of("Infernal Tier", "", "Chests expire in 1d 19h!"), false, NOW));
+        CroesusRuns.Run kuudra = runs.see(all.subList(0, 28), 1, 2, false, NOW).get(27);
+        runs.see(all.subList(28, 40), 2, 2, false, NOW);
+        runs.open(kuudra);
+        runs.rerolled("Paid");
+        assertSame(kuudra, runs.see(all.subList(0, 28), 1, 2, false, NOW + 1000).get(27));
+        runs.see(all.subList(28, 40), 2, 2, false, NOW + 2000);
+        assertTrue(kuudra.rerolled);
+        assertEquals(40, runs.unclaimed());
     }
 
     /** The tab list's number counts until his list is read, and the other way round. */
@@ -607,10 +651,141 @@ class CroesusRunsTest {
         s.manualPrices.remove("DUNGEON_CHEST_KEY");
         assertFalse(worthKey(run)); // no price
         s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
-        assertFalse(CroesusRuns.worthKey(run, s, prices, t -> false, t -> false, t -> true)); // still being checked
+        assertEquals(CroesusRuns.Second.UNKNOWN, CroesusRuns.second(run, s, prices, t -> false, t -> false, t -> true)); // still being checked
         runs.bought("Obsidian");
         assertFalse(worthKey(run));
         assertEquals(CroesusReader.RunState.DONE, run.state);
+    }
+
+    /** It has no colour of its own in the list then, because it may be done or not. */
+    @Test
+    void aSecondChestIsOnlyRuledOutOnceAllIsKnown() {
+        CroesusRuns.Run run = claimed();
+        s.keyMinProfit = 1e9;
+        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
+        s.manualPrices.remove("DUNGEON_CHEST_KEY");
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run));
+        s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
+        s.manualPrices.remove("RECOMBOBULATOR_3000");
+        assertEquals(CroesusRuns.Second.UNKNOWN, CroesusRuns.second(run, s, prices, "RECOMBOBULATOR_3000"::equals, t -> false, t -> false));
+        assertEquals(CroesusRuns.Second.UNKNOWN, CroesusRuns.second(run, s, prices, t -> false, "RECOMBOBULATOR_3000"::equals, t -> false));
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run), "nobody sells it, so it may be worth anything");
+        s.manualPrices.put("RECOMBOBULATOR_3000", 10_000_000.0);
+
+        // Chests that were only opened one by one say nothing about the others, until the run's menu lists all.
+        run.chests.clear();
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run));
+        assertTrue(runs.saw(null, recomb("Obsidian", "4,000,000 Coins")));
+        assertTrue(runs.saw(null, recomb("Emerald", "1,000,000 Coins")));
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run));
+        assertTrue(runs.saw("M7", recomb("Obsidian", "4,000,000 Coins")));
+        assertFalse(runs.saw(null, recomb("Emerald", "1,000,000 Coins")));
+        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
+        s.keyMinProfit = 0;
+        assertEquals(CroesusRuns.Second.WORTH_KEY, second(run));
+    }
+
+    /** Warped out between the feather and the new loot, nobody knows what that chest holds now, and the others say nothing about it. */
+    @Test
+    void aRerollWhoseLootWasNotSeenIsNotRuledOut() {
+        CroesusRuns.Run run = claimed();
+        s.keyMinProfit = 1e9;
+        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
+        runs.saw("M7", recomb("Emerald", "1,000,000 Coins"));
+        runs.rerolled("Obsidian");
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run));
+        // One of the others says nothing about it, but the run's menu lists all again.
+        runs.saw(null, recomb("Emerald", "1,000,000 Coins"));
+        assertEquals(CroesusRuns.Second.UNKNOWN, second(run));
+        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
+        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
+    }
+
+    // ---- a big profit ----
+
+    @Test
+    void aRunWithAChestOverTheLimitHasABigProfit() {
+        assertEquals(10_000_000, s.bigProfitMin);
+        s.countEssence = false;
+        s.manualPrices.put("RECOMBOBULATOR_3000", 30_000_000.0);
+        s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
+        CroesusRuns.Run run = see(NOW, run(5, NOW)).get(0);
+        assertFalse(bigProfit(run)); // its chests weren't seen
+        runs.open(run);
+        runs.saw("M7", recomb("Bedrock", "2,000,000 Coins"));
+        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
+        assertTrue(CroesusRuns.contents(run, s).contains("RECOMBOBULATOR_3000"));
+        List<CroesusProfits.Seen> both = List.of(new CroesusProfits.Seen(0, recomb("Bedrock", "2,000,000 Coins")), new CroesusProfits.Seen(1, recomb("Obsidian", "4,000,000 Coins")));
+        double first = CroesusProfits.of("M7", both, s, prices, t -> false, t -> false, t -> false).best().profit();
+        assertTrue(bigProfit(run));
+        s.bigProfitMin = first;
+        assertFalse(bigProfit(run));
+        s.bigProfitMin = first - 1;
+        assertTrue(bigProfit(run));
+        assertFalse(CroesusRuns.bigProfit(run, s, prices, t -> false, t -> false, t -> true)); // still being checked
+        s.bigProfitMin = 0; // off
+        assertFalse(bigProfit(run));
+        assertTrue(CroesusRuns.contents(run, s).isEmpty());
+        s.bigProfitMin = 1;
+        assertTrue(bigProfit(run));
+        s.bigProfitMin = first - 1;
+
+        // The next one costs 2 million more, and its key.
+        runs.bought("Bedrock");
+        assertFalse(bigProfit(run));
+        s.bigProfitMin = first - 3_000_000;
+        assertFalse(bigProfit(run));
+        s.bigProfitMin = first - 3_000_001;
+        assertTrue(bigProfit(run));
+        // One that isn't worth a key is no profit to point out.
+        s.keyMinProfit = first;
+        assertFalse(bigProfit(run));
+        s.keyMinProfit = 0;
+        s.manualPrices.remove("DUNGEON_CHEST_KEY");
+        assertFalse(bigProfit(run));
+        s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
+        runs.bought("Obsidian");
+        assertFalse(bigProfit(run));
+        assertTrue(CroesusRuns.contents(run, s).isEmpty());
+    }
+
+    /** One chest is enough, whatever the price of another's loot turns out to be. */
+    @Test
+    void aMissingPriceElsewhereDoesNotHideABigProfit() {
+        s.countEssence = false;
+        s.manualPrices.put("RECOMBOBULATOR_3000", 30_000_000.0);
+        CroesusRuns.Run run = see(NOW, run(5, NOW)).get(0);
+        runs.open(run);
+        runs.saw("M7", CroesusReader.chest("Bedrock", List.of("Contents", "Necron's Handle", "", "Cost", "2,000,000 Coins")));
+        assertFalse(CroesusRuns.bigProfit(run, s, prices, "NECRON_HANDLE"::equals, t -> false, t -> false));
+        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
+        assertTrue(CroesusRuns.bigProfit(run, s, prices, "NECRON_HANDLE"::equals, t -> false, t -> false));
+    }
+
+    @Test
+    void aKuudraRunCanHaveABigProfit() {
+        s.manualPrices.put("WHEEL_OF_FATE", 50_000_000.0);
+        ChestReading paid = CroesusReader.kuudraChest("Paid Chest", List.of("Contents", "Wheel of Fate", "", "Cost", "Infernal Kuudra Key"));
+        runs.finished(CroesusEntry.KUUDRA, null, null, NOW);
+        CroesusRuns.Run run = runs.runs().get(0);
+        assertFalse(bigProfit(run));
+        assertTrue(runs.saw("INFERNAL", paid));
+        assertEquals("INFERNAL", run.floor); // the list may not name it
+        assertTrue(CroesusRuns.contents(run, s).contains("WHEEL_OF_FATE"));
+        assertTrue(bigProfit(run));
+        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
+        s.bigProfitMin = 60_000_000;
+        assertFalse(bigProfit(run));
+        s.bigProfitMin = 10_000_000;
+        runs.rerolled("Paid");
+        assertFalse(bigProfit(run));
+        runs.saw(null, paid);
+        assertTrue(bigProfit(run));
+        runs.bought("Paid");
+        assertFalse(bigProfit(run));
+        // It is no chest of a dungeon run.
+        runs.finished("M7", 300, "S+", NOW);
+        assertFalse(runs.saw(null, paid));
     }
 
     @Test

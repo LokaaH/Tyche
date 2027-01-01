@@ -97,6 +97,7 @@ public final class TycheClient implements ClientModInitializer {
         UnclaimedWidget.init();
         BehindMenu.init();
         KismetCount.init();
+        BuyButton.init();
         ClickAnywhere.init();
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
@@ -258,11 +259,15 @@ public final class TycheClient implements ClientModInitializer {
         if (held) saveSettings();
     }
 
-    static void reloadSettings() {
-        settings = ConfigIO.load(configFile);
+    /** Returns false when the file can't be read, and then nothing changes. */
+    static boolean reloadSettings() {
+        Settings read = ConfigIO.reload(configFile);
+        if (read == null) return false;
+        settings = read;
         RngMeterTracker.applyToSettings(false);
         Overlay.invalidate();
         TrackerHud.invalidate();
+        return true;
     }
 
     /** Which floor's table to use for this chest, and how the mod knows. */

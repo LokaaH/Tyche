@@ -8,6 +8,7 @@ import dev.lokaa.tyche.core.ChestQuality;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.MeterOverview;
 import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterNotice;
 import dev.lokaa.tyche.core.RngMeterReader;
@@ -134,6 +135,10 @@ public final class RngMeterTracker {
         for (Map<String, RngMeterState> p : s.profiles.values()) {
             p.values().removeIf(Objects::isNull);
             p.values().forEach(RngMeterState::normalise);
+            p.forEach((id, st) -> {
+                LootTables.Floor meter = RngMeterTable.meter(id);
+                if (meter != null) st.recognise(meter);
+            });
         }
         return s;
     }
@@ -186,7 +191,7 @@ public final class RngMeterTracker {
             if (r != null && Slayers.of(floorId) != null) changed |= st.offered.addAll(RngMeterReader.offered(RngMeterTable.meter(floorId), items));
         } else {
             for (ChestReading.ChestItem ci : items) {
-                RngMeterReader.FloorReading r = RngMeterReader.readFloorListItem(ci);
+                RngMeterReader.FloorReading r = RngMeterReader.readFloorListItem(ci, RngMeterTracker::state);
                 if (r == null) continue;
                 RngMeterState st = state(r.floor());
                 changed |= RngMeterReader.apply(st.afterChat(r, System.currentTimeMillis()), st);
@@ -321,6 +326,8 @@ public final class RngMeterTracker {
 
     static void sidebar(List<String> lines) {
         QUESTS.sidebar(lines);
+        SlayerWatch.Quest quest = SlayerWatch.quest(lines);
+        if (quest != null && MeterOverview.quest(quest.slayer(), RngMeterTracker::state, System.currentTimeMillis())) save();
     }
 
     /** What a line says about slayers. Returns whether it was about them. */
@@ -349,6 +356,7 @@ public final class RngMeterTracker {
         SlayerWatch.Quest quest = QUESTS.last();
         int tier = quest != null && quest.slayer() == slayer ? quest.tier() : 0;
         st.level = done.level();
+        MeterOverview.quest(slayer, RngMeterTracker::state, System.currentTimeMillis());
         double xp = slayer.xp(tier);
         if (xp > 0) st.tier = tier;
         // The line with the exact number comes right after this one, if it does.
@@ -426,7 +434,7 @@ public final class RngMeterTracker {
         Settings s = TycheClient.settings();
         PriceFetcher prices = TycheClient.prices();
         List<LootItem> first = RngMeterAdvisor.contenders(ranking, s, TycheClient.book());
-        prices.refreshAverages(s, first, RngMeterAdvisor.drops(floor, state(floor.id())));
+        prices.refreshAverages(s, first, RngMeterAdvisor.drops(floor, state(floor.id())).stream().map(Slayers::sold).toList());
         int left = prices.averagesLoading(s, first);
         if (ranking.ready()) return left;
         ChestQuality.warmUpMeter(floor, s);

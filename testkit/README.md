@@ -43,7 +43,7 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock lag 10` | Ticks until a click in a menu does something, as over a slow connection. 0 for none |
 | `/mock tps 5` | Send Hypixel's pings, one for each tick of the server, only this often a second, as if it lagged. 20 for all of them |
 | `/mock nokey on` | You have no Dungeon Chest Key, so Croesus refuses a run's second chest |
-| `/mock nokismet on` | You have no Kismet Feather, so a click on a reroll does nothing |
+| `/mock nokismet on` | You have no Kismet Feather, so a reroll is refused |
 | `/mock keys 2` | Adds Dungeon Chest Keys to your inventory |
 | `/mock kuudrakeys on` | A Paid Chest needs its Kuudra Key in your inventory. Off, it opens without one, but takes one that is there |
 | `/mock kuudrakeys infernal 2` | Adds Kuudra Keys of this tier to your inventory |
@@ -80,6 +80,7 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock meter M7 150000` | Set a floor's stored score and open its meter |
 | `/rng slayer`, `/rng slayer zombie` | The slayers' RNG meter menus |
 | `/mock slayer zombie stored 2000000` | Set a slayer's stored XP and open its meter |
+| `/mock slayer zombie new` | Select a drop that the mod doesn't know, and open the list of slayers, which doesn't say what that one needs |
 | `/mock slayer zombie 5` | A tier 5 quest: the boss in the sidebar, and two seconds later the chat of the finished quest. It fills the meter |
 | `/mock slayer zombie 5 drop` | The same, and your selected drop fell |
 | `/dyes` | Vincent's menu with this SkyBlock year's three dyes |
