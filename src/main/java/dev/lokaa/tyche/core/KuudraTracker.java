@@ -401,8 +401,8 @@ public final class KuudraTracker {
     }
 
     /** The ones of them to look up on the Auction House. */
-    public TreeSet<String> auctionTags() {
-        return TrackerPrices.onlyAuctions(lootTags(), book);
+    public TreeSet<String> auctionTags(boolean bazaarLoaded) {
+        return TrackerPrices.onlyAuctions(lootTags(), book, bazaarLoaded);
     }
 
     // ---- resets ----

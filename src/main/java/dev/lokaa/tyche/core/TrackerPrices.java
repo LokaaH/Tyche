@@ -92,10 +92,13 @@ final class TrackerPrices {
         return offer > 0 || manual || book.get(tag).market() == LootItem.Market.BZ ? new Coins(offer, insta) : null;
     }
 
-    /** The ones of these ids that the Auction House has the price of. None until the Bazaar has loaded, which has most of them. */
-    static TreeSet<String> onlyAuctions(Collection<String> tags, PriceBook book) {
-        // Auction prices from the last session are there before that.
-        if (book.all().values().stream().noneMatch(e -> e.market() == LootItem.Market.BZ)) return new TreeSet<>();
+    /**
+     * The ones of these ids that the Auction House has the price of. None until the Bazaar has loaded, which has most of them.
+     *
+     * @param bazaarLoaded whether all of its prices are in the book. They come one by one, so the first ones there say nothing about the rest
+     */
+    static TreeSet<String> onlyAuctions(Collection<String> tags, PriceBook book, boolean bazaarLoaded) {
+        if (!bazaarLoaded) return new TreeSet<>();
         TreeSet<String> out = new TreeSet<>(tags);
         out.removeIf(tag -> {
             PriceBook.Entry e = book.get(tag);

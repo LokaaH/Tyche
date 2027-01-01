@@ -359,8 +359,8 @@ public final class ProfitTracker {
     }
 
     /** The ones of them to look up on the Auction House. Empty until the Bazaar has loaded, which has most of them. */
-    public TreeSet<String> auctionTags() {
-        return TrackerPrices.onlyAuctions(lootTags(), book);
+    public TreeSet<String> auctionTags(boolean bazaarLoaded) {
+        return TrackerPrices.onlyAuctions(lootTags(), book, bazaarLoaded);
     }
 
     // ---- resets ----
