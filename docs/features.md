@@ -459,7 +459,7 @@ replaced by the ones in your own menu. That one shortens them, as in "8k", so th
 ### Slayer meters
 
 The Zombie, Spider, Wolf, Enderman, Vampire and Blaze Slayer meters get the same advice: the best drop outlined in the
-meter's menu, when to turn the meter off, the chat lines, and a row for each under **RNG Meter** › **Your slayer meters**. `/rng slayer`
+meter's menu, when to turn the meter off, the chat lines, and a row for each on the menu's **Slayers** page. `/rng slayer`
 opens them, and so does `/tyche rng open zombie`.
 
 - The best drop is the one for which the meter adds the most coins per boss at average prices. Every slayer drop is rolled on its own and has no
@@ -474,6 +474,10 @@ opens them, and so does `/tyche rng open zombie`.
 - McGrubber's Burger and Unfanged Vampire Part can't be sold, so they aren't compared. For the Vampire's two Enchanted Book Bundles the book in them
   counts. Both have the same name in chat, so after you picked one the mod only knows which when it sees the menu.
 - There is no alert for a selected slayer drop, because the chat names it anyway.
+
+**Slayer meter advice** (`slayerMeters`) turns all of this off and leaves the dungeons' meters as they are: no panel or outlines in the slayers'
+meter menus, no chat lines after a boss, and no rows for them in the menu. The mod still keeps their XP up to date, so that the advice is right when you turn it on again. While it is on, the chat lines go by the same switches as
+the dungeons', on the **RNG Meter** page.
 
 ### Selected drop alert
 
@@ -538,7 +542,7 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
   Results are under their page and heading, with those whose names match first. Click a heading to go there, or a folded group to open it.
 - **Headings:** the buttons under a page's title go to its headings, so you don't have to scroll. A short page has none.
 - **More about a setting:** point at one with an ⓘ beside its name.
-- **Categories:** General, Reroll Verdict, Prices, Croesus, RNG Meter, Profit Trackers, Menu and Colours and Advanced. Settings that belong to a switch show
+- **Categories:** General, Reroll Verdict, Prices, Croesus, RNG Meter, Slayers, Profit Trackers, Menu and Colours and Advanced. Settings that belong to a switch show
   below it while it is on, and the arrow beside the switch folds them away without changing them. One that does nothing because of another setting is grey and says which; click it to go there.
 - **Back to a default:** the small arrow beside a changed setting that has more than two values, or right-click any setting. **Reset category** at the top and **Reset all settings** under Advanced
   count down from 3 after the first click and take a second one only then. Both can be undone right after. **Reset category** on Reroll Verdict includes your taxes, and on
@@ -553,7 +557,8 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
 | **Prices** | How many Kismets you have and their price, live or the last one known with its age, how you buy Kismets and sell loot, what Kuudra armour counts at, what Kuudra's keys cost, and prices you fix for an item |
 | **Croesus** | The reroll block and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
 | **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, and below them how the tracker on screen looks |
-| **RNG Meter** | Every floor's and slayer's drop, progress and score or XP |
+| **RNG Meter** | The reminders, which dyes to go for and every floor's drop, progress and score |
+| **Slayers** | The switch for the advice on slayer meters, which dyes to go for, and every slayer's drop, progress and XP |
 
 ### Sharing and looks
 

@@ -1055,6 +1055,15 @@ public final class MenuTest implements FabricClientGameTest {
         context.waitTicks(10);
         shot(context, "menu-meters-dyes-last");
         if (!below || need(context, "keepDyeSelected")[1] >= need(context, "meter:F1:open")[1]) throw new AssertionError("The dyes aren't between the messages and the meters");
+        context.runOnClient(mc -> KismetClient.settings().slayerMeters = false);
+        open(context, "slayerMeters");
+        context.waitTicks(20);
+        shot(context, "menu-meters-no-slayers");
+        expectGone(context, "meter:ZOMBIE");
+        expectGone(context, "preferSlayerDyes");
+        context.runOnClient(mc -> KismetClient.settings().slayerMeters = true);
+        context.waitTicks(20);
+        need(context, "meter:ZOMBIE:open");
         open(context, "preferSlayerDyes");
         click(context, "preferSlayerDyes");
         context.waitTicks(10);

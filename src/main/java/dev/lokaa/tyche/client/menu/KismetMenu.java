@@ -43,6 +43,8 @@ public final class KismetMenu extends PagedMenu {
     private static final List<SettingInfo.Choice> TRACKERS = List.of(new SettingInfo.Choice("DUNGEONS", "Dungeons", "What your dungeon chests made"),
             new SettingInfo.Choice("KUUDRA", "Kuudra", "What your Kuudra chests made, on this profile"));
 
+    private static final String SLAYER_METERS = "Your slayer meters";
+
     private final MenuMemory memory = MenuMemory.get();
     /** Everything on each page. The one of the profit trackers shows only a part of it, see {@link #page}. */
     private final Map<MenuCategory, List<Section>> pages = new LinkedHashMap<>();
@@ -175,9 +177,14 @@ public final class KismetMenu extends PagedMenu {
                 .filter(s -> !s.rows().isEmpty()).toList();
     }
 
+    /** Without the slayers' meters while there is no advice on them. */
+    private static List<Section> advised(List<Section> sections) {
+        return KismetClient.settings().slayerMeters ? sections : sections.stream().filter(s -> !s.title().equals(SLAYER_METERS)).toList();
+    }
+
     /** What a page shows. */
     private List<Section> page(MenuCategory category) {
-        return category != MenuCategory.TRACKER ? pages.get(category) : memory.kuudra ? kuudra : dungeons;
+        return category != MenuCategory.TRACKER ? advised(pages.get(category)) : memory.kuudra ? kuudra : dungeons;
     }
 
     /** Marks a row of the profit trackers' page as only about one of them. */
@@ -234,7 +241,7 @@ public final class KismetMenu extends PagedMenu {
 
         List<Row> meters = at(rows, MenuCategory.RNG_METER, "Your meters");
         for (LootTables.Floor f : LootTables.all().values()) meters.add(new Rows.Meter(this, f));
-        List<Row> slayers = at(rows, MenuCategory.RNG_METER, "Your slayer meters");
+        List<Row> slayers = at(rows, MenuCategory.SLAYERS, SLAYER_METERS);
         for (Slayers.Slayer s : Slayers.all()) slayers.add(new Rows.Meter(this, s.meter()));
 
         trackers(rows);
@@ -519,6 +526,7 @@ public final class KismetMenu extends PagedMenu {
             case PRICES -> Icon.COINS;
             case CROESUS -> Icon.CROESUS;
             case RNG_METER -> Icon.METER;
+            case SLAYERS -> Icon.SLAYERS;
             case TRACKER -> Icon.TRACKER;
             case ADVANCED -> Icon.ADVANCED;
             case LOOK -> Icon.LOOK;
@@ -577,7 +585,7 @@ public final class KismetMenu extends PagedMenu {
         List<Section> named = new ArrayList<>(), other = new ArrayList<>();
         pages.forEach((category, sections) -> {
             if (category != MenuCategory.TRACKER) {
-                for (Section s : sections) search(words, category, null, s.title(), s.rows(), named, other);
+                for (Section s : advised(sections)) search(words, category, null, s.title(), s.rows(), named, other);
                 return;
             }
             // Both trackers have rows of the same names, so each has headings of its own.

@@ -7,6 +7,7 @@ public enum MenuCategory {
     PRICES("Prices", "What everything counts at"),
     CROESUS("Croesus", "Your runs and their chests"),
     RNG_METER("RNG Meter", "Reminders and progress"),
+    SLAYERS("Slayers", "Their RNG meters"),
     TRACKER("Profit Trackers", "What your dungeon and Kuudra chests made"),
     LOOK("Menu and Colours", "Sizes and colours"),
     ADVANCED("Advanced", "Backups, logs and price sources");

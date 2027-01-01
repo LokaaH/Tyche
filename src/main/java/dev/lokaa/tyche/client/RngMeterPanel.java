@@ -45,6 +45,8 @@ final class RngMeterPanel {
         markedScreen = screen;
         MARKS.clear();
         String floorId = RngMeterReader.floorOfMenu(title);
+        // Without a line there is no panel.
+        if (!s.slayerMeters && (Slayers.of(floorId) != null || RngMeterReader.isSlayerList(title))) return INDIGO;
         if (floorId == null) {
             floorList(out, RngMeterReader.isSlayerList(title));
             return INDIGO;

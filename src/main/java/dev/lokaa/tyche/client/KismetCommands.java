@@ -314,7 +314,8 @@ final class KismetCommands {
     }
 
     private static int rngStatus(CommandContext<FabricClientCommandSource> c) {
-        List<String> meters = RngMeterTable.meters().stream().map(RngMeterPanel::status).filter(Objects::nonNull).toList();
+        List<String> meters = RngMeterTable.meters().stream().filter(f -> KismetClient.settings().slayerMeters || Slayers.of(f.id()) == null)
+                .map(RngMeterPanel::status).filter(Objects::nonNull).toList();
         if (meters.isEmpty()) return say(c, "No RNG meter read yet. Open it once with /rng.");
         say(c, "Your RNG meters:");
         for (String m : meters) row(c, m.substring(0, m.indexOf(' ')), m.substring(m.indexOf(' ')));

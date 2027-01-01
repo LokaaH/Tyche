@@ -105,6 +105,8 @@ public class Settings implements Cloneable {
     /** Go for the dye in M5's and in M7's RNG meter, whatever the other drops earn. */
     public boolean preferLividDye = false;
     public boolean preferNecronDye = false;
+    /** Give the advice on the slayers' RNG meters too: the panel and outlines in their menus, the chat reminders and the rows in the mod's menu. */
+    public boolean slayerMeters = true;
     /** The slayers in whose meter to go for the dye, such as "ZOMBIE,BLAZE". */
     public String preferSlayerDyes = "";
     /** Never say to deselect a dye while its meter fills. That brings more dyes in the long run, but no sooner the first one. */
