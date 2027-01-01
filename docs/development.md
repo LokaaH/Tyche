@@ -17,7 +17,7 @@ Needs JDK 25 (the Gradle wrapper downloads Gradle 9.7.1, Loom and Minecraft itse
 ```
 
 - On Windows use `gradlew.bat build`.
-- The mod jar is `build/libs/tyche-1.1.0+26.3.jar` (not the `-sources` one).
+- The mod jar is `build/libs/tyche-1.1.1+26.3.jar` (not the `-sources` one).
 - Put it in `.minecraft/mods` with Fabric Loader 0.19.5+ and Fabric API for 26.3.
 - For Minecraft 26.2, add `-Pminecraft_version=26.2` to this or any other command here. That jar ends in `+26.2.jar`, and lies beside the other.
 
