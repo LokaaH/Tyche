@@ -1,8 +1,11 @@
 package dev.lokaa.tyche.client;
 
+import dev.lokaa.tyche.client.Overlay.Look;
 import dev.lokaa.tyche.client.draw.Canvas;
+import dev.lokaa.tyche.client.menu.Theme;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.MeterOverview;
 import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterAdvisor.Action;
 import dev.lokaa.tyche.core.RngMeterAdvisor.Option;
@@ -13,6 +16,7 @@ import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.Slayers;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 
 import java.util.ArrayList;
@@ -49,7 +53,8 @@ final class RngMeterPanel {
         // Without a line there is no panel.
         if (!s.slayerMeters && (Slayers.of(floorId) != null || RngMeterReader.isSlayerList(title))) return INDIGO;
         if (floorId == null) {
-            floorList(out, RngMeterReader.isSlayerList(title));
+            if (RngMeterReader.isSlayerList(title)) slayerList(out);
+            else floorList(out);
             return INDIGO;
         }
         LootTables.Floor floor = RngMeterTable.meter(floorId);
@@ -82,11 +87,14 @@ final class RngMeterPanel {
                 add(out, s.keeps(target.item().tag()) ? "It stays selected until it drops." : target.everOff() ? "Deselect from " + target.offPercent() + "% until it's full." : "Never worth deselecting, it fills so fast.", GREY);
             }
             if (slayer != null) countedWith(out, slayer, st, target);
-            String tag = target.item().tag();
+            LootItem sold = Slayers.sold(target.item());
+            String tag = sold.tag();
+            boolean crafts = sold != target.item();
+            if (crafts && ranking.preferred() == null) add(out, "Counts as the " + sold.name() + " it crafts.", GREY);
             boolean known = ranking.of(target.item().key()) != null;
             if (known && ranking.preferred() == null && failed == 0 && TycheClient.book().average(tag) == null && !s.manualPrices.containsKey(tag)) {
-                add(out, TycheClient.book().get(tag) == null ? "Nobody sells it now or did this week, so it counts as 0."
-                        : "No average price for it, used the current one.", AMBER);
+                add(out, TycheClient.book().get(tag) == null ? "Nobody sells " + (crafts ? "one" : "it") + " now or did this week, so it counts as 0."
+                        : "No average price for " + (crafts ? "that" : "it") + ", used the current one.", AMBER);
             }
             if (!known) {
                 Option best = ranking.best();
@@ -174,15 +182,37 @@ final class RngMeterPanel {
         return s.toUpperCase(Locale.ROOT);
     }
 
-    /** The list of floors or slayers: what is stored and selected on each. */
-    private static void floorList(List<Overlay.Line> out, boolean slayers) {
+    /** The list of floors: what is stored and selected on each. */
+    private static void floorList(List<Overlay.Line> out) {
         add(out, "RNG meters", INDIGO);
-        for (LootTables.Floor floor : RngMeterTable.meters()) {
-            if (Slayers.of(floor.id()) != null != slayers) continue;
+        for (LootTables.Floor floor : LootTables.all().values()) {
             String line = status(floor);
             if (line != null) add(out, line, WHITE);
         }
-        add(out, slayers ? "Open a slayer to see its best drop." : "Open a floor to see its best drop.", GREY);
+        add(out, "Open a floor to see its best drop.", GREY);
+    }
+
+    /** The list of slayers: all about the meter of the one that the player is on, and how far the others are. */
+    private static void slayerList(List<Overlay.Line> out) {
+        List<MeterOverview.Meter> meters = MeterOverview.of(RngMeterTracker::state);
+        if (meters.isEmpty()) add(out, "RNG meters", INDIGO);
+        for (MeterOverview.Meter m : meters) {
+            if (m != meters.getFirst()) {
+                meter(out, m.slayer(), GREY, m.inShort(), m.ready() ? GREEN : m.pct() < 0 ? GREY : Theme.SOFT, Look.REST, 0);
+                continue;
+            }
+            meter(out, m.slayer(), INDIGO, m.progress(), m.ready() ? GREEN : WHITE, Look.LEAD, 0);
+            add(out, m.drop() == null ? "No drop selected" : m.drop(), WHITE);
+            if (m.pct() >= 0) meter(out, "", m.ready() ? GREEN : INDIGO, null, 0, Look.BAR, m.share());
+            add(out, m.xp(), GREY);
+            if (meters.size() > 1) meter(out, "", GREY, null, 0, Look.RULE, 0);
+        }
+        // Whoever opened one knows by now.
+        if (Slayers.all().stream().allMatch(s -> RngMeterTracker.state(s.id()).offered.isEmpty())) add(out, "Open a slayer to see its best drop.", GREY);
+    }
+
+    private static void meter(List<Overlay.Line> out, String text, int color, String right, int rightColor, Look look, double share) {
+        out.add(new Overlay.Line(Component.literal(text), color, right == null ? null : Component.literal(right), rightColor, 0, null, null, new Overlay.Meter(look, (float) share)));
     }
 
     /** One line about a floor's meter, or null when it hasn't been read. */
@@ -192,8 +222,8 @@ final class RngMeterPanel {
         String score = score(st) + (st.runsSinceMenu > 0 ? " (estimate)" : "");
         if (!st.hasSelection()) return Slayers.label(floor) + ": off, " + score;
         LootItem it = floor.item(st.selected);
-        if (it == null) return Slayers.label(floor) + ": " + st.selectedName + ", " + score;
-        return Slayers.label(floor) + ": " + it.name() + " " + st.percent(st.required(floor.id(), it.tag())) + "%, " + score;
+        double needed = st.needed(floor);
+        return Slayers.label(floor) + ": " + (it == null ? st.selectedName : it.name()) + (it != null || needed > 0 ? " " + st.percent(needed) + "%" : "") + ", " + score;
     }
 
     private static String names(List<String> tags) {

@@ -114,6 +114,11 @@ final class CroesusWatcher {
         }
     }
 
+    /** The chests that a Kuudra run's menu lists. */
+    static void sawKuudraChests(String tier, List<CroesusProfits.Seen> chests) {
+        for (CroesusProfits.Seen c : chests) changed |= runs().saw(tier, c.reading());
+    }
+
     /** An open reward chest. Looked at several times a second, so also after a reroll. */
     static void sawChest(ChestReading chest) {
         if (!chest.openLore().isEmpty()) changed |= runs().saw(null, chest);

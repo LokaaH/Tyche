@@ -52,6 +52,8 @@ final class KismetCount {
     private static String text = "";
     private static int color = SOME;
     private static long lookedAt = 0;
+    /** The world of the last tick. */
+    private static Object level = null;
 
     static void init() {
         stock = new KismetStock(TycheClient::settings, RngMeterTracker::profileKey, TycheClient::saveSettings, System::currentTimeMillis);
@@ -66,6 +68,10 @@ final class KismetCount {
             return true;
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.level != level) {
+                level = mc.level;
+                stock.worldChanged();
+            }
             if (stock.unsure()) stock.inventory(inInventory());
         });
     }

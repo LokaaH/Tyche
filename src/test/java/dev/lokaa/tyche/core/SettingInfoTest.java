@@ -116,7 +116,7 @@ class SettingInfoTest {
             assertNull(i.idle(s), i.field() + " does nothing from the start");
         }
         s.enabled = false;
-        for (String f : List.of("blockRerolls", "kismetCount", "croesusProfits", "croesusRuns", "croesusKeys", "keyMinProfit", "markOpen", "markDone")) {
+        for (String f : List.of("blockRerolls", "kismetCount", "croesusProfits", "croesusRuns", "croesusKeys", "keyMinProfit", "bigProfitMin", "markOpen", "markProfit", "markDone")) {
             SettingInfo.Idle idle = SettingInfo.of(f).idle(s);
             assertEquals("enabled", idle.by(), f);
             assertTrue(idle.why().contains(SettingInfo.of("enabled").label()), idle.why());
@@ -125,8 +125,13 @@ class SettingInfoTest {
         for (String f : List.of("croesusCounter", "unclaimedShown", "rngMessages", "trackerShown")) assertNull(SettingInfo.of(f).idle(s), f);
         s.enabled = true;
         s.croesusRuns = false;
-        assertEquals("croesusRuns", SettingInfo.of("markDone").idle(s).by());
+        for (String f : List.of("bigProfitMin", "markProfit", "markDone")) assertEquals("croesusRuns", SettingInfo.of(f).idle(s).by(), f);
         assertNull(SettingInfo.of("markKey").idle(s));
+        s.croesusRuns = true;
+        s.bigProfitMin = 0;
+        assertEquals("bigProfitMin", SettingInfo.of("markProfit").idle(s).by());
+        for (String f : List.of("bigProfitMin", "markDone")) assertNull(SettingInfo.of(f).idle(s), f);
+        s.bigProfitMin = 10_000_000;
         s.croesusKeys = false;
         for (String f : List.of("markKey", "keyMinProfit")) assertEquals("croesusKeys", SettingInfo.of(f).idle(s).by(), f);
         s.croesusKeys = true;
@@ -146,7 +151,7 @@ class SettingInfoTest {
             s.kuudraTrackerShown = true;
         }
         s.slayerMeters = false;
-        assertEquals("slayerMeters", SettingInfo.of("preferSlayerDyes").idle(s).by());
+        for (String f : List.of("preferSlayerDyes", "preferBurger")) assertEquals("slayerMeters", SettingInfo.of(f).idle(s).by(), f);
         assertNull(SettingInfo.of("keepDyeSelected").idle(s), "It is for the dungeons too");
         s.rngMessages = s.rngDropAlert = false;
         assertEquals("rngMessages", SettingInfo.of("rngAlerts").idle(s).by());

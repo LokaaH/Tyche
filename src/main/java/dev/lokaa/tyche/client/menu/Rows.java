@@ -520,7 +520,7 @@ final class Rows {
             if (pct < 0) return;
             float bx = x + w - PAD_X - BAR - 28, by = y + h / 2 - 2.2f;
             int color = pct >= 100 ? Theme.GOOD : own ? Theme.accent() : Theme.FAINT;
-            c.fill(bx, by, BAR, 4.4f, 2.2f, 0xFF3A4254);
+            c.fill(bx, by, BAR, 4.4f, 2.2f, Theme.TRACK);
             if (pct > 0) c.fill(bx, by, Math.max(4.4f, BAR * Math.min(pct, 100) / 100), 4.4f, 2.2f, color);
             c.right(pct + "%", x + w - PAD_X, y + h / 2, Theme.CONTROL, true, pct >= 100 ? Theme.GOOD : Theme.SOFT);
             if (m.over(bx, y, BAR + 28, h)) m.tip(own ? "Progress for the selected drop" : "Progress for " + t.best());
@@ -846,11 +846,11 @@ final class Rows {
         @Override
         void control(float right, float middle) {
             Settings s = TycheClient.settings();
-            String[] colors = {s.markOpen, s.markOpened, s.markDone, s.markKey}, names = {"Open", "Opened", "Done", "Key"};
+            String[] colors = {s.markOpen, s.markProfit, s.markDone, s.markKey}, names = {"Open", "Profit", "Done", "Key"};
             for (int i = 0; i < 4; i++) {
                 float x = right - 34 * (4 - i) + 8;
                 m.c.fill(x, middle - 13, 18, 18, 1, 0xFF8B8B8B);
-                m.c.fill(x + 1, middle - 12, 16, 16, 0, Argb.alpha(Argb.parse(colors[i]), i == 3 ? 0.75f : 0.565f));
+                m.c.fill(x + 1, middle - 12, 16, 16, 0, Argb.alpha(Argb.parse(colors[i]), i % 2 == 1 ? 0.75f : 0.565f));
                 m.c.centered(names[i], x - 8, 34, middle + 11, 7, false, Theme.MUTED);
             }
         }

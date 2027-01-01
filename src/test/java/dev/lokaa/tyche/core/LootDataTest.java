@@ -148,6 +148,10 @@ class LootDataTest {
             "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0, 0] | drops, WARDEN_HEART: chances have none above 0",
             "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0.02, 0.02] | drops, WARDEN_HEART: only one of chance and amount is 0",
             "slayer/zombie.json | \"chances\": [0, 0, 0, 0, 0.02] | \"chances\": [0, 0, 0, 0, \"2\"] | drops, WARDEN_HEART: chances has something other than numbers",
+            "slayer/vampire.json | \"chance\": 2.5 | \"chance\": 0 | unsold, row 1: chance isn't above 0",
+            "slayer/vampire.json | \"chance\": 2.5} | \"chance\": 2.5}, {\"name\": \"McGrubber's Burger\", \"chance\": 1} | unsold, row 2: the drop is there twice",
+            "f1/wood.json | \"id\": \"NECROMANCER_BROOCH\" | \"id\": \"UNFANGED_VAMPIRE_PART\" | drops, UNFANGED_VAMPIRE_PART: UNFANGED_VAMPIRE_PART can't be sold",
+            "items.json | \"crafts\": \"VAMPIRE_DENTIST_RELIC\" | \"crafts\": \"DENTIST_RELIC\" | UNFANGED_VAMPIRE_PART: nothing that sells is called DENTIST_RELIC",
             "slayer/zombie.json | \"boss\": | \"bos\": | boss is missing",
             "items.json | \"market\": \"BZ\" | \"market\": \"NONE\" | market is neither BZ nor AH",
     })
@@ -182,7 +186,10 @@ class LootDataTest {
         for (KuudraTables.Tier t : LootData.BUNDLED.tiers()) {
             Stream.of(t.slot1(), t.slot2(), t.dyes()).flatMap(List::stream).forEach(it -> used.add(it.tag()));
         }
-        for (Slayers.Slayer s : LootData.BUNDLED.slayers()) s.drops().forEach(d -> used.add(d.item().tag()));
+        for (Slayers.Slayer s : LootData.BUNDLED.slayers()) s.drops().forEach(d -> {
+            used.add(d.item().tag());
+            used.add(d.sold().tag());
+        });
         // One item a line, starting with its id.
         List<String> listed = text("items.json").lines().filter(l -> l.startsWith("  \"")).map(l -> l.split("\"")[1]).toList();
         assertEquals(listed.stream().sorted().toList(), listed);

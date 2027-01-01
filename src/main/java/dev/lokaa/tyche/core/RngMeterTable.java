@@ -14,7 +14,7 @@ import java.util.Set;
  * the weight of everything in the floor's top chest over the drop's own. It gives what the NotEnoughUpdates item repo lists, except where the
  * loot changed since. On M4 that list still had the Spirit Mask at 22,200, and Hypixel's menu says 87,900 (Lokaa, 28 December 2026).
  *
- * <p>A slayer's drops are here too, by {@link Slayers.Slayer#id}, with the Slayer XP they need.
+ * <p>A slayer's drops are here too, by {@link Slayers.Slayer#id}, with the Slayer XP they need. Those that can't be sold go by their name.
  *
  * <p>These are only the starting values: the number shown in the player's own RNG meter menu replaces them once it has been seen.
  */
@@ -44,6 +44,7 @@ public final class RngMeterTable {
         for (Slayers.Slayer s : Slayers.all()) {
             Map<String, Integer> xp = new LinkedHashMap<>();
             for (Slayers.Drop d : s.drops()) xp.put(d.item().tag(), d.needed());
+            xp.putAll(s.unsold());
             REQUIRED.put(s.id(), xp);
         }
     }

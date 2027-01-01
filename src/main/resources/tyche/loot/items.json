@@ -274,6 +274,8 @@
   "TRANSMISSION_TUNER": {"name": "Transmission Tuner", "market": "BZ", "rarity": "EPIC"},
   "TWILIGHT_ARROW_POISON": {"name": "Twilight Arrow Poison", "market": "BZ", "rarity": "UNCOMMON"},
   "UNDEAD_CATALYST": {"name": "Undead Catalyst", "market": "BZ", "rarity": "RARE"},
+  "UNFANGED_VAMPIRE_PART": {"name": "Unfanged Vampire Part", "crafts": "VAMPIRE_DENTIST_RELIC", "rarity": "LEGENDARY"},
+  "VAMPIRE_DENTIST_RELIC": {"name": "Vampire Dentist Relic", "market": "AH", "rarity": "LEGENDARY"},
   "VIAL_OF_VENOM": {"name": "Vial of Venom", "market": "BZ", "rarity": "EPIC"},
   "WARDEN_HEART": {"name": "Warden Heart", "market": "AH", "rarity": "LEGENDARY"},
   "WHEEL_OF_FATE": {"name": "Wheel of Fate", "market": "AH"},

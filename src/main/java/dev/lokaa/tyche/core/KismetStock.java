@@ -236,6 +236,11 @@ public final class KismetStock {
         }
     }
 
+    /** You changed servers. The inventory is empty until the new one fills it, which doesn't mean that a Kismet came from there. */
+    public void worldChanged() {
+        for (Early e : early) e.unsure = false;
+    }
+
     /** Hypixel just named the profile, so what was counted before that belongs to it. */
     public void named(String unnamed, String profile) {
         if (look != null && look.profile.equals(unnamed)) look.profile = profile;

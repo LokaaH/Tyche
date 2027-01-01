@@ -195,6 +195,11 @@ public final class TrackerHud {
         return BOX.drawInMenu(g, screenW, screenH, View.MENU);
     }
 
+    /** What it was last drawn at. */
+    static double drawnScale() {
+        return BOX.at.scale;
+    }
+
     /** Has the next frame show what changed, such as a setting. */
     static void invalidate() {
         BOX.invalidate();

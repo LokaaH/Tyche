@@ -69,16 +69,23 @@ public final class Overlay {
      * @param background behind the row, 0 for none
      * @param setting    the row of the menu it is about, which a click on it opens, or null
      * @param detail     the row of the breakdown it is, which has its own look, or null
+     * @param meter      the part of the slayers' meters it is, which has its own look too, or null
      */
-    record Line(Component text, int color, Component right, int rightColor, int background, String setting, Breakdown.Row detail) {
+    record Line(Component text, int color, Component right, int rightColor, int background, String setting, Breakdown.Row detail, Meter meter) {
         Line(Component text, int color) {
-            this(text, color, null, 0, 0, null, null);
+            this(text, color, null, 0, 0, null, null, null);
         }
 
         Line(Component text, int color, Component right, int rightColor, int background) {
-            this(text, color, right, rightColor, background, null, null);
+            this(text, color, right, rightColor, background, null, null, null);
         }
     }
+
+    /** How a part of the slayers' meters looks: the name and progress of the first one, its bar, the line below it and a row for each of the others. */
+    enum Look {LEAD, BAR, RULE, REST}
+
+    /** @param share how much of a bar is full, from 0 to 1 */
+    record Meter(Look look, float share) {}
 
     /** Result cached between frames so the chest is re-read a few times a second, not every frame. */
     private static long lastBuilt = 0;
@@ -121,7 +128,7 @@ public final class Overlay {
             dragging = false;
             heldButtons = 0;
         }
-        rebuild(screen, s);
+        if (screen != lastScreen || !CroesusScreen.holds(screen)) rebuild(screen, s);
         layout = PanelLayout.fit(cached, screen.width, screen.height, s.overlayScale);
         lastScreen = screen;
         lastBuilt = now;
@@ -313,7 +320,7 @@ public final class Overlay {
 
     /** A warning about a setting. A click on it opens the menu there. */
     static void warn(List<Line> out, String text, String setting) {
-        out.add(new Line(Component.literal(text), AMBER, null, 0, 0, setting, null));
+        out.add(new Line(Component.literal(text), AMBER, null, 0, 0, setting, null, null));
     }
 
     /** The last screen a reading failed on, so that it is logged once and not four times a second. */
@@ -617,7 +624,7 @@ public final class Overlay {
     }
 
     private static void details(List<Line> out, List<Breakdown.Row> rows) {
-        for (Breakdown.Row row : rows) out.add(new Line(Component.literal(row.toString()), GREY, null, 0, 0, null, row.kind() == Breakdown.Kind.INFO ? null : row));
+        for (Breakdown.Row row : rows) out.add(new Line(Component.literal(row.toString()), GREY, null, 0, 0, null, row.kind() == Breakdown.Kind.INFO ? null : row, null));
     }
 
     /**

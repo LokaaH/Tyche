@@ -218,6 +218,7 @@ public final class TrackerWatcher {
             ChestReading reading = ChestScanner.read(container, which + " Chest");
             if (!reading.openLore().isEmpty()) rewardChest = screen;
             kuudra.look(which, reading, container.getMenu());
+            CroesusWatcher.sawChest(reading);
             ChestLogger.see(reading);
         }
         if (chest == null) return;
@@ -241,8 +242,10 @@ public final class TrackerWatcher {
             CroesusScreen.picked(screen, screen.getMenu().slots.get(slot));
         } else {
             look(screen); // what is in the chest when it is bought or rerolled
-            if (ChestScanner.isKuudraRun(screen)) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
+            boolean kuudraRun = ChestScanner.isKuudraRun(screen);
+            if (kuudraRun) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
             CroesusScreen.clicked(screen);
+            if (kuudraRun || TrackerText.isCroesusRun(screen.getTitle().getString())) CroesusScreen.taking(screen, screen.getMenu().slots.get(slot));
             ChestLogger.close();
             if (!ChestScanner.isRerollSlot(screen, slot)) return;
             if (TrackerText.isKuudraChest(screen.getTitle().getString())) kuudra.rerollClicked();

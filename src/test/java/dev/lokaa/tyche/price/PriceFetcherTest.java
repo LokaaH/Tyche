@@ -497,6 +497,28 @@ class PriceFetcherTest {
         }
     }
 
+    /** The trackers leave out an old price, and that nobody trades a book is news each time the Bazaar says it. */
+    @Test
+    void aBookNobodyTradesStaysFresh() throws Exception {
+        HttpServer server = site(Map.of("/bazaar", """
+                {"products": {"LIVE": {"quick_status": {"sellPrice": 4, "buyPrice": 5}, "buy_summary": [], "sell_summary": []},
+                "DEAD": {"quick_status": {"sellPrice": 0, "buyPrice": 0}, "buy_summary": [], "sell_summary": []}}}"""));
+        try {
+            PriceBook book = new PriceBook();
+            PriceFetcher prices = new PriceFetcher(book);
+            Settings s = settings(server);
+            long old = System.currentTimeMillis() - 40 * 60_000L;
+            book.put("DEAD", new PriceBook.Entry(0, 0, 0, LootItem.Market.BZ, "Live", old));
+            book.put("LIVE", new PriceBook.Entry(3, 3, 0, LootItem.Market.BZ, "Live", old));
+            prices.refreshIfStale(s, null, null, true);
+            await(prices::bazaarLoaded);
+            assertTrue(book.get("LIVE").fetchedAt() > old);
+            assertTrue(book.get("DEAD").fetchedAt() > old);
+        } finally {
+            server.stop(0);
+        }
+    }
+
     /** Some books have no buy orders, or no offers at all. */
     @Test
     void nobodyToSellToMeansNoCoins() throws Exception {

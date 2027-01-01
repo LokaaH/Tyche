@@ -123,7 +123,7 @@ Since the autumn of 2026 every slayer drop is rolled on its own, so the maths is
 base chance x (1 + Magic Find / 100) x (1 + 2 x stored XP / needed XP)
 ```
 
-with the last part at most 3. From there it is the same boss-by-boss calculation as above. It gives the extra copies per boss that the meter brings, times the amount that drops, times the price after tax. The other drops come with or without the meter, so they don't count.
+with the last part at most 3. From there it is the same boss-by-boss calculation as above. It gives the extra copies per boss that the meter brings, times the amount that drops, times the price after tax. The Unfanged Vampire Part has the price of the Vampire Dentist Relic it crafts. The other drops come with or without the meter, so they don't count.
 
 A drop needs 500 XP divided by its best chance, so a rarer one needs more in step, and the meter brings about the same share of any drop's normal rate. That is why the pick is mostly the drop with the highest chance times price.
 

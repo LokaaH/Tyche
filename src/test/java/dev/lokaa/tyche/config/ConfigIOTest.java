@@ -43,6 +43,26 @@ class ConfigIOTest {
         }
     }
 
+    /** A typo made while editing the file by hand must not cost the player their settings. */
+    @Test
+    void aFileWithATypoIsntReloaded() throws Exception {
+        Path file = dir.resolve("tyche.json");
+        Settings s = ConfigIO.load(file);
+        s.bigProfitMin = 25e6;
+        ConfigIO.save(file, s);
+        assertEquals(25e6, ConfigIO.reload(file).bigProfitMin);
+        String wrong = Files.readString(file).replace("\"overlayScale\": 1.0", "\"overlayScale\": 1.5x");
+        Files.writeString(file, wrong);
+        assertNull(ConfigIO.reload(file));
+        assertEquals(wrong, Files.readString(file), "The player's file was replaced");
+        Files.writeString(file, wrong.replace("1.5x", "1.5"));
+        assertEquals(1.5, ConfigIO.reload(file).overlayScale);
+        // Without one it starts over, as when the game starts.
+        Files.delete(file);
+        assertEquals(new Settings().bigProfitMin, ConfigIO.reload(file).bigProfitMin);
+        ConfigIO.load(file); // waits for the save, or it would still go on as the folder is removed
+    }
+
     /** Such as the switch for loot outside the table, which always counts now. */
     @Test
     void aSettingThatIsGoneIsLeftOut() throws Exception {
@@ -381,6 +401,21 @@ class ConfigIOTest {
         assertEquals("#0072B2", s.markOpen);
         assertNotNull(ConfigIO.set(s, "menuScale", "2"));
         assertNotNull(ConfigIO.set(s, "menuOpacity", "20"));
+    }
+
+    /** Opened runs had a colour of their own once, which no run has now. */
+    @Test
+    void theColourOfOpenedRunsIsLeftOut() throws Exception {
+        Path file = dir.resolve("tyche.json");
+        Files.writeString(file, "{\"markOpened\": \"#123456\", \"markDone\": \"#0072B2\", \"bigProfitMin\": -5}");
+        Settings s = ConfigIO.load(file);
+        assertEquals("#0072B2", s.markDone);
+        assertEquals("#FFAA00", s.markProfit);
+        assertEquals(10_000_000, s.bigProfitMin);
+        assertNull(ConfigIO.set(s, "bigProfitMin", "25m"));
+        ConfigIO.save(file, s);
+        assertEquals(25_000_000, ConfigIO.load(file).bigProfitMin); // waits for the save
+        assertFalse(Files.readString(file).contains("markOpened"));
     }
 
     /** "Refresh prices after" is in minutes, and ten million of them would keep every price for good. */

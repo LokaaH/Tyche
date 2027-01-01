@@ -67,7 +67,11 @@ What an RNG meter of a slayer offers, for the [advice](how-it-works.md#slayer-me
 | `drops` | `id`, the Slayer Level it needs, and for each tier its chance in percent and the amount |
 | `key` | the id of an Enchanted Book Bundle, whose `id` is that of the book in it |
 | `needed` | what a dye needs, which doesn't follow from its chance |
-| `unsold` | drops that can't be sold |
+| `unsold` | drops that can't be sold and craft nothing that can, each with its `name` and its best `chance` in percent, from which the XP it needs follows as above |
+
+The Unfanged Vampire Part can't be sold, but it crafts the [Vampire Dentist Relic](https://hypixelskyblock.minecraft.wiki/w/Vampire_Dentist_Relic), which can. Its
+line in `items.json` has `crafts` with the relic's id in place of a `market`, and its price is the relic's. That also takes 8 [Bloodbadges](https://hypixelskyblock.minecraft.wiki/w/Bloodbadge),
+which have no price: the wiki has them, and the Coven Seals, Cruxmotions and fragments in them, as neither tradeable nor auctionable.
 
 All six were read on 31 December 2026. The wiki's copy of the Blaze's menu is older than its loot table: it asks for 75,000,000 for the Flame Dye
 and lacks four drops. The files go by the tables.

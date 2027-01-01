@@ -41,6 +41,8 @@ public class RngMeterState {
     public int tier = 0, level = 0, magicFind = 0;
     /** For a slayer, price ids of the drops its menu had. Empty while it wasn't read. */
     public Set<String> offered = new HashSet<>();
+    /** For a slayer, when the player went from another one to it, in milliseconds, or 0. The latest is the one they are on or did last. */
+    public long lastQuest = 0;
     /** For a slayer, the bosses since the last advice in chat. */
     int bossesSinceNotice = 0;
     /** Pages of the floor's menu that showed no selected drop since one was last seen or a run ended. */
@@ -98,6 +100,13 @@ public class RngMeterState {
         if (own != null && own > 0) return own;
         Integer table = RngMeterTable.floor(floorId).get(tag);
         return table == null ? 0 : table;
+    }
+
+    /** What the selected drop needs, or 0 when none is selected or that isn't known. A drop outside the loot table goes by its name. */
+    public double needed(LootTables.Floor floor) {
+        if (!hasSelection()) return 0;
+        LootItem it = floor.item(selected);
+        return required(floor.id(), it == null ? chosen() : it.tag());
     }
 
     /** Score a finished run puts in the meter: all of it for S+, 70% for S, nothing below that. */
@@ -171,6 +180,21 @@ public class RngMeterState {
         if (stored <= 0 || requiredScore <= 0) return 0;
         // The little on top is for the rounding of a score worked out from a percentage.
         return (int) Math.min(stored >= requiredScore ? 100 : 99, Math.floor(100 * stored / requiredScore + 1e-9));
+    }
+
+    /** A drop that is in the loot table only since an update went by its name until then. */
+    public void recognise(LootTables.Floor meter) {
+        for (LootItem it : meter.items()) {
+            String name = it.name();
+            if (name.equals(lastSelected)) lastSelected = it.key();
+            if ("?".equals(selected) && name.equals(selectedName)) {
+                selected = it.key();
+                // So the menu has it, though it wasn't noted.
+                if (!offered.isEmpty()) offered.add(it.tag());
+            }
+            Double own = required.remove(name);
+            if (own != null) required.putIfAbsent(it.tag(), own);
+        }
     }
 
     public void normalise() {

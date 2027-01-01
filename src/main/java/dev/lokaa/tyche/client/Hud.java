@@ -12,6 +12,8 @@ final class Hud {
 
     /** Text sizes: a line, a line that only explains, the name of a panel and a verdict. */
     static final float TEXT = 8.4f, SMALL = Theme.HELP, TITLE = 8.8f, HEAD = 9.8f;
+    /** A row of the slayers' meters, and how far the first one is. */
+    static final float METERS = 8, PROGRESS = 11.5f;
     /** From a panel's edge to its text. */
     static final float PAD = 7;
     /** Least space between a line and what stands at its right. */

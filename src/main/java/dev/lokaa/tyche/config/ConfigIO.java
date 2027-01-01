@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +44,7 @@ public final class ConfigIO {
             Map.entry("kismetManualPrice", new double[]{0, Double.MAX_VALUE}),
             Map.entry("priceCacheMinutes", new double[]{1, Settings.MAX_CACHE_MINUTES}),
             Map.entry("keyMinProfit", new double[]{0, Double.MAX_VALUE}),
+            Map.entry("bigProfitMin", new double[]{0, Double.MAX_VALUE}),
             Map.entry("overlayScale", new double[]{0.5, 3}),
             Map.entry("trackerScale", new double[]{0.5, 3}),
             Map.entry("unclaimedScale", new double[]{0.5, 3}),
@@ -84,6 +86,11 @@ public final class ConfigIO {
         Settings s = settings(all);
         if (chosen == null) save(file, s);
         return s;
+    }
+
+    /** The settings again after the player edited the file, or null when it is there but can't be read. {@link #load} would start over then. */
+    public static Settings reload(Path file) {
+        return Files.exists(file) && read(file) == null ? null : load(file);
     }
 
     /** One of the two files, or null without one that makes sense. */

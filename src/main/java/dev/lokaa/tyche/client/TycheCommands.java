@@ -16,6 +16,7 @@ import dev.lokaa.tyche.core.DropBoosts;
 import dev.lokaa.tyche.core.KuudraKey;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootItem;
+import dev.lokaa.tyche.core.LootNames;
 import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.RngMeterTable;
 import dev.lokaa.tyche.core.MayorTaxes;
@@ -82,8 +83,8 @@ final class TycheCommands {
                 .then(kuudra())
                 .then(setup())
                 .then(ClientCommands.literal("reload").executes(c -> {
-                    TycheClient.reloadSettings();
-                    return say(c, "Reloaded config/tyche.json.");
+                    return TycheClient.reloadSettings() ? say(c, "Reloaded config/tyche.json.")
+                            : err(c, "Couldn't read config/tyche.json, so your settings stay as they were. What is in it is kept as tyche.json.broken.");
                 }))
                 .then(floor())
                 .then(rng())
@@ -377,7 +378,7 @@ final class TycheCommands {
     }
 
     private static int setPrice(CommandContext<FabricClientCommandSource> c) {
-        String tag = StringArgumentType.getString(c, "itemId").toUpperCase(Locale.ROOT);
+        String tag = LootNames.id(StringArgumentType.getString(c, "itemId"));
         String v = StringArgumentType.getString(c, "coins").trim();
         Settings s = TycheClient.settings();
         if (v.equalsIgnoreCase("clear")) {

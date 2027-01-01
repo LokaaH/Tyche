@@ -69,14 +69,14 @@ class RngMeterTest {
     @Test
     void readsFloorList() {
         var none = RngMeterReader.readFloorListItem(item(null, "RNG Meter", "\u00a78Catacombs (F1)", "",
-                "\u00a7cYou don't have an RNG drop", "\u00a7cselected!"));
+                "\u00a7cYou don't have an RNG drop", "\u00a7cselected!"), id -> null);
         assertEquals("F1", none.floor());
         assertEquals("NONE", none.selected());
         var sel = RngMeterReader.readFloorListItem(item(null, "RNG Meter", "Catacombs (M7)", "Selected Drop", "\u00a76Necron's Handle",
-                "Dungeon Score: 12.3k/231.6k"));
+                "Dungeon Score: 12.3k/231.6k"), id -> null);
         assertEquals("NECRON_HANDLE", sel.selected());
         assertEquals(12_300, sel.stored(), 1e-6);
-        assertNull(RngMeterReader.readFloorListItem(item(null, "Close", "x")));
+        assertNull(RngMeterReader.readFloorListItem(item(null, "Close", "x"), id -> null));
 
         RngMeterState st = new RngMeterState();
         st.stored = 12_345;

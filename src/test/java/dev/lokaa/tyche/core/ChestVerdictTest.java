@@ -463,7 +463,7 @@ class ChestVerdictTest {
         price("DUNGEON_CHEST_KEY", 1e9);
         assertFalse(worthKey(claimed));
         price("DUNGEON_CHEST_KEY", 500_000);
-        assertFalse(CroesusRuns.worthKey(claimed, s, prices, "NECRON_BLADE"::equals, t -> false, t -> true), "prices on their way");
+        assertEquals(CroesusRuns.Second.UNKNOWN, CroesusRuns.second(claimed, s, prices, "NECRON_BLADE"::equals, t -> false, t -> true), "prices on their way");
         // The meter's drop is locked in, so there is no rerolling it. Only the open chest says so.
         runs.open(claimed);
         runs.saw("M7", new ChestReading("Bedrock", bedrock.items(), 2_000_000.0, false, true, false, false, List.of(), true));
@@ -473,7 +473,7 @@ class ChestVerdictTest {
     }
 
     private boolean worthKey(CroesusRuns.Run r) {
-        return CroesusRuns.worthKey(r, s, prices, t -> false, t -> false, t -> false);
+        return CroesusRuns.second(r, s, prices, t -> false, t -> false, t -> false) == CroesusRuns.Second.WORTH_KEY;
     }
 
     @Test

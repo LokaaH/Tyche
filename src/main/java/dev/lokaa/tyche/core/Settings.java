@@ -82,8 +82,11 @@ public class Settings implements Cloneable {
     public Map<String, Integer> sackKismets = new LinkedHashMap<>();
     /** In a run's menu at Croesus, list every chest's profit and mark the one to open. */
     public boolean croesusProfits = true;
-    /** In Croesus's list of runs, colour each run by whether its chests were opened and mark the ones with a used reroll. */
+    /** In Croesus's list of runs, colour each run by what is left to open and mark the ones with a used reroll. */
     public boolean croesusRuns = true;
+    /** A run with a chest that makes more than this many coins stands out there. 0 for none. */
+    public double bigProfitMin = BIG_PROFIT_MIN;
+    private static final double BIG_PROFIT_MIN = 10_000_000;
     /** Warn beside Croesus's list and in chat before he throws out a run whose chests are unclaimed. */
     public boolean croesusCounter = true;
     /** Show the unclaimed runs on screen, out of the 60 that Croesus keeps, in the places below. */
@@ -112,6 +115,8 @@ public class Settings implements Cloneable {
     public boolean slayerMeters = true;
     /** The slayers in whose meter to go for the dye, such as "ZOMBIE,BLAZE". */
     public String preferSlayerDyes = "";
+    /** Go for McGrubber's Burger in the Vampire's meter, whatever the other drops earn. It comes before the Vampire's dye. */
+    public boolean preferBurger = false;
     /** Never say to deselect a dye while its meter fills. That brings more dyes in the long run, but no sooner the first one. */
     public boolean keepDyeSelected = false;
     /** Say in chat when an RNG meter should be turned off, claimed or selected again. */
@@ -179,14 +184,14 @@ public class Settings implements Cloneable {
     public String menuAccent = MENU_ACCENT;
     /** How much of the menu is animated. */
     public MenuMotion menuMotion = MenuMotion.FULL;
-    /** The marks on slots at Croesus and in RNG meter menus: what to open or select, runs with one chest claimed, finished ones and those worth a key. */
+    /** The marks on slots at Croesus and in RNG meter menus: what to open or select, runs with a big profit, finished ones and those worth a key. */
     public String markOpen = MARK_OPEN;
-    public String markOpened = MARK_OPENED;
+    public String markProfit = MARK_PROFIT;
     public String markDone = MARK_DONE;
     public String markKey = MARK_KEY;
     /** The purple between the background and the feather of the mod's icon. It was an indigo before. */
     public static final String MENU_ACCENT = "#8E5CF2", OLD_MENU_ACCENT = "#7C83F7";
-    private static final String MARK_OPEN = "#22C55E", MARK_OPENED = "#EAB308", MARK_DONE = "#DC2626", MARK_KEY = "#38BDF8";
+    private static final String MARK_OPEN = "#22C55E", MARK_PROFIT = "#FFAA00", MARK_DONE = "#DC2626", MARK_KEY = "#38BDF8";
 
     /** Whether the tracker may show the statistics of the dungeons or of Kuudra. */
     public boolean tracks(TrackerGame game) {
@@ -395,7 +400,12 @@ public class Settings implements Cloneable {
 
     /** The same for a slayer's drop. */
     boolean prefers(Slayers.Slayer slayer, String tag) {
+        if (goesForBurger(slayer)) return tag.equals(Slayers.BURGER);
         return tag.startsWith("DYE_") && List.of(preferSlayerDyes.split(",")).contains(slayer.id());
+    }
+
+    boolean goesForBurger(Slayers.Slayer slayer) {
+        return preferBurger && slayer.unsold().containsKey(Slayers.BURGER);
     }
 
     /** Whether the RNG meter advice leaves this drop selected all along the meter. */
@@ -610,7 +620,7 @@ public class Settings implements Cloneable {
         if (menuMotion == null) menuMotion = MenuMotion.FULL;
         menuAccent = color(menuAccent, MENU_ACCENT);
         markOpen = color(markOpen, MARK_OPEN);
-        markOpened = color(markOpened, MARK_OPENED);
+        markProfit = color(markProfit, MARK_PROFIT);
         markDone = color(markDone, MARK_DONE);
         markKey = color(markKey, MARK_KEY);
         if (trackerGame == null) trackerGame = TrackerGame.DUNGEONS;
@@ -620,6 +630,7 @@ public class Settings implements Cloneable {
         if (kuudraArmour == null) kuudraArmour = KuudraArmour.SELL;
         kuudraTrackerTier = !numbers(kuudraTrackerTier, 5) ? ALL_FLOORS : tierNumbers(kuudraTrackerTier);
         if (!coins(keyMinProfit)) keyMinProfit = 0;
+        if (!coins(bigProfitMin)) bigProfitMin = BIG_PROFIT_MIN;
         bzTaxPct = percent(bzTaxPct);
         ahTaxPct = percent(ahTaxPct);
         if (kismetManualPrice != null && !coins(kismetManualPrice)) kismetManualPrice = null;

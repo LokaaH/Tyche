@@ -879,6 +879,12 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** The page for how the menu looks: a colour changes it at once, and a search leads there like to any other page. */
     private static void look(ClientGameTestContext context) {
+        open(context, "markProfit");
+        away(context);
+        shot(context, "menu-marks");
+        open(context, "bigProfitMin");
+        away(context);
+        shot(context, "menu-big-profit");
         open(context, MenuCategory.GENERAL);
         find(context, "animations");
         click(context, "heading:Menu and Colours  \u203a  Menu");
@@ -973,6 +979,20 @@ public final class MenuTest implements FabricClientGameTest {
         String tracker = context.computeOnClient(mc -> TycheClient.settings().trackerX + " " + TycheClient.settings().trackerY + " " + TycheClient.settings().trackerScale);
         if (!tracker.equals("4 40 1.0")) throw new AssertionError("The tracker was put back at " + tracker);
 
+        // At the largest size there is no room for all of the panel, so it is drawn smaller. Scrolling goes on from what shows.
+        context.runOnClient(mc -> TycheClient.settings().overlayScale = 3);
+        context.waitTicks(2);
+        TrackerSpot.Area large = area(context, HudPreview.Element.PANEL);
+        cursor(context, large.x() + large.w() / 2, large.y() + large.h() / 2);
+        context.getInput().scroll(-1);
+        context.waitTicks(2);
+        TrackerSpot.Area smaller = area(context, HudPreview.Element.PANEL);
+        if (smaller.h() >= large.h() && smaller.w() >= large.w()) throw new AssertionError("Scrolling down left the panel at " + smaller + ", and the size at " + context.computeOnClient(mc -> TycheClient.settings().overlayScale));
+        context.runOnClient(mc -> TycheClient.settings().overlayScale = 1);
+        context.waitTicks(2);
+        cursor(context, 14, 48);
+        context.waitTicks(2);
+
         // A right click opens its settings, and the menu leads back.
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitTicks(3);
@@ -988,12 +1008,17 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** How large Edit HUD has the profit tracker, as width and height. */
     private static List<Integer> trackerSize(ClientGameTestContext context) {
+        TrackerSpot.Area at = area(context, HudPreview.Element.TRACKER);
+        return List.of(at.w(), at.h());
+    }
+
+    /** Where Edit HUD has this. */
+    private static TrackerSpot.Area area(ClientGameTestContext context, HudPreview.Element element) {
         return context.computeOnClient(mc -> {
             try {
                 Field places = EditHudScreen.class.getDeclaredField("places");
                 places.setAccessible(true);
-                TrackerSpot.Area at = (TrackerSpot.Area) ((Map<?, ?>) places.get(mc.gui.screen())).get(HudPreview.Element.TRACKER);
-                return List.of(at.w(), at.h());
+                return (TrackerSpot.Area) ((Map<?, ?>) places.get(mc.gui.screen())).get(element);
             } catch (ReflectiveOperationException e) {
                 throw new AssertionError("EditHudScreen changed, update MenuTest", e);
             }
@@ -1107,6 +1132,7 @@ public final class MenuTest implements FabricClientGameTest {
         shot(context, "menu-meters-no-slayers");
         expectGone(context, "meter:ZOMBIE");
         expectGone(context, "preferSlayerDyes");
+        expectGone(context, "preferBurger");
         context.runOnClient(mc -> TycheClient.settings().slayerMeters = true);
         context.waitTicks(20);
         need(context, "meter:ZOMBIE:open");
@@ -1123,6 +1149,11 @@ public final class MenuTest implements FabricClientGameTest {
         if (!ticked.equals("ZOMBIE,BLAZE")) throw new AssertionError("Ticked: " + ticked);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
+        open(context, "preferBurger");
+        click(context, "preferBurger");
+        context.waitTicks(10);
+        shot(context, "menu-slayer-burger");
+        if (!context.computeOnClient(mc -> TycheClient.settings().preferBurger)) throw new AssertionError("The burger isn't preferred");
         // The floor's name closes the menu and sends Hypixel's /rng command, which this server doesn't have.
         List<String> replies = new CopyOnWriteArrayList<>();
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> replies.add(message.getString()));

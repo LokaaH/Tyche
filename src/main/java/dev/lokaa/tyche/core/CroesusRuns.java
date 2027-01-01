@@ -2,6 +2,7 @@ package dev.lokaa.tyche.core;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -56,6 +57,8 @@ public final class CroesusRuns {
         public List<String> opened = new ArrayList<>();
         /** What its unopened chests held when last seen, by name. */
         public Map<String, ChestReading> chests = new LinkedHashMap<>();
+        /** Whether there may be others, or other loot, because these were looked at one by one and the run's menu wasn't, or not since a reroll. */
+        public boolean partly = false;
 
         private long middle() {
             return from / 2 + to / 2;
@@ -74,8 +77,8 @@ public final class CroesusRuns {
     /** The number last read in the tab list since the server changed. */
     private transient Integer tab = null;
 
-    /** The pages seen since the list last changed, and out of how many. */
-    private transient Set<Integer> pagesSeen = new HashSet<>();
+    /** The runs of each page seen since the list last changed, and out of how many pages. */
+    private transient Map<Integer, List<Run>> pagesSeen = new HashMap<>();
     private transient int pages = 0;
     private transient long lastLook = 0;
     /** The run whose chests are being opened, or null. */
@@ -142,22 +145,34 @@ public final class CroesusRuns {
         if (open == null) return;
         open.rerolled = true;
         open.rerolledChest = chest;
+        // What it holds now is only sure once the run's menu is seen again, which a warp can prevent.
+        open.partly = true;
         if (chest == null) open.chests.clear();
-        else open.chests.remove(chest);
+        else open.chests.keySet().removeAll(List.of(chest, chest + " Chest")); // Kuudra's have the longer name
     }
 
-    /** Remembers what a chest of the open run holds. Returns whether that is news. */
+    /**
+     * Remembers what a chest of the open run holds. Returns whether that is news.
+     *
+     * @param floor the floor or Kuudra tier by the run's menu, which lists all its chests, or null for a chest that is open itself
+     */
     public boolean saw(String floor, ChestReading chest) {
-        if (open == null || floor != null && open.floor != null && !floor.equals(open.floor)) return false;
+        if (open == null) return false;
+        // The list may not have named the tier.
+        if (CroesusEntry.KUUDRA.equals(open.floor) && CroesusEntry.isKuudra(floor)) open.floor = floor;
+        if (floor != null && open.floor != null && !floor.equals(open.floor)) return false;
+        if (TrackerText.isKuudraChest(chest.title()) && !CroesusEntry.isKuudra(open.floor)) return false;
         if (open.state == CroesusReader.RunState.DONE || chest.alreadyOpened() || chest.items().isEmpty() || open.opened.contains(chest.title())) return false;
         // Books without an id have their enchantment in the lore. Nothing else there matters.
         List<ChestReading.ChestItem> items = chest.items().stream().map(i -> new ChestReading.ChestItem(i.skyblockId(), i.name(),
-                i.skyblockId() == null && i.name().contains("Enchanted Book") ? List.copyOf(i.lore()) : List.of(), i.count())).toList();
+                i.skyblockId() == null && i.name().contains("Enchanted Book") ? List.copyOf(i.lore()) : List.of(), i.count(), i.stars())).toList();
         // Only the open chest says that the meter's drop is locked in, not the run's menu.
         ChestReading last = open.chests.get(chest.title());
         boolean locked = chest.meterLocked() || last != null && last.meterLocked();
         ChestReading kept = new ChestReading(chest.title(), items, chest.shownCost(), false, false, false, false, List.of(), locked);
-        return !kept.equals(open.chests.put(chest.title(), kept));
+        boolean partly = floor == null && (open.partly || open.chests.isEmpty()), news = partly != open.partly;
+        open.partly = partly;
+        return !kept.equals(open.chests.put(chest.title(), kept)) || news;
     }
 
     /** A page that may not be all there yet. What it lists is found or added, and like with a filter nothing that it lacks is forgotten. */
@@ -197,7 +212,7 @@ public final class CroesusRuns {
 
         int n = listed.size(), before = (page - 1) * PAGE;
         // The page before it was just read, so its runs aren't on this one.
-        int first = !partial && pagesSeen.contains(page - 1) ? Math.min(before, runs.size()) : 0;
+        int first = !partial && pagesSeen.containsKey(page - 1) ? Math.min(before, runs.size()) : 0;
         // New runs only ever push a run down.
         int[][] match = align(listed, first, partial ? Integer.MAX_VALUE : before);
         if (!partial) {
@@ -206,7 +221,7 @@ public final class CroesusRuns {
         }
 
         // On the first page of a visit others may be new too, with the known ones that many places further down.
-        boolean shifted = !partial && page == 1 && of > 1 && !pagesSeen.contains(1) && !counted && shifts(listed);
+        boolean shifted = !partial && page == 1 && of > 1 && !pagesSeen.containsKey(1) && !counted && shifts(listed);
         forgetGrades(listed, match, shifted);
 
         List<Run> out = new ArrayList<>();
@@ -235,12 +250,19 @@ public final class CroesusRuns {
         } else {
             replace(out, match[0], first, page, of);
         }
+        int found = count(match[0]);
+        if (!partial) {
+            if (page == 1 && found < n) pagesSeen.clear(); // new runs moved the others to other pages
+            pagesSeen.put(page, out);
+            // One between two pages could be on either, until both were read.
+            if (pagesSeen.size() >= of) {
+                Set<Run> his = pagesSeen.values().stream().flatMap(List::stream).collect(Collectors.toSet());
+                runs.removeIf(r -> !his.contains(r));
+            }
+        }
         cut();
 
         if (!partial) {
-            int found = count(match[0]);
-            if (page == 1 && found < n) pagesSeen.clear(); // new runs moved the others to other pages
-            pagesSeen.add(page);
             if (shifted && pagesSeen.size() < of) complete = false;
             else if (pagesSeen.size() >= of) complete = true;
             else if (page == 1 ? found == 0 : found < n) complete = false; // some between the pages are missing
@@ -445,7 +467,9 @@ public final class CroesusRuns {
                 || CroesusEntry.isKuudra(e.floor()) && CroesusEntry.isKuudra(r.floor) && (e.floor().equals(CroesusEntry.KUUDRA) || r.floor.equals(CroesusEntry.KUUDRA));
         return floor && (e.players() == null || r.players == null || e.players().equals(r.players))
                 && Math.max(e.from(), r.from) <= Math.min(e.to(), r.to) + GRACE
-                && e.state().compareTo(r.state) >= 0 && (e.rerolled() || !r.rerolled)
+                && e.state().compareTo(r.state) >= 0
+                // A Kuudra run's item may have no feather to cross out.
+                && (e.rerolled() || !r.rerolled || CroesusEntry.isKuudra(r.floor))
                 && (e.opened().isEmpty() || e.opened().containsAll(r.opened));
     }
 
@@ -538,12 +562,12 @@ public final class CroesusRuns {
         return complete && extra == 0 ? left + " more runs push out your oldest unclaimed run." : "At most " + left + " more runs until your oldest unclaimed run is pushed out.";
     }
 
-    // ---- a second chest ----
+    // ---- what its chests make ----
 
     private static List<CroesusProfits.Seen> chests(Run run) {
         List<CroesusProfits.Seen> out = new ArrayList<>();
         // Stands for the chest that is open, so that the others take a key.
-        out.add(new CroesusProfits.Seen(-1, new ChestReading(run.opened.isEmpty() ? "" : run.opened.get(0), List.of(), null, false, false, false, true, List.of())));
+        if (run.state == CroesusReader.RunState.OPENED) out.add(new CroesusProfits.Seen(-1, new ChestReading(run.opened.isEmpty() ? "" : run.opened.get(0), List.of(), null, false, false, false, true, List.of())));
         run.chests.values().forEach(c -> out.add(new CroesusProfits.Seen(-1, c)));
         return out;
     }
@@ -568,15 +592,47 @@ public final class CroesusRuns {
         return out;
     }
 
+    /** Ids of everything in the chests of a run that isn't done, for {@link #bigProfit}. None while that is off. */
+    public static Set<String> contents(Run run, Settings s) {
+        if (s.bigProfitMin <= 0 || run.state == CroesusReader.RunState.DONE || run.chests.isEmpty()) return Set.of();
+        if (KuudraTables.tier(run.floor) != null) return KuudraProfits.tags(chests(run), s);
+        return LootTables.floor(run.floor) == null ? Set.of() : CroesusProfits.tags(run.floor, chests(run));
+    }
+
     /**
-     * Whether a claimed run has a chest that is worth a Dungeon Chest Key, as it is or after the run's reroll. False while a price is
-     * missing, or when the run's chests weren't seen. The parameters are those of {@link CroesusProfits#of}.
+     * Whether one of the run's chests makes more than {@link Settings#bigProfitMin} as it is, by the profit that the run's menu shows. After
+     * the first chest that has the key taken off, and the chest has to be worth one. A chest whose price is missing doesn't count, and
+     * neither does what a reroll could bring. At 0 no run has one. The parameters are those of {@link CroesusProfits#of}.
      */
-    public static boolean worthKey(Run run, Settings s, PriceBook prices, Predicate<String> loading, Predicate<String> failed, Predicate<String> unchecked) {
-        if (!takesKey(run)) return false;
-        if (CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked).best() != null) return true;
-        if (run.rerolled) return false;
-        if (Stream.concat(tags(run).stream(), tables(run).stream()).anyMatch(t -> loading.test(t) || unchecked.test(t))) return false;
+    public static boolean bigProfit(Run run, Settings s, PriceBook prices, Predicate<String> loading, Predicate<String> failed, Predicate<String> unchecked) {
+        if (s.bigProfitMin <= 0 || run.state == CroesusReader.RunState.DONE || run.chests.isEmpty()) return false;
+        KuudraTables.Tier tier = KuudraTables.tier(run.floor);
+        if (tier == null && LootTables.floor(run.floor) == null) return false;
+        CroesusProfits profits = tier != null ? KuudraProfits.of(tier, chests(run), s, prices, loading, failed, unchecked)
+                : CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked);
+        if (profits.keyUnpriced()) return false;
+        double key = run.state == CroesusReader.RunState.OPENED ? s.keyMinProfit : 0;
+        return profits.rows().stream().anyMatch(r -> r.state() == CroesusProfits.State.KNOWN && r.profit() > s.bigProfitMin && r.profit() >= key);
+    }
+
+    /** Whether a second chest of a claimed run is worth a Dungeon Chest Key. UNKNOWN when a price is missing or not all its chests were seen. */
+    public enum Second { WORTH_KEY, NOT_WORTH_KEY, UNKNOWN }
+
+    /**
+     * What is known of a second chest, as it is or after the run's reroll. Without a claimed chest there is none yet, which counts as not
+     * worth a key. The parameters are those of {@link CroesusProfits#of}.
+     */
+    public static Second second(Run run, Settings s, PriceBook prices, Predicate<String> loading, Predicate<String> failed, Predicate<String> unchecked) {
+        // A Kuudra run gives only one of its chests.
+        if (run.state != CroesusReader.RunState.OPENED || CroesusEntry.isKuudra(run.floor)) return Second.NOT_WORTH_KEY;
+        if (!takesKey(run)) return Second.UNKNOWN;
+        CroesusProfits now = CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked);
+        if (now.best() != null) return Second.WORTH_KEY;
+        // Loot without a price only ever adds to a chest.
+        boolean known = !run.partly && !now.keyUnpriced() && now.rows().stream().noneMatch(r -> r.partial() || r.state() == CroesusProfits.State.LOADING || r.state() == CroesusProfits.State.FAILED);
+        Second not = known ? Second.NOT_WORTH_KEY : Second.UNKNOWN;
+        if (run.rerolled) return not;
+        if (Stream.concat(tags(run).stream(), tables(run).stream()).anyMatch(t -> loading.test(t) || unchecked.test(t))) return Second.UNKNOWN;
         RunChests chests = new RunChests();
         chests.graded(run.grade);
         chests.bought(run.opened.isEmpty() ? "" : run.opened.get(0));
@@ -586,6 +642,6 @@ public final class CroesusRuns {
         }
         RunChests.First first = chests.first(s, prices);
         double key = RunChests.keyPrice(s, prices);
-        return first != null && first.after() - key > 0 && first.after() - key >= s.keyMinProfit;
+        return first != null && first.after() - key > 0 && first.after() - key >= s.keyMinProfit ? Second.WORTH_KEY : not;
     }
 }

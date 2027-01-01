@@ -19,6 +19,8 @@ public final class Theme {
 
     /** White that is only just there: behind a card, behind a control, for a line and under the mouse. */
     public static final int CARD = 0x0CFFFFFF, WELL = 0x14FFFFFF, LINE = 0x14FFFFFF, EDGE = 0x26FFFFFF, HOVER = 0x0AFFFFFF;
+    /** The part of a meter's bar that isn't full yet. */
+    public static final int TRACK = 0xFF3A4254;
     /** Lists and boxes that open above the window. */
     static final int POPUP = 0xFF1D2230;
     static final int KNOB = 0xFFFFFFFF;

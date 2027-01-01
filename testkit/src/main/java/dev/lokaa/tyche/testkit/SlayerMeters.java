@@ -6,7 +6,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -35,8 +37,23 @@ final class SlayerMeters {
         meter(player, slayer).stored = stored;
     }
 
+    /** A drop that came with an update, so that the mod doesn't know it. The list of slayers doesn't say what it needs, to see what the mod makes of that. */
+    private static final LootItem NEW = unsold("Brand New Drop");
+
+    private static LootItem unsold(String name) {
+        String id = name.toUpperCase(Locale.ROOT).replaceAll("[^A-Z]+", "_");
+        return new LootItem(id, name, id, LootItem.Market.NONE, 0, 1, 1, 0, List.of());
+    }
+
+    /** Selects that drop and opens the list. */
+    static void selectNew(ServerPlayer player, Slayers.Slayer slayer) {
+        meter(player, slayer).selected = NEW;
+        list(player);
+    }
+
     private static double needed(Slayers.Slayer slayer, LootItem it) {
-        return slayer.drop(it.key()).needed();
+        Slayers.Drop drop = slayer.drop(it.key());
+        return drop != null ? drop.needed() : slayer.unsold().getOrDefault(it.name(), 50_000);
     }
 
     private static String xp(Slayers.Slayer slayer, double stored, LootItem it) {
@@ -56,7 +73,7 @@ final class SlayerMeters {
             Meter m = meter(player, s);
             String[] lore = m.selected == null
                     ? new String[]{s.boss(), "", "You don't have an RNG drop", "selected. Choose one to start", "progressing towards it!", "", String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored), "", "Click to view!"}
-                    : new String[]{s.boss(), "", "Selected Drop", m.selected.name(), "", xp(s, m.stored, m.selected), "", "Click to view!"};
+                    : new String[]{s.boss(), "", "Selected Drop", m.selected.name(), "", m.selected == NEW ? String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored) : xp(s, m.stored, m.selected), "", "Click to view!"};
             menu.put(slot++, MockItem.of("painting", "RNG Meter", ChatFormatting.LIGHT_PURPLE, lore), () -> open(player, s));
         }
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
@@ -74,9 +91,10 @@ final class SlayerMeters {
         Meter m = meter(player, slayer);
         menu.put(4, MockItem.of("painting", "RNG Meter", ChatFormatting.LIGHT_PURPLE, slayer.boss(), "", String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored)), () -> {});
         int i = 0;
-        for (Slayers.Drop d : slayer.drops()) {
-            LootItem it = d.item();
-            boolean selected = it == m.selected;
+        List<LootItem> drops = new ArrayList<>(slayer.meter().items());
+        slayer.unsold().keySet().forEach(name -> drops.add(unsold(name)));
+        for (LootItem it : drops) {
+            boolean selected = it.equals(m.selected);
             // A selected drop has a bar in place of the line with the XP.
             ItemStack shown = selected ? item(it, "", String.format(Locale.ROOT, "Progress: %.1f%%", Math.min(100, 100 * m.stored / needed(slayer, it))),
                     String.format(Locale.ROOT, "                     %,.0f/%s", m.stored, shortened(needed(slayer, it))), "", "SELECTED")

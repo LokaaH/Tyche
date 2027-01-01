@@ -205,6 +205,7 @@ public final class TycheTestKit implements ModInitializer {
                             SlayerMeters.setStored(p, s, IntegerArgumentType.getInteger(c, "stored"));
                             SlayerMeters.open(p, s);
                         }))))
+                        .then(Commands.literal("new").executes(c -> slayer(c, SlayerMeters::selectNew)))
                         .then(Commands.argument("tier", IntegerArgumentType.integer(1, 5))
                                 .executes(c -> slayer(c, (p, s) -> SlayerMeters.quest(p, s, IntegerArgumentType.getInteger(c, "tier"), false)))
                                 .then(Commands.literal("drop").executes(c -> slayer(c, (p, s) -> SlayerMeters.quest(p, s, IntegerArgumentType.getInteger(c, "tier"), true)))))))

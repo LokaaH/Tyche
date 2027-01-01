@@ -16,15 +16,25 @@ public final class LootNames {
     static {
         for (LootTables.Floor f : LootTables.tables()) for (LootItem it : f.items()) NAMES.putIfAbsent(it.tag(), it.name());
         for (KuudraTables.Tier t : KuudraTables.all().values()) {
-            for (KuudraTables.SlotItem it : t.slot1()) NAMES.putIfAbsent(it.tag(), it.name());
-            for (KuudraTables.SlotItem it : t.slot2()) NAMES.putIfAbsent(it.tag(), it.name());
+            for (KuudraTables.SlotItem it : t.slot1()) NAMES.putIfAbsent(it.tag(), one(it.name()));
+            for (KuudraTables.SlotItem it : t.slot2()) NAMES.putIfAbsent(it.tag(), one(it.name()));
             for (KuudraTables.SlotItem it : t.dyes()) NAMES.putIfAbsent(it.tag(), it.name());
         }
-        for (Slayers.Slayer s : Slayers.all()) for (LootItem it : s.meter().items()) NAMES.putIfAbsent(it.tag(), it.name());
+        for (Slayers.Slayer s : Slayers.all()) for (Slayers.Drop d : s.drops()) NAMES.putIfAbsent(d.sold().tag(), d.sold().name());
         NAMES.put(RunChests.KEY, "Dungeon Chest Key");
         NAMES.put(KuudraKey.MYCELIUM, "Enchanted Mycelium");
         NAMES.put(KuudraKey.RED_SAND, "Enchanted Red Sand");
         NAMES.put(KuudraKey.STAR, "Nether Star");
+    }
+
+    /** A price is for one of them, also of what drops as a stack, "5x Kuudra Teeth". */
+    private static String one(String stack) {
+        return stack.replaceFirst("^\\d+x ", "");
+    }
+
+    /** The id that the player typed in any case. Most of Hypixel's are in upper case, but not all. */
+    public static String id(String typed) {
+        return NAMES.keySet().stream().filter(typed::equalsIgnoreCase).findFirst().orElse(typed.toUpperCase(Locale.ROOT));
     }
 
     /** The item's name, or one made from its id: "Necron handle" for NECRON_HANDLE. */

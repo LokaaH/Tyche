@@ -86,7 +86,8 @@ final class BazaarPrices {
             for (Map.Entry<String, Quote> e : products.entrySet()) {
                 double buy = e.getValue().buy(), sell = e.getValue().sell();
                 // With no offers on either side it is worth nothing right now, unless there was a price before.
-                if (buy <= 0 && sell <= 0 && book.get(e.getKey()) != null) continue;
+                PriceBook.Entry before = book.get(e.getKey());
+                if (buy <= 0 && sell <= 0 && before != null && before.sellOffer() > 0) continue;
                 // Nobody to insta-sell to means 0. A sell offer still has the buy orders to go by.
                 book.put(e.getKey(), new PriceBook.Entry(buy > 0 ? buy : sell, sell, 0, LootItem.Market.BZ, "Live", now));
                 if ("KISMET_FEATHER".equals(e.getKey()) && (buy > 0 || sell > 0)) {

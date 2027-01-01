@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -197,11 +198,16 @@ public final class RngMeterReader {
         return out;
     }
 
-    /** Reads one entry of the floor list, or null when the item isn't a floor's meter. */
-    public static FloorReading readFloorListItem(ChestReading.ChestItem ci) {
+    /**
+     * Reads one entry of the floor list, or null when the item isn't a floor's meter.
+     *
+     * @param before what was known of a meter, by its id
+     */
+    public static FloorReading readFloorListItem(ChestReading.ChestItem ci, Function<String, RngMeterState> before) {
         LootTables.Floor floor = null;
         Amount stored = null;
         String selected = null, selectedName = null;
+        Amount need = null;
         boolean nextIsDrop = false;
         for (String line : ci.lore()) {
             String l = clean(line);
@@ -229,11 +235,14 @@ public final class RngMeterReader {
             if (found) {
                 Amount a = amount(m.group(1));
                 if (stored == null || stored.approx() && !a.approx()) stored = a;
+                if (m.group(2) != null) need = amount(m.group(2));
             }
         }
         if (floor == null || stored == null && selected == null) return null;
         return new FloorReading(floor.id(), stored == null ? null : stored.value(), stored != null && stored.approx(),
-                selected, selectedName, Map.of(), 1, 1);
+                selected, selectedName,
+                // What the other drops need is in the loot tables.
+                "?".equals(selected) && news(need, floor, selectedName, before.apply(floor.id())) ? Map.of(selectedName, need.value()) : Map.of(), 1, 1);
     }
 
     /** Puts a menu reading into the saved state. Returns true when something changed. */
