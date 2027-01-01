@@ -149,6 +149,7 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | `rngDropAlert` | `true` | Say when the sound at the end of a run means that your selected drop fell. The meter is lowered either way. See [Selected drop alert](features.md#selected-drop-alert) |
 | `recordRunSounds` | `false` | Note the sounds at the end of dungeon runs. See [Run-end sounds](features.md#run-end-sounds) |
 | `preferLividDye`, `preferNecronDye` | `false` | In the RNG meter advice, always go for the Livid Dye on M5, or the Necron Dye on M7, whatever the other drops earn. See [Going for the dye](features.md#going-for-the-dye) |
+| `slayerMeters` | `true` | The advice on the slayers' RNG meters: the panel and outlines in their menus, the chat messages and their rows in the menu. Off, only the dungeons' meters get advice |
 | `preferSlayerDyes` | none | The slayers in whose RNG meter the advice always goes for the dye, such as `zombie,blaze`. `none` for no slayer |
 | `keepDyeSelected` | `false` | Never say to deselect a dye while its meter fills, in dungeons and slayers |
 

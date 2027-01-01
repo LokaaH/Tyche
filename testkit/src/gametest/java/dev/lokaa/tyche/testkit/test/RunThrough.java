@@ -1651,6 +1651,34 @@ public final class RunThrough implements FabricClientGameTest {
         expectPanel(context, "Zombie: off, ");
         shot(context, "rng-slayer-list");
         close(context);
+        command(context, "tyche set slayerMeters false");
+        for (String menu : List.of("rng slayer", "rng slayer zombie")) {
+            command(context, menu);
+            context.waitTicks(25);
+            if (!panel(context).isEmpty()) throw new AssertionError("A panel without the slayers' advice: " + panel(context));
+            shot(context, menu.equals("rng slayer") ? "rng-slayer-list-none" : "rng-slayer-none");
+            close(context);
+        }
+        command(context, "mock slayer zombie stored 2000000");
+        context.waitTicks(15);
+        click(context, "Warden Heart");
+        context.waitTicks(15);
+        close(context);
+        CHAT.clear();
+        // It would say to deselect the drop, as it did above.
+        command(context, "mock slayer zombie 5");
+        context.waitTicks(120);
+        expectNoLine(".*(Meter is|deselect|Open your).*");
+        // What the boss gave counts all the same: the kit's meters fill 5% faster.
+        expectSlayer(context, 2_001_575, 5, 240);
+        command(context, "tyche set slayerMeters true");
+        command(context, "rng slayer zombie");
+        context.waitTicks(15);
+        expectPanel(context, "TURN THE METER OFF");
+        // Leaves nothing selected, as before.
+        click(context, "Warden Heart");
+        context.waitTicks(15);
+        close(context);
         command(context, "tyche set preferSlayerDyes zombie,vampire");
         command(context, "rng slayer zombie");
         context.waitTicks(15);

@@ -135,6 +135,9 @@ class SettingInfoTest {
             assertTrue(SettingInfo.of(f).idle(s).why().contains(SettingInfo.of("kuudraTrackerShown").label()), "Either tracker brings it back");
             s.kuudraTrackerShown = true;
         }
+        s.slayerMeters = false;
+        assertEquals("slayerMeters", SettingInfo.of("preferSlayerDyes").idle(s).by());
+        assertNull(SettingInfo.of("keepDyeSelected").idle(s), "It is for the dungeons too");
         s.rngMessages = s.rngDropAlert = false;
         assertEquals("rngMessages", SettingInfo.of("rngAlerts").idle(s).by());
     }

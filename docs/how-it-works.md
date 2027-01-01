@@ -348,7 +348,7 @@ It sends a command to the server only when you ask for it:
 
 - the chat [shortcuts](features.md#chat-shortcuts) you type,
 - the boost check, which runs a command such as `/pets`, `/sblevels`, `/call elizabeth` or `/warp elizabeth` when you click a button of its panel or in chat,
-- the button in an RNG meter message, a floor's or slayer's button on the menu's RNG Meter page, or `/tyche rng open M7` or `zombie`, which runs `/rng cata M7` or `/rng slayer zombie`,
+- the button in an RNG meter message, a floor's or slayer's button on the menu's RNG Meter or Slayers page, or `/tyche rng open M7` or `zombie`, which runs `/rng cata M7` or `/rng slayer zombie`,
 - the **Bazaar** button beside your Kismet count in the menu, which runs `/bz Kismet Feather`.
 
 ---

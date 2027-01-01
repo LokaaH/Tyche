@@ -354,7 +354,7 @@ public final class RngMeterTracker {
         st.addBoss(xp * KismetClient.settings().boosts.meterFill());
         changed();
         // The low tiers don't fill the meter, so there is nothing to say after them.
-        if (tier > 0 && xp == 0) return true;
+        if (tier > 0 && xp == 0 || !KismetClient.settings().slayerMeters) return true;
         noticeFloor = slayer.meter();
         noticeInTicks = 60;
         dropTold = false;
