@@ -1,11 +1,14 @@
 package dev.lokaa.tyche.core;
 
+import com.google.gson.JsonElement;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.TreeSet;
@@ -551,10 +554,14 @@ public class Settings implements Cloneable {
         };
     }
 
+    /** The value of each {@link ExtraSetting} that was set. One that isn't there right now stays in the file for when it is. */
+    public Map<String, JsonElement> others = new LinkedHashMap<>();
+
     /** Fills in anything missing or impossible after loading an older or hand-edited file. */
     public Settings normalise() {
         if (kismetMode == null) kismetMode = KismetMode.INSTA_BUY;
         if (sellMode == null) sellMode = SellMode.SELL_OFFER;
+        if (others == null) others = new LinkedHashMap<>();
         if (floors == null) floors = new LinkedHashMap<>();
         if (manualPrices == null) manualPrices = new HashMap<>();
         if (boosts == null) boosts = new DropBoosts();
@@ -563,16 +570,16 @@ public class Settings implements Cloneable {
         vincent = vincent == null ? new VincentDyes() : vincent.normalise();
         keepMandible();
         if (otherProfiles == null) otherProfiles = new LinkedHashMap<>();
-        otherProfiles.values().removeIf(java.util.Objects::isNull);
+        otherProfiles.values().removeIf(Objects::isNull);
         if (otherShops == null) otherShops = new LinkedHashMap<>();
-        otherShops.values().removeIf(java.util.Objects::isNull);
+        otherShops.values().removeIf(Objects::isNull);
         for (Map<String, Double> shop : otherShops.values()) shop.values().removeIf(p -> p == null || !coins(p));
         if (kuudraKeyCost == null) kuudraKeyCost = new LinkedHashMap<>();
         if (kuudraShopCoins == null) kuudraShopCoins = new LinkedHashMap<>();
         if (sackKismets == null) sackKismets = new LinkedHashMap<>();
         sackKismets.values().removeIf(n -> n == null || n < 0);
         if (kuudraTier == null || KuudraTables.tier(kuudraTier) == null) kuudraTier = "INFERNAL";
-        kuudraTier = kuudraTier.toUpperCase(java.util.Locale.ROOT);
+        kuudraTier = kuudraTier.toUpperCase(Locale.ROOT);
         preferSlayerDyes = preferSlayerDyes == null || slayers(preferSlayerDyes) == null ? "" : slayers(preferSlayerDyes);
         if (bedrockDefaultFloor == null || LootTables.floor(bedrockDefaultFloor) == null) bedrockDefaultFloor = "M7";
         if (bazaarUrl == null || bazaarUrl.isBlank()) bazaarUrl = "https://api.hypixel.net/v2/skyblock/bazaar";

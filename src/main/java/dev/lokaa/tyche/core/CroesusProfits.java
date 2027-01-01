@@ -58,7 +58,7 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
                 rows.add(new Row(name, c.slot(), State.OPENED, 0, false));
             } else if (table != null) {
                 ChestEvaluator.Evaluation ev = ChestEvaluator.evaluate(table, s, prices, c.reading());
-                Set<String> counted = counted(ev);
+                Set<String> counted = ChestEvaluator.countedTags(table, c.reading());
                 List<String> unpriced = counted.stream().filter(t -> !s.manualPrices.containsKey(t) && prices.get(t) == null).toList();
                 State state = unpriced.stream().anyMatch(failed) ? State.FAILED : unpriced.stream().anyMatch(loading)
                         || counted.stream().anyMatch(unchecked) || shards(table).stream().anyMatch(unchecked) ? State.LOADING : State.KNOWN;
@@ -96,22 +96,14 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
     }
 
     /** Ids of everything in these chests, to look their prices up. */
-    public static Set<String> tags(String floor, Collection<Seen> chests, Settings s, PriceBook prices) {
+    public static Set<String> tags(String floor, Collection<Seen> chests) {
         Set<String> tags = new TreeSet<>();
         for (Seen c : chests) {
             LootTables.Floor table = LootTables.chest(floor, c.reading().title());
             if (table == null || c.reading().alreadyOpened()) continue;
-            ChestEvaluator.Evaluation ev = ChestEvaluator.evaluate(table, s, prices, c.reading());
-            tags.addAll(counted(ev));
+            tags.addAll(ChestEvaluator.countedTags(table, c.reading()));
             tags.addAll(shards(table));
         }
-        return tags;
-    }
-
-    private static Set<String> counted(ChestEvaluator.Evaluation ev) {
-        Set<String> tags = new TreeSet<>();
-        for (ChestEvaluator.Match m : ev.matches()) tags.add(m.item().tag());
-        for (ChestEvaluator.Extra x : ev.extras()) tags.add(x.tag());
         return tags;
     }
 

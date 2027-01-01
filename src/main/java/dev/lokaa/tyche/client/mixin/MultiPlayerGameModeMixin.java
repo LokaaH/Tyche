@@ -1,9 +1,9 @@
 package dev.lokaa.tyche.client.mixin;
 
-import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.Overlay;
 import dev.lokaa.tyche.client.RngMeterTracker;
 import dev.lokaa.tyche.client.TrackerWatcher;
+import dev.lokaa.tyche.client.TycheClient;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
@@ -18,7 +18,7 @@ abstract class MultiPlayerGameModeMixin {
 
     @Inject(method = "handleContainerInput", at = @At("HEAD"), cancellable = true)
     private void tyche$holdBackReroll(int containerId, int slotId, int button, ContainerInput input, Player player, CallbackInfo ci) {
-        if (KismetClient.off()) return;
+        if (TycheClient.off()) return;
         if (Overlay.blocksReroll(containerId, slotId)) ci.cancel();
         else {
             TrackerWatcher.onSlotClick(containerId, slotId);

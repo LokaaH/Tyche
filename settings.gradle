@@ -11,5 +11,5 @@ pluginManagement {
 
 rootProject.name = 'tyche'
 
-include 'testkit'
-include 'testclock'
+// Every folder with a build.gradle is a project, such as testkit.
+fileTree(rootDir) { include '*/build.gradle', '*/*/build.gradle' }.files.sort().each { include rootDir.toPath().relativize(it.parentFile.toPath()).join(':') }

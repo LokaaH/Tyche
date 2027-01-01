@@ -6,9 +6,9 @@ import dev.lokaa.tyche.client.TrackerBox.Part;
 import dev.lokaa.tyche.client.TrackerBox.View;
 import dev.lokaa.tyche.client.draw.Icon;
 import dev.lokaa.tyche.client.menu.EditHudScreen;
-import dev.lokaa.tyche.client.menu.KismetMenu;
 import dev.lokaa.tyche.client.menu.MenuScreen;
 import dev.lokaa.tyche.client.menu.Theme;
+import dev.lokaa.tyche.client.menu.TycheMenu;
 import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.TrackerPlace;
 import dev.lokaa.tyche.core.TrackerSpot;
@@ -44,12 +44,12 @@ public final class TrackerHud {
     private static final Game DUNGEONS = new Dungeons(), KUUDRA = new Kuudra();
 
     private static final TrackerBox BOX = new TrackerBox(TrackerHud::lines, () -> other().buttons(),
-            () -> new Draggable.Place(KismetClient.settings().trackerX, KismetClient.settings().trackerY, KismetClient.settings().trackerScale), p -> {
-                KismetClient.settings().trackerX = p.x();
-                KismetClient.settings().trackerY = p.y();
-                KismetClient.settings().trackerScale = p.scale();
-                KismetClient.saveSettings();
-            }, () -> KismetMenu.tracker(null, game() == KUUDRA), () -> KismetClient.settings().trackerBackground);
+            () -> new Draggable.Place(TycheClient.settings().trackerX, TycheClient.settings().trackerY, TycheClient.settings().trackerScale), p -> {
+                TycheClient.settings().trackerX = p.x();
+                TycheClient.settings().trackerY = p.y();
+                TycheClient.settings().trackerScale = p.scale();
+                TycheClient.saveSettings();
+            }, () -> TycheMenu.tracker(null, game() == KUUDRA), () -> TycheClient.settings().trackerBackground);
 
     private TrackerHud() {}
 
@@ -76,7 +76,7 @@ public final class TrackerHud {
 
     /** While it would show what the player turned off it is gone. Edit HUD draws it all the same, with the others then. */
     private static boolean kuudra() {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         return s.tracksAny() && !s.tracksBoth() ? s.kuudraTrackerShown : s.trackerGame == Settings.TrackerGame.KUUDRA;
     }
 
@@ -92,20 +92,20 @@ public final class TrackerHud {
         Game game = game();
         TrackerStats.Bucket b = game.stats();
         Part profit = new Part(b.profitText(), b.profit() < 0 ? TrackerBox.LOSS : TrackerBox.PROFIT);
-        if (view == View.PLAYING && KismetClient.settings().trackerSlim) {
+        if (view == View.PLAYING && TycheClient.settings().trackerSlim) {
             List<Part> all = new ArrayList<>(List.of(profit));
             all.addAll(game.counts(b));
             return List.of(new Line(Kind.SLIM, false, all));
         }
         Part name = new Part(game.name(), Theme.TEXT);
-        List<Line> out = new ArrayList<>(List.of(new Line(Kind.TITLE, false, view == View.BUTTONS && KismetClient.settings().tracksBoth() ? List.of(name, switching()) : List.of(name)),
+        List<Line> out = new ArrayList<>(List.of(new Line(Kind.TITLE, false, view == View.BUTTONS && TycheClient.settings().tracksBoth() ? List.of(name, switching()) : List.of(name)),
                 new Line(Kind.AMOUNT, false, List.of(profit)), new Line(Kind.COUNTS, true, game.counts(b))));
         List<Line> spent = game.spent(b);
         out.addAll(spent);
         boolean leftOut = b.leftOut() != null;
         if (view == View.BUTTONS) {
             // A line that another button leads to keeps its room, or the buttons would move away from the mouse.
-            boolean both = KismetClient.settings().tracksBoth();
+            boolean both = TycheClient.settings().tracksBoth();
             TrackerStats.Bucket all = game.everything(), others = other().everything();
             for (int i = spent.size(), most = Math.max(game.spent(all).size(), both ? other().spent(others).size() : 0); i < most; i++) out.add(new Line(Kind.SPENT, false, List.of(EMPTY, EMPTY)));
             out.addAll(game.buttons());
@@ -118,10 +118,10 @@ public final class TrackerHud {
 
     /** The button that goes to the other one. */
     private static Part switching() {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         return new Part("Switch", Theme.TEXT, 0, Icon.SWITCH, false, () -> {
             s.trackerGame = kuudra() ? Settings.TrackerGame.DUNGEONS : Settings.TrackerGame.KUUDRA;
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         });
     }
 
@@ -141,7 +141,7 @@ public final class TrackerHud {
     }
 
     static void init() {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "tracker"), (g, delta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "tracker"), (g, delta) -> {
             // Reward chests, Croesus, the inventory, the menu and Edit HUD draw it with their screen instead.
             Screen screen = Minecraft.getInstance().gui.screen();
             boolean alone = !Draggable.isInventory(screen) && OpenMenu.of(screen) == OpenMenu.OTHER && !(screen instanceof MenuScreen) && !(screen instanceof EditHudScreen);
@@ -172,11 +172,11 @@ public final class TrackerHud {
             case OTHER -> null;
         };
         // The buttons are in the inventory. If it never shows there, they are beside the chests.
-        if (place != null && shows(place)) BOX.drawBeside(g, screen, mouseX, mouseY, inventory || KismetClient.settings().trackerOnlyAtChests, inventory);
+        if (place != null && shows(place)) BOX.drawBeside(g, screen, mouseX, mouseY, inventory || TycheClient.settings().trackerOnlyAtChests, inventory);
     }
 
     private static boolean shows(TrackerPlace place) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         return place.shows(s.tracks(s.trackerGame), s.trackerOnlyAtChests, TrackerWatcher.hasPlace());
     }
 
@@ -238,7 +238,7 @@ public final class TrackerHud {
 
         @Override
         public List<Line> buttons() {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             boolean all = s.trackedFloor() == null;
             List<Part> floors = new ArrayList<>(List.of(choice("All", 0, all, () -> s.trackerFloor = Settings.ALL_FLOORS),
                     choice("F", 1, !all && !s.trackerMaster, () -> s.trackMode(false)), choice("M", 1, !all && s.trackerMaster, () -> s.trackMode(true))));
@@ -282,7 +282,7 @@ public final class TrackerHud {
 
         @Override
         public List<Line> buttons() {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             List<Part> tiers = new ArrayList<>(List.of(choice("All", 0, s.trackedTier() == null, () -> s.kuudraTrackerTier = Settings.ALL_FLOORS)));
             for (int i = 1; i <= 5; i++) {
                 int tier = i;

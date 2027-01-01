@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class SiteMixin {
 
     @ModifyVariable(method = "get", at = @At("HEAD"), argsOnly = true)
-    private String kismet$storedPrices(String url) {
+    private String tyche$storedPrices(String url) {
         return StoredPrices.inPlaceOf(url);
     }
 }

@@ -165,7 +165,8 @@ final class SaveQueue {
         }
     }
 
-    private static Path key(Path path) {
+    /** The same for a file however its path is written. */
+    static Path key(Path path) {
         return path.toAbsolutePath().normalize();
     }
 }

@@ -86,6 +86,7 @@ class RateLimitTest {
         assertEquals(5_000, limit.delay(1_000, Need.NOW), "A shorter one doesn't cut it short");
         assertEquals(0, limit.delay(6_000, Need.NOW));
         assertEquals(7_000, Site.retryAfter("7"));
+        assertEquals(86_400_000, Site.retryAfter("9223372036854775807"), "Not a time in the past, which would hold nothing back");
         assertEquals(5_000, Site.retryAfter("Wed, 21 Oct 2026 07:28:00 GMT"));
     }
 }

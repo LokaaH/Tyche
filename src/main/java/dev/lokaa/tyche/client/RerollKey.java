@@ -13,7 +13,7 @@ public final class RerollKey {
     private static KeyMapping key;
 
     static void register() {
-        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "main"));
+        KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "main"));
         // Only used in screens, so it can share left Ctrl with sprinting.
         // The name is from before the mod was renamed. The game saves the player's own key under it, so it has to stay.
         key = GameInput.registerScreenKey("key.kismetcalc.reroll_anyway", InputConstants.KEY_LCONTROL, category);

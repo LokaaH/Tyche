@@ -59,15 +59,15 @@ final class Boosts {
         return state(player).level.name().toLowerCase(Locale.ROOT);
     }
 
-    private interface Opener {
+    private interface PageMenu {
         void open(ServerPlayer player, int page);
     }
 
     /** Most of what is worth finding sits on page 2, so "Next Page" gets used. {@link #show} fills the page. */
-    private static MockMenu paged(ServerPlayer player, String title, int page, Opener opener) {
+    private static MockMenu paged(ServerPlayer player, String title, int page, PageMenu pages) {
         MockMenu menu = new MockMenu("(" + page + "/2) " + title);
-        if (page == 1) menu.put(53, MockItem.of("arrow", "Next Page", ChatFormatting.GREEN), () -> opener.open(player, 2));
-        else menu.put(45, MockItem.of("arrow", "Previous Page", ChatFormatting.GREEN), () -> opener.open(player, 1));
+        if (page == 1) menu.put(53, MockItem.of("arrow", "Next Page", ChatFormatting.GREEN), () -> pages.open(player, 2));
+        else menu.put(45, MockItem.of("arrow", "Previous Page", ChatFormatting.GREEN), () -> pages.open(player, 1));
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
         return menu;
     }
@@ -272,7 +272,7 @@ final class Boosts {
         Runnable part = COMING.remove(++ticks);
         if (part != null) part.run();
         // Hypixel does this at the end of every tick.
-        if (arrival != Arrival.LAG || COMING.isEmpty()) server.getPlayerList().broadcastAll(new ClientboundPingPacket(ticks));
+        if (ticks % (20 / MockMenu.tps) == 0 && (arrival != Arrival.LAG || COMING.isEmpty())) server.getPlayerList().broadcastAll(new ClientboundPingPacket(ticks));
         if (calling == null || ringTicks++ % RING_TICKS != 0) return;
         int rings = ringTicks / RING_TICKS + 1;
         if (rings <= 3) {

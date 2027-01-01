@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -27,6 +28,13 @@ public final class LootTables {
         public LootItem item(String key) {
             for (LootItem it : items) if (it.key().equals(key)) return it;
             return null;
+        }
+
+        /** Ids of every drop that can be sold. */
+        public List<String> soldTags() {
+            List<String> out = new ArrayList<>();
+            for (LootItem it : items) if (it.market() != LootItem.Market.NONE) out.add(it.tag());
+            return out;
         }
 
         /** The same when only the dearest drop counts and the others add nothing. */
@@ -110,6 +118,6 @@ public final class LootTables {
     public static Floor chest(String id, String chestName) {
         Floor top = floor(id);
         if (top == null || top.chestName().equals(chestName)) return top;
-        return LOWER.get(top.id() + "_" + chestName.toUpperCase(java.util.Locale.ROOT));
+        return LOWER.get(top.id() + "_" + chestName.toUpperCase(Locale.ROOT));
     }
 }

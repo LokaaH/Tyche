@@ -136,7 +136,7 @@ public final class HudPreview {
 
         /** Moves and resizes it. The size is kept from 0.5 to 3. */
         public void place(int x, int y, double scale) {
-            set(KismetClient.settings(), Math.max(0, x), Math.max(0, y), Math.clamp(Math.round(scale * 10) / 10.0, 0.5, 3.0));
+            set(TycheClient.settings(), Math.max(0, x), Math.max(0, y), Math.clamp(Math.round(scale * 10) / 10.0, 0.5, 3.0));
         }
     }
 
@@ -182,7 +182,7 @@ public final class HudPreview {
     }
 
     private static Area samplePanel(GuiGraphicsExtractor g, int width, int height) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         PanelLayout layout = PanelLayout.fit(SAMPLE, width, height, s.overlayScale);
         int w = Math.round(layout.w() * layout.scale()), h = Math.round(layout.h() * layout.scale());
         Overlay.Place p = Overlay.place(s, width, height, CHEST_ROWS, w, h);

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class RateLimitMixin {
 
     @ModifyVariable(method = {"delay", "take", "pause"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private long kismet$realTime(long now) {
+    private long tyche$realTime(long now) {
         return System.currentTimeMillis();
     }
 }

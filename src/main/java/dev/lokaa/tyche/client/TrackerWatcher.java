@@ -64,14 +64,14 @@ public final class TrackerWatcher {
         file = path;
         kuudraFile = kuudraPath;
         TrackerStats saved = JsonFile.read(file, GSON, TrackerStats.class, TrackerStats::check);
-        tracker = new ProfitTracker(saved == null ? new TrackerStats() : saved, KismetClient::settings, KismetClient.book(),
-                tag -> KismetClient.prices().medianLoading(offers(), tag), System::currentTimeMillis, TrackerWatcher::save);
+        tracker = new ProfitTracker(saved == null ? new TrackerStats() : saved, TycheClient::settings, TycheClient.book(),
+                tag -> TycheClient.prices().medianLoading(offers(), tag), System::currentTimeMillis, TrackerWatcher::save);
         KuudraTracker.Store savedKuudra = JsonFile.read(kuudraFile, GSON, KuudraTracker.Store.class, KuudraTracker.Store::check);
-        kuudra = new KuudraTracker(savedKuudra == null ? new KuudraTracker.Store() : savedKuudra, RngMeterTracker::profileKey, KismetClient::settings,
-                KismetClient.book(), tag -> KismetClient.prices().medianLoading(offers(), tag), System::currentTimeMillis, TrackerWatcher::saveKuudra);
+        kuudra = new KuudraTracker(savedKuudra == null ? new KuudraTracker.Store() : savedKuudra, RngMeterTracker::profileKey, TycheClient::settings,
+                TycheClient.book(), tag -> TycheClient.prices().medianLoading(offers(), tag), System::currentTimeMillis, TrackerWatcher::saveKuudra);
 
         // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "tracker");
+        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "tracker");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (!overlay) onChat(message.getString());
@@ -118,9 +118,9 @@ public final class TrackerWatcher {
     /** Has the tracker show the statistics of what the player looks at or plays, when that changed. Asked before it is drawn too, so that it never shows the others first. */
     static void switchTracker() {
         Settings.TrackerGame game = SWITCH.follow(OpenMenu.of(Minecraft.getInstance().gui.screen()).game(), playing());
-        if (game == null || game == KismetClient.settings().trackerGame) return;
-        KismetClient.settings().trackerGame = game;
-        KismetClient.saveSettings();
+        if (game == null || game == TycheClient.settings().trackerGame) return;
+        TycheClient.settings().trackerGame = game;
+        TycheClient.saveSettings();
         TrackerHud.invalidate();
     }
 
@@ -131,7 +131,7 @@ public final class TrackerWatcher {
 
     /** The trackers count loot at what a sell offer makes too when the player insta-sells, and only that needs the Bazaar's medians. */
     private static Settings offers() {
-        return KismetClient.settings().selling(Settings.SellMode.SELL_OFFER);
+        return TycheClient.settings().selling(Settings.SellMode.SELL_OFFER);
     }
 
     private static void save() {
@@ -164,7 +164,7 @@ public final class TrackerWatcher {
         Path kept = null;
         for (int i = 1; kept == null || Files.exists(kept); i++) kept = file.resolveSibling(name + (i == 1 ? "" : "-" + i) + ".json");
         if (JsonFile.writeNow(kept, GSON, statistics)) return kept.getFileName().toString();
-        KismetClient.LOG.warn("Couldn't keep the old statistics, so they weren't reset");
+        TycheClient.LOG.warn("Couldn't keep the old statistics, so they weren't reset");
         return null;
     }
 
@@ -269,8 +269,8 @@ public final class TrackerWatcher {
         }
         if (mc.level == null) skyBlock = dungeonHub = skull = false;
         if (mc.level == null || ticks++ % 20 != 0) return;
-        List<String> sidebar = KismetClient.sidebar();
-        skyBlock = KismetClient.onSkyBlock();
+        List<String> sidebar = TycheClient.sidebar();
+        skyBlock = TycheClient.onSkyBlock();
         List<String> tabList = tabList(mc);
         dungeonHub = skyBlock && TrackerText.inDungeonHub(sidebar, tabList);
         skull = skyBlock && TrackerText.inForgottenSkull(sidebar);
@@ -294,11 +294,11 @@ public final class TrackerWatcher {
         if (chestOpen || tracker.waiting() || kuudra.waiting()) {
             Set<String> tags = new TreeSet<>(tracker.auctionTags());
             tags.addAll(kuudra.auctionTags());
-            KismetClient.prices().refreshIfStale(KismetClient.settings(), null, tags, false);
+            TycheClient.prices().refreshIfStale(TycheClient.settings(), null, tags, false);
             // A Bazaar drop counts at no more than it usually sells for, and at the sold average an auction item counts at that.
             Set<String> loot = new TreeSet<>(tracker.lootTags());
             loot.addAll(kuudra.lootTags());
-            KismetClient.prices().refreshMedians(offers(), List.of(), loot);
+            TycheClient.prices().refreshMedians(offers(), List.of(), loot);
         }
         loadAhead(sidebar);
     }
@@ -308,11 +308,11 @@ public final class TrackerWatcher {
      * them, and then those of the chests that come next. It runs once a second, and asks for nothing that is still fresh.
      */
     private static void loadAhead(List<String> sidebar) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (!skyBlock) return;
-        KismetClient.prices().refreshBazaar(s);
+        TycheClient.prices().refreshBazaar(s);
         if (!s.enabled) return;
         Set<String> floors = PricesAhead.floors(sidebar, dungeonHub, CroesusWatcher.runs().runs());
-        KismetClient.prices().loadAhead(s, floors);
+        TycheClient.prices().loadAhead(s, floors);
     }
 }

@@ -11,7 +11,10 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** A chest menu of buttons, six rows unless it says otherwise, the way Hypixel builds its menus. Nothing can be taken out of it. */
@@ -21,6 +24,39 @@ final class MockMenu {
     private final int rows;
     private final SimpleContainer items;
     private final Map<Integer, Runnable> clicks = new HashMap<>();
+
+    /** Ticks until a click does something, as over a slow connection, and the clicks that still wait. */
+    static int lag = 0;
+    private record Late(int[] ticks, Runnable action) {}
+    private static final List<Late> LATE = new ArrayList<>();
+    /** Every click that arrived, for the tests: the menu's title and the item. */
+    static final List<String> CLICKED = Collections.synchronizedList(new ArrayList<>());
+    /** The server's tick at which each of them did. */
+    static final List<Integer> CLICKED_AT = Collections.synchronizedList(new ArrayList<>());
+    private static int ticks = 0;
+    /** How many ticks a second the server seems to have, by the pings that {@link Boosts} sends at the end of each. */
+    static int tps = 20;
+
+    /** Runs what is due. A menu that the player has closed since still answers, as a server would. */
+    static void tick() {
+        ticks++;
+        for (Late l : List.copyOf(LATE)) {
+            if (--l.ticks()[0] > 0) continue;
+            LATE.remove(l);
+            l.action().run();
+        }
+    }
+
+    /** Right now, or a lag after what the server says now, such as in the chat. */
+    static void later(Runnable action) {
+        if (lag > 0) LATE.add(new Late(new int[]{lag}, action));
+        else action.run();
+    }
+
+    /** Something the player has to wait for whatever the lag is, such as a boss that dies. */
+    static void after(int ticks, Runnable action) {
+        LATE.add(new Late(new int[]{ticks}, action));
+    }
 
     MockMenu(String title) {
         this(title, 6);
@@ -71,7 +107,11 @@ final class MockMenu {
         @Override
         public void clicked(int slot, int button, ContainerInput input, Player player) {
             Runnable action = clicks.get(slot);
-            if (action != null) action.run();
+            if (slot >= 0 && slot < rows * 9) {
+                CLICKED.add(title + ": " + items.getItem(slot).getHoverName().getString());
+                CLICKED_AT.add(ticks);
+            }
+            if (action != null) later(action);
             // The client has already moved the item on its side, so put everything back.
             sendAllDataToRemote();
         }

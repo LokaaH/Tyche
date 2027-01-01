@@ -382,6 +382,24 @@ public final class KuudraCalculator {
         }
 
         double key = KuudraKey.cost(tier, s, prices);
+        double ev = afterReroll(tier, fresh - key, free, s, prices);
+        double cur = g - key + (p1 == null ? 0 : p1.value()) + (p2 == null ? 0 : p2.value()) + extra;
+        double kis = KismetCalculator.kismetCost(s, prices);
+        double after = ev - kis;
+        double keep = Math.max(free, cur);
+        double limit = after - MARGIN * kis;
+        Kind kind = limit > keep ? Kind.KISMET : cur > 0 ? Kind.KEEP : Kind.DONT_KISMET;
+        return new Result(tier, p1, p2, g, fresh, GuaranteedLoot.Shown.of(!there.isEmpty(), all), extras, unknown, key, cur, ev, kis, after, free, after - keep, kind,
+                limit > free ? limit : ev, limit > free);
+    }
+
+    /**
+     * What a fresh chest makes on average, over every pair of rolled drops and every dye it can come with.
+     *
+     * @param always what each of them makes before its rolled drops: the guaranteed ones without the key
+     * @param free   what the Free Chest makes, which is opened instead where that is more
+     */
+    private static double afterReroll(Tier tier, double always, double free, Settings s, PriceBook prices) {
         int stars = KuudraSalvage.usualStars(tier);
         double[] v1 = new double[tier.slot1().size()];
         double[] v2 = new double[tier.slot2().size()];
@@ -394,18 +412,11 @@ public final class KuudraCalculator {
         for (int i = 0; i < v1.length; i++) {
             double ca = tier.slot1().get(i).chance();
             for (int j = 0; j < v2.length; j++) {
-                double profit = fresh - key + v1[i] + v2[j], chance = ca * c2[j];
+                double profit = always + v1[i] + v2[j], chance = ca * c2[j];
                 for (int d = 0; d < dyeChances.length; d++) ev += chance * dyeChances[d] * Math.max(free, profit + dyeValues[d]);
             }
         }
-        double cur = g - key + (p1 == null ? 0 : p1.value()) + (p2 == null ? 0 : p2.value()) + extra;
-        double kis = KismetCalculator.kismetCost(s, prices);
-        double after = ev - kis;
-        double keep = Math.max(free, cur);
-        double limit = after - MARGIN * kis;
-        Kind kind = limit > keep ? Kind.KISMET : cur > 0 ? Kind.KEEP : Kind.DONT_KISMET;
-        return new Result(tier, p1, p2, g, fresh, GuaranteedLoot.Shown.of(!there.isEmpty(), all), extras, unknown, key, cur, ev, kis, after, free, after - keep, kind,
-                limit > free ? limit : ev, limit > free);
+        return ev;
     }
 
     /**

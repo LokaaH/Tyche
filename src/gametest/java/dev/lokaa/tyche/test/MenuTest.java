@@ -3,12 +3,12 @@ package dev.lokaa.tyche.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.TextInputManager;
 import dev.lokaa.tyche.client.HudPreview;
-import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.MenuData;
 import dev.lokaa.tyche.client.TrackerWatcher;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.menu.EditHudScreen;
-import dev.lokaa.tyche.client.menu.KismetMenu;
 import dev.lokaa.tyche.client.menu.MenuScreen;
+import dev.lokaa.tyche.client.menu.TycheMenu;
 import dev.lokaa.tyche.config.ConfigIO;
 import dev.lokaa.tyche.config.SettingsCopy;
 import dev.lokaa.tyche.core.ChestReading;
@@ -56,7 +56,7 @@ public final class MenuTest implements FabricClientGameTest {
             context.waitTicks(40);
             // Something to show, and nothing that moves while the test looks for it.
             context.runOnClient(mc -> {
-                KismetClient.settings().menuMotion = Settings.MenuMotion.OFF;
+                TycheClient.settings().menuMotion = Settings.MenuMotion.OFF;
                 meter("F5", 2000).selected = "NONE";
                 meter("F7", 4200);
                 meter("M7", 1_000_000);
@@ -92,7 +92,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** The sidebar goes to every category, and the menu opens where it was left. */
     private static void pages(ClientGameTestContext context) {
-        for (MenuCategory category : MenuCategory.values()) {
+        for (MenuCategory category : MenuCategory.all()) {
             click(context, "side:" + category);
             away(context);
             shot(context, "menu-" + category.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-'));
@@ -126,7 +126,7 @@ public final class MenuTest implements FabricClientGameTest {
         shot(context, "menu-dyes");
         for (boolean used : new boolean[]{true, false}) {
             click(context, "palette");
-            if (context.computeOnClient(mc -> KismetClient.settings().boosts.paintPalette) != used) throw new AssertionError("The palette isn't " + used);
+            if (context.computeOnClient(mc -> TycheClient.settings().boosts.paintPalette) != used) throw new AssertionError("The palette isn't " + used);
         }
         open(context, "countTentacleDye");
         shot(context, "menu-tentacle-dye");
@@ -140,7 +140,7 @@ public final class MenuTest implements FabricClientGameTest {
         for (String[] row : new String[][]{{"kuudraMandible", "VERDICT"}, {"kuudraTier", "VERDICT"}, {"forcedTier", "VERDICT"}, {"boost:PETS", "VERDICT"}, {"ahTaxPct", "VERDICT"},
                 {"key:BASIC", "PRICES"}, {"key:INFERNAL", "PRICES"}, {"resetKuudraSession", "TRACKER"}, {"resetKuudraLifetime", "TRACKER"}, {"kuudraArmour", "PRICES"}}) {
             // Going to one of Kuudra's turns the page of the trackers to Kuudra.
-            context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.tracker(null, false)));
+            context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.tracker(null, false)));
             open(context, row[0]);
             if (!row[0].equals("boost:PETS")) need(context, row[0].equals("kuudraArmour") ? "kuudraArmour:SELL" : row[0]);
             String page = context.computeOnClient(mc -> memory("category"));
@@ -148,7 +148,7 @@ public final class MenuTest implements FabricClientGameTest {
             shot(context, "menu-kuudra-" + row[0].replace(':', '-'));
         }
         // The two trackers share a page, which has no say in what the one on screen shows.
-        Settings.TrackerGame game = context.computeOnClient(mc -> KismetClient.settings().trackerGame);
+        Settings.TrackerGame game = context.computeOnClient(mc -> TycheClient.settings().trackerGame);
         openKuudra(context);
         need(context, "tier:5");
         expectGone(context, "floor:7");
@@ -157,30 +157,30 @@ public final class MenuTest implements FabricClientGameTest {
         expectGone(context, "tier:5");
         click(context, "trackerMode:KUUDRA");
         need(context, "kuudraTrackerPeriod:SESSION");
-        if (context.computeOnClient(mc -> KismetClient.settings().trackerGame) != game) throw new AssertionError("The menu changed the tracker on screen");
+        if (context.computeOnClient(mc -> TycheClient.settings().trackerGame) != game) throw new AssertionError("The menu changed the tracker on screen");
         // The search finds both, and its heading turns the page to the right one.
         click(context, "trackerMode:DUNGEONS");
         find(context, "which tiers");
         shot(context, "menu-search-tiers");
         click(context, "heading:Profit Trackers  \u203a  Kuudra  \u203a  Statistics");
         need(context, "tier:5");
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.tracker(null, false)));
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.tracker(null, false)));
     }
 
     /** The arrow beside a setting folds its rows away and back without changing them, and going to one of them unfolds it. */
     private static void folding(ClientGameTestContext context) {
         open(context, "unclaimedShown");
-        context.runOnClient(mc -> KismetClient.settings().unclaimedElsewhere = false);
+        context.runOnClient(mc -> TycheClient.settings().unclaimedElsewhere = false);
         click(context, "unclaimedShown:collapse");
         context.waitTicks(10);
         shot(context, "menu-folded");
-        if (context.computeOnClient(mc -> KismetClient.settings().unclaimedElsewhere || !KismetClient.settings().unclaimedShown))
+        if (context.computeOnClient(mc -> TycheClient.settings().unclaimedElsewhere || !TycheClient.settings().unclaimedShown))
             throw new AssertionError("Folding changed a setting");
         if (context.computeOnClient(mc -> !memory("closed").contains("unclaimedShown"))) throw new AssertionError("The rows weren't folded away");
         open(context, "unclaimedInKuudra");
         need(context, "unclaimedInKuudra");
         if (context.computeOnClient(mc -> memory("closed").contains("unclaimedShown"))) throw new AssertionError("Going to a row didn't unfold it");
-        context.runOnClient(mc -> KismetClient.settings().unclaimedElsewhere = true);
+        context.runOnClient(mc -> TycheClient.settings().unclaimedElsewhere = true);
     }
 
     /** /tyche commands opens them all, in a folder. */
@@ -189,7 +189,7 @@ public final class MenuTest implements FabricClientGameTest {
         chat(context, "/ty commands");
         shot(context, "menu-commands");
         for (CommandInfo c : CommandInfo.ALL) {
-            context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.commands(null)));
+            context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.commands(null)));
             context.waitTicks(3);
             scrollTo(context, "command:" + c.usage());
         }
@@ -243,9 +243,9 @@ public final class MenuTest implements FabricClientGameTest {
         close(context);
         for (boolean on : new boolean[]{false, true}) {
             chat(context, "/ty toggle");
-            boolean now = context.computeOnClient(mc -> KismetClient.settings().trackerShown);
+            boolean now = context.computeOnClient(mc -> TycheClient.settings().trackerShown);
             if (now != on) throw new AssertionError("After /ty toggle dungeons in the tracker are " + (now ? "on" : "off"));
-            if (!context.computeOnClient(mc -> KismetClient.settings().enabled)) throw new AssertionError("/ty toggle turned the chest panel off");
+            if (!context.computeOnClient(mc -> TycheClient.settings().enabled)) throw new AssertionError("/ty toggle turned the chest panel off");
         }
         chat(context, "/ty tracker");
         expect(context, "Tyche");
@@ -253,7 +253,7 @@ public final class MenuTest implements FabricClientGameTest {
         close(context);
         for (boolean on : new boolean[]{false, true}) {
             chat(context, "/ty kuudra tracker toggle");
-            if (context.computeOnClient(mc -> KismetClient.settings().kuudraTrackerShown) != on) throw new AssertionError("/ty kuudra tracker toggle didn't turn Kuudra " + (on ? "on" : "off"));
+            if (context.computeOnClient(mc -> TycheClient.settings().kuudraTrackerShown) != on) throw new AssertionError("/ty kuudra tracker toggle didn't turn Kuudra " + (on ? "on" : "off"));
         }
         chat(context, "/ty kuudra tracker");
         expect(context, "Tyche");
@@ -335,17 +335,17 @@ public final class MenuTest implements FabricClientGameTest {
     // ---- Every setting
 
     /** Every setting shows, can be changed by the mouse and the keys, is saved, goes back to its default and is found by its name. */
-    private static void everySetting(ClientGameTestContext context) {
+    static void everySetting(ClientGameTestContext context) {
         // Those that belong to a switch only show while it is on.
         context.runOnClient(mc -> {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             s.unclaimedShown = s.trackerShown = s.kuudraTrackerShown = s.croesusKeys = true;
         });
         for (SettingInfo i : SettingInfo.list(ConfigIO.settableFields())) {
             if (i.field().equals("menuMotion")) continue; // this test needs it off, see look()
             String field = i.field();
-            context.runOnClient(mc -> ConfigIO.set(KismetClient.settings(), field, text(start(field))));
-            if (field.equals("unclaimedShown")) context.runOnClient(mc -> KismetClient.settings().unclaimedShown = false);
+            context.runOnClient(mc -> ConfigIO.set(TycheClient.settings(), field, text(start(field))));
+            if (field.equals("unclaimedShown")) context.runOnClient(mc -> TycheClient.settings().unclaimedShown = false);
             open(context, field);
             Object before = value(context, field);
             change(context, i);
@@ -362,7 +362,7 @@ public final class MenuTest implements FabricClientGameTest {
             } else if (start(field) instanceof Boolean || twoChoices(i, start(field))) {
                 // Two values need no arrow back: a click on the other one does it.
                 expectGone(context, field + ":reset");
-                context.runOnClient(mc -> ConfigIO.set(KismetClient.settings(), field, text(start(field))));
+                context.runOnClient(mc -> ConfigIO.set(TycheClient.settings(), field, text(start(field))));
             } else if (!Objects.equals(now, start(field))) {
                 click(context, field + ":reset");
                 now = value(context, field);
@@ -370,15 +370,15 @@ public final class MenuTest implements FabricClientGameTest {
                 expectSaved(context, field, now);
                 expectGone(context, field + ":reset");
             }
-            context.runOnClient(mc -> mc.gui.setScreen(new KismetMenu(null)));
+            context.runOnClient(mc -> mc.gui.setScreen(new TycheMenu(null)));
             context.waitTicks(1);
             String parent = i.parent();
-            if (parent != null) context.runOnClient(mc -> ConfigIO.set(KismetClient.settings(), parent, "false"));
+            if (parent != null) context.runOnClient(mc -> ConfigIO.set(TycheClient.settings(), parent, "false"));
             find(context, i.label());
             scrollTo(context, control(i));
-            if (parent != null) context.runOnClient(mc -> ConfigIO.set(KismetClient.settings(), parent, "true"));
+            if (parent != null) context.runOnClient(mc -> ConfigIO.set(TycheClient.settings(), parent, "true"));
             context.runOnClient(mc -> mc.gui.setScreen(null));
-            if (field.equals("unclaimedShown")) context.runOnClient(mc -> KismetClient.settings().unclaimedShown = true);
+            if (field.equals("unclaimedShown")) context.runOnClient(mc -> TycheClient.settings().unclaimedShown = true);
         }
         refused(context);
         idle(context);
@@ -388,7 +388,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     private static void expectMandible(ClientGameTestContext context, boolean unlocked) {
         context.runOnClient(mc -> {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             if (s.kuudraMandible != unlocked || s.mandibleUnknown()) throw new AssertionError("The Kuudra Mandible is " + s.kuudraMandible + ", and the chat would "
                     + (s.mandibleUnknown() ? "still ask" : "no longer ask"));
         });
@@ -420,11 +420,13 @@ public final class MenuTest implements FabricClientGameTest {
             context.getInput().pressKey(InputConstants.KEY_ESCAPE);
             context.waitTicks(2);
             if (!value(context, field).equals("#0072B2")) throw new AssertionError(field + " is " + value(context, field) + " after picking #0072B2");
-        } else if (field.equals("dragButton")) {
+        } else if (i.key()) {
             click(context, field);
             context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
             context.waitTicks(2);
-            if (!value(context, field).equals("key.mouse.middle")) throw new AssertionError("The drag button is " + value(context, field));
+            if (!value(context, field).equals("key.mouse.middle")) throw new AssertionError(field + " is " + value(context, field));
+        } else if (i.upTo() != null) {
+            range(context, i);
         } else {
             if (i.slider() != null) {
                 // Dragged from where it is to its end.
@@ -433,13 +435,57 @@ public final class MenuTest implements FabricClientGameTest {
                 if (at != i.slider().max()) throw new AssertionError(field + " was dragged to " + at + ", not to its end at " + i.slider().max());
                 expectSaved(context, field, value(context, field));
             }
-            String typed = now instanceof String ? "http://127.0.0.1:9" : field.equals("menuOpacity") ? "80" : field.equals("menuScale") ? "1.2"
+            String typed = now instanceof String ? "http://127.0.0.1:9" : field.equals("menuOpacity") ? "80" : field.equals("menuScale") ? "1.2" : now instanceof Integer && ConfigIO.limits(field) != null && ConfigIO.limits(field)[0] > 7 ? "300"
                     : now instanceof Integer ? "7" : "2.5";
             enter(context, field, typed);
             Object is = value(context, field);
             boolean same = is instanceof Number n ? n.doubleValue() == Double.parseDouble(typed) : typed.equals(is);
             if (!same) throw new AssertionError(field + " is " + is + " after typing " + typed);
         }
+    }
+
+    /** Both ends of a range: each handle, two numbers typed, one for both, and what can't be. */
+    private static void range(ClientGameTestContext context, SettingInfo i) {
+        String low = i.field(), high = i.upTo();
+        int min = (int) i.slider().min(), max = (int) i.slider().max(), step = (int) i.slider().step();
+        shot(context, "menu-range-" + low);
+        // The one that is nearer goes to its end.
+        enter(context, low, min + " - " + (min + step));
+        drag(context, low + ":slider", 0.5f, 1);
+        expectRange(context, i, min, max);
+        enter(context, low, (min + step) + " - " + max);
+        drag(context, low + ":slider", 0, 0);
+        expectRange(context, i, min, max);
+        // Neither passes the other.
+        enter(context, low, (min + step) + " - " + (min + 2 * step));
+        expectRange(context, i, min + step, min + 2 * step);
+        drag(context, low + ":slider", 0, 1);
+        expectRange(context, i, min + 2 * step, min + 2 * step);
+        // Typed the wrong way round, it is the same range.
+        enter(context, low, max + " - " + (min + step));
+        expectRange(context, i, min + step, max);
+        enter(context, low, String.valueOf(min + 2 * step));
+        // From the same place, the way it is dragged tells which one it is.
+        drag(context, low + ":slider", 0.98f, 0.5f);
+        int[] now = context.computeOnClient(mc -> new int[]{((Number) ConfigIO.get(TycheClient.settings(), low)).intValue(), ((Number) ConfigIO.get(TycheClient.settings(), high)).intValue()});
+        if (now[0] != min + 2 * step || now[1] <= now[0]) throw new AssertionError("Dragged apart to " + now[0] + " and " + now[1]);
+        enter(context, low, String.valueOf(min + step));
+        expectRange(context, i, min + step, min + step);
+        drag(context, low + ":slider", 0, 0);
+        expectRange(context, i, min, min + step);
+        enter(context, low, String.valueOf(min + step));
+        for (String bad : new String[]{(min - 1) + " - " + max, min + " - " + (max + 1), "abc"}) {
+            enter(context, low, bad);
+            expectRange(context, i, min + step, min + step);
+        }
+        enter(context, low, min + i.unit() + " to " + (min + step) + i.unit());
+        expectRange(context, i, min, min + step);
+        expectSaved(context, high, value(context, high));
+    }
+
+    private static void expectRange(ClientGameTestContext context, SettingInfo i, int low, int high) {
+        String now = value(context, i.field()) + " - " + value(context, i.upTo());
+        if (!now.equals(low + " - " + high)) throw new AssertionError(i.field() + " is " + now + ", not " + low + " - " + high);
     }
 
     /** The control that has to be there for the setting to be usable. */
@@ -452,7 +498,7 @@ public final class MenuTest implements FabricClientGameTest {
         open(context, "bzTaxPct");
         for (String bad : new String[]{"101", "abc"}) {
             enter(context, "bzTaxPct", bad);
-            double tax = context.computeOnClient(mc -> KismetClient.settings().bzTaxPct);
+            double tax = context.computeOnClient(mc -> TycheClient.settings().bzTaxPct);
             if (tax != 1.25) throw new AssertionError("Bazaar tax became " + tax + " after typing " + bad);
         }
         away(context);
@@ -463,78 +509,78 @@ public final class MenuTest implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(2);
         expect(context, "Tyche");
-        double tax = context.computeOnClient(mc -> KismetClient.settings().bzTaxPct);
+        double tax = context.computeOnClient(mc -> TycheClient.settings().bzTaxPct);
         if (tax != 1.25) throw new AssertionError("Escape saved a tax of " + tax);
         // A click elsewhere saves it, and coins can be short.
         open(context, "kismetManualPrice");
         click(context, "kismetManualPrice");
         type(context, "1.6m");
         click(context, "search");
-        Double price = context.computeOnClient(mc -> KismetClient.settings().kismetManualPrice);
+        Double price = context.computeOnClient(mc -> TycheClient.settings().kismetManualPrice);
         if (price == null || price != 1.6e6) throw new AssertionError("The fixed Kismet price is " + price + ", not 1.6m");
         // Emptied, it is off again.
         enter(context, "kismetManualPrice", "");
-        price = context.computeOnClient(mc -> KismetClient.settings().kismetManualPrice);
+        price = context.computeOnClient(mc -> TycheClient.settings().kismetManualPrice);
         if (price != null) throw new AssertionError("The fixed Kismet price is still " + price);
     }
 
     /** What another setting switches off is grey, does nothing and leads to that setting. */
     private static void idle(ClientGameTestContext context) {
-        context.runOnClient(mc -> KismetClient.settings().enabled = false);
+        context.runOnClient(mc -> TycheClient.settings().enabled = false);
         open(context, "croesusRuns");
         away(context);
         shot(context, "menu-greyed-out");
         click(context, "croesusRuns:idle");
-        if (!context.computeOnClient(mc -> KismetClient.settings().croesusRuns)) throw new AssertionError("A greyed out switch was switched");
+        if (!context.computeOnClient(mc -> TycheClient.settings().croesusRuns)) throw new AssertionError("A greyed out switch was switched");
         click(context, "enabled");
-        if (!context.computeOnClient(mc -> KismetClient.settings().enabled)) throw new AssertionError("The greyed out row didn't lead to the switch that brings it back");
+        if (!context.computeOnClient(mc -> TycheClient.settings().enabled)) throw new AssertionError("The greyed out row didn't lead to the switch that brings it back");
     }
 
     /** Resetting a category takes two clicks with a countdown between them, leaves the others alone and can be undone. */
     private static void resetCategory(ClientGameTestContext context) {
         context.runOnClient(mc -> {
-            KismetClient.settings().panelDetails = true;
-            KismetClient.settings().countEssence = false;
+            TycheClient.settings().panelDetails = true;
+            TycheClient.settings().countEssence = false;
         });
         open(context, MenuCategory.CROESUS);
         click(context, "resetCategory");
-        if (!context.computeOnClient(mc -> KismetClient.settings().panelDetails)) throw new AssertionError("One click reset the category");
+        if (!context.computeOnClient(mc -> TycheClient.settings().panelDetails)) throw new AssertionError("One click reset the category");
         // Armed for this page, it isn't for the next one, although its button is in the same place.
         pass(context, 3100);
         click(context, "side:VERDICT");
         click(context, "resetCategory");
-        if (context.computeOnClient(mc -> KismetClient.settings().countEssence)) throw new AssertionError("The reset was armed for another category");
+        if (context.computeOnClient(mc -> TycheClient.settings().countEssence)) throw new AssertionError("The reset was armed for another category");
         open(context, MenuCategory.CROESUS);
         click(context, "resetCategory");
         pass(context, 3100);
         click(context, "resetCategory");
         away(context);
         shot(context, "menu-reset-category");
-        if (context.computeOnClient(mc -> KismetClient.settings().panelDetails)) throw new AssertionError("The category wasn't reset");
-        if (context.computeOnClient(mc -> KismetClient.settings().countEssence)) throw new AssertionError("Another category was reset too");
+        if (context.computeOnClient(mc -> TycheClient.settings().panelDetails)) throw new AssertionError("The category wasn't reset");
+        if (context.computeOnClient(mc -> TycheClient.settings().countEssence)) throw new AssertionError("Another category was reset too");
         click(context, "toast");
-        if (!context.computeOnClient(mc -> KismetClient.settings().panelDetails)) throw new AssertionError("The reset wasn't undone");
-        context.runOnClient(mc -> KismetClient.settings().countEssence = true);
+        if (!context.computeOnClient(mc -> TycheClient.settings().panelDetails)) throw new AssertionError("The reset wasn't undone");
+        context.runOnClient(mc -> TycheClient.settings().countEssence = true);
         // The other way back to a default, with the right button.
         open(context, "panelDetails");
         point(context, "panelDetails:row", 0.2f);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
         context.waitTicks(2);
         click(context, "menu:Restore default");
-        if (context.computeOnClient(mc -> KismetClient.settings().panelDetails)) throw new AssertionError("Restore default did nothing");
+        if (context.computeOnClient(mc -> TycheClient.settings().panelDetails)) throw new AssertionError("Restore default did nothing");
     }
 
     /** The Bazaar tax goes back to that of the Bazaar Flipper level that was read, whichever way it is reset. */
     private static void resetTax(ClientGameTestContext context) {
         context.runOnClient(mc -> {
-            KismetClient.settings().boosts.bazaarFlipper = 2;
-            KismetClient.settings().bzTaxPct = 1;
+            TycheClient.settings().boosts.bazaarFlipper = 2;
+            TycheClient.settings().bzTaxPct = 1;
         });
         open(context, "bzTaxPct");
         context.waitTicks(20);
         expectGone(context, "bzTaxPct:reset");
         for (String way : List.of("arrow", "right click", "category")) {
-            context.runOnClient(mc -> KismetClient.settings().bzTaxPct = 3);
+            context.runOnClient(mc -> TycheClient.settings().bzTaxPct = 3);
             open(context, "bzTaxPct");
             context.waitTicks(20);
             switch (way) {
@@ -551,12 +597,12 @@ public final class MenuTest implements FabricClientGameTest {
                     click(context, "resetCategory");
                 }
             }
-            double tax = context.computeOnClient(mc -> KismetClient.settings().bzTaxPct);
+            double tax = context.computeOnClient(mc -> TycheClient.settings().bzTaxPct);
             if (tax != 1) throw new AssertionError("Reset by " + way + ", the Bazaar tax is " + tax);
         }
         context.runOnClient(mc -> {
-            KismetClient.settings().boosts.bazaarFlipper = null;
-            KismetClient.settings().bzTaxPct = 1.25;
+            TycheClient.settings().boosts.bazaarFlipper = null;
+            TycheClient.settings().bzTaxPct = 1.25;
         });
     }
 
@@ -573,7 +619,7 @@ public final class MenuTest implements FabricClientGameTest {
 
         open(context, "key:INFERNAL");
         enter(context, "key:INFERNAL", "3m");
-        Double key = context.computeOnClient(mc -> KismetClient.settings().kuudraKeyCost.get("INFERNAL"));
+        Double key = context.computeOnClient(mc -> TycheClient.settings().kuudraKeyCost.get("INFERNAL"));
         if (key == null || key != 3e6) throw new AssertionError("The Infernal key costs " + key);
         click(context, "key:INFERNAL:reset");
 
@@ -587,10 +633,10 @@ public final class MenuTest implements FabricClientGameTest {
         enter(context, "item:NECRON_HANDLE", "500m");
         away(context);
         shot(context, "menu-fixed-price");
-        Double price = context.computeOnClient(mc -> KismetClient.settings().manualPrices.get("NECRON_HANDLE"));
+        Double price = context.computeOnClient(mc -> TycheClient.settings().manualPrices.get("NECRON_HANDLE"));
         if (price == null || price != 5e8) throw new AssertionError("Necron's Handle is fixed at " + price);
         click(context, "item:NECRON_HANDLE:reset");
-        if (context.computeOnClient(mc -> !KismetClient.settings().manualPrices.isEmpty())) throw new AssertionError("The fixed price is still there");
+        if (context.computeOnClient(mc -> !TycheClient.settings().manualPrices.isEmpty())) throw new AssertionError("The fixed price is still there");
         click(context, "toast");
         expectFixed(context, 1, "undoing its removal");
         // An item without a live price isn't fixed at 0, which would make it worthless. It waits for a price to be typed.
@@ -598,7 +644,7 @@ public final class MenuTest implements FabricClientGameTest {
         click(context, "itemPrice:add");
         type(context, "necron");
         context.waitTicks(3);
-        String unpriced = context.computeOnClient(mc -> LootNames.find("necron", 6).stream().filter(t -> KismetClient.book().get(t) == null && !KismetClient.settings().manualPrices.containsKey(t)).findFirst().orElse(null));
+        String unpriced = context.computeOnClient(mc -> LootNames.find("necron", 6).stream().filter(t -> TycheClient.book().get(t) == null && !TycheClient.settings().manualPrices.containsKey(t)).findFirst().orElse(null));
         if (unpriced != null) {
             click(context, "add:" + unpriced);
             context.waitTicks(3);
@@ -608,13 +654,13 @@ public final class MenuTest implements FabricClientGameTest {
             expectFixed(context, 2, "typing its price");
         }
         int fixed = unpriced == null ? 1 : 2;
-        context.runOnClient(mc -> KismetClient.settings().useAhSoldAverage = !new Settings().useAhSoldAverage);
+        context.runOnClient(mc -> TycheClient.settings().useAhSoldAverage = !new Settings().useAhSoldAverage);
         open(context, MenuCategory.PRICES);
         click(context, "resetCategory");
         pass(context, 3100);
         click(context, "resetCategory");
         expectFixed(context, fixed, "resetting the category");
-        if (context.computeOnClient(mc -> KismetClient.settings().useAhSoldAverage != new Settings().useAhSoldAverage)) throw new AssertionError("The prices weren't reset");
+        if (context.computeOnClient(mc -> TycheClient.settings().useAhSoldAverage != new Settings().useAhSoldAverage)) throw new AssertionError("The prices weren't reset");
         open(context, "clearItems");
         click(context, "clearItems");
         expectFixed(context, fixed, "one click on Clear all");
@@ -623,11 +669,11 @@ public final class MenuTest implements FabricClientGameTest {
         expectFixed(context, 0, "Clear all");
         click(context, "toast");
         expectFixed(context, fixed, "undoing Clear all");
-        context.runOnClient(mc -> KismetClient.settings().manualPrices.clear());
+        context.runOnClient(mc -> TycheClient.settings().manualPrices.clear());
     }
 
     private static void expectFixed(ClientGameTestContext context, int expected, String after) {
-        int now = context.computeOnClient(mc -> KismetClient.settings().manualPrices.size());
+        int now = context.computeOnClient(mc -> TycheClient.settings().manualPrices.size());
         if (now != expected) throw new AssertionError("After " + after + " there are " + now + " fixed prices, not " + expected);
     }
 
@@ -663,11 +709,11 @@ public final class MenuTest implements FabricClientGameTest {
     /** The profit tracker's filters, and its resets, of which the lifetime one needs two clicks. */
     private static void tracker(ClientGameTestContext context) {
         context.runOnClient(mc -> {
-            KismetClient.settings().trackerFloor = Settings.ALL_FLOORS;
-            KismetClient.settings().trackerMaster = false;
-            KismetClient.settings().trackerPeriod = Settings.TrackerPeriod.SESSION;
+            TycheClient.settings().trackerFloor = Settings.ALL_FLOORS;
+            TycheClient.settings().trackerMaster = false;
+            TycheClient.settings().trackerPeriod = Settings.TrackerPeriod.SESSION;
         });
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.tracker(null, false)));
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.tracker(null, false)));
         context.waitTicks(3);
         // A mode can be picked while all floors show.
         click(context, "floors:MASTER");
@@ -726,13 +772,13 @@ public final class MenuTest implements FabricClientGameTest {
     }
 
     private static void openKuudra(ClientGameTestContext context) {
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.tracker(null, true)));
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.tracker(null, true)));
         context.waitTicks(3);
     }
 
     /** The Kuudra tracker's own filters and resets, which leave the other tracker alone. */
     private static void kuudraTracker(ClientGameTestContext context) {
-        String dungeons = context.computeOnClient(mc -> KismetClient.settings().trackerPeriod + " " + KismetClient.settings().trackerFloor);
+        String dungeons = context.computeOnClient(mc -> TycheClient.settings().trackerPeriod + " " + TycheClient.settings().trackerFloor);
         openKuudra(context);
         click(context, "tier:5");
         click(context, "tier:4");
@@ -757,12 +803,12 @@ public final class MenuTest implements FabricClientGameTest {
         openKuudra(context);
         click(context, "kuudraTrackerPeriod:SESSION");
         if (context.computeOnClient(mc -> TrackerWatcher.kuudra().view().runs) != 0) throw new AssertionError("Kuudra's session statistics weren't reset");
-        String now = context.computeOnClient(mc -> KismetClient.settings().trackerPeriod + " " + KismetClient.settings().trackerFloor);
+        String now = context.computeOnClient(mc -> TycheClient.settings().trackerPeriod + " " + TycheClient.settings().trackerFloor);
         if (!now.equals(dungeons)) throw new AssertionError("Kuudra's filters changed the dungeons' from " + dungeons + " to " + now);
     }
 
     private static void expectKuudra(ClientGameTestContext context, String expected) {
-        String now = context.computeOnClient(mc -> KismetClient.settings().trackedTier() + " " + KismetClient.settings().kuudraTrackerPeriod);
+        String now = context.computeOnClient(mc -> TycheClient.settings().trackedTier() + " " + TycheClient.settings().kuudraTrackerPeriod);
         if (!now.equals(expected)) throw new AssertionError("The Kuudra tracker shows " + now + ", not " + expected);
     }
 
@@ -776,35 +822,35 @@ public final class MenuTest implements FabricClientGameTest {
     }
 
     private static void expectFilter(ClientGameTestContext context, String expected) {
-        String now = context.computeOnClient(mc -> KismetClient.settings().trackedFloor() + " " + KismetClient.settings().trackerPeriod);
+        String now = context.computeOnClient(mc -> TycheClient.settings().trackedFloor() + " " + TycheClient.settings().trackerPeriod);
         if (!now.equals(expected)) throw new AssertionError("The tracker shows " + now + ", not " + expected);
     }
 
     /** Settings go to the clipboard and back, and a reset of all of them can be undone. */
     private static void clipboard(ClientGameTestContext context) {
-        context.runOnClient(mc -> KismetClient.settings().countEssence = false);
+        context.runOnClient(mc -> TycheClient.settings().countEssence = false);
         open(context, "copySettings");
         click(context, "copySettings");
-        String copied = context.computeOnClient(mc -> SettingsCopy.write(KismetClient.settings()));
+        String copied = context.computeOnClient(mc -> SettingsCopy.write(TycheClient.settings()));
         open(context, "resetAll");
         click(context, "resetAll");
         pass(context, 3100);
         click(context, "resetAll");
-        if (!context.computeOnClient(mc -> KismetClient.settings().countEssence)) throw new AssertionError("Count Essence wasn't reset");
+        if (!context.computeOnClient(mc -> TycheClient.settings().countEssence)) throw new AssertionError("Count Essence wasn't reset");
         // The motion goes back to its default as well.
-        context.runOnClient(mc -> KismetClient.settings().menuMotion = Settings.MenuMotion.OFF);
+        context.runOnClient(mc -> TycheClient.settings().menuMotion = Settings.MenuMotion.OFF);
         open(context, "pasteSettings");
         click(context, "pasteSettings");
-        String now = context.computeOnClient(mc -> SettingsCopy.write(KismetClient.settings()));
+        String now = context.computeOnClient(mc -> SettingsCopy.write(TycheClient.settings()));
         if (!now.equals(copied)) throw new AssertionError("The pasted settings are " + now + ", not " + copied);
         shot(context, "menu-pasted");
-        context.runOnClient(mc -> KismetClient.settings().countEssence = true);
+        context.runOnClient(mc -> TycheClient.settings().countEssence = true);
     }
 
     /** With animations on, a page and a switch come to rest and still do what was clicked. */
     private static void motion(ClientGameTestContext context) {
         for (Settings.MenuMotion motion : new Settings.MenuMotion[]{Settings.MenuMotion.FULL, Settings.MenuMotion.REDUCED}) {
-            context.runOnClient(mc -> KismetClient.settings().menuMotion = motion);
+            context.runOnClient(mc -> TycheClient.settings().menuMotion = motion);
             open(context, MenuCategory.PRICES);
             settle(context);
             click(context, "side:CROESUS");
@@ -818,7 +864,7 @@ public final class MenuTest implements FabricClientGameTest {
             settle(context);
             need(context, "keyMinProfit");
         }
-        context.runOnClient(mc -> KismetClient.settings().menuMotion = Settings.MenuMotion.OFF);
+        context.runOnClient(mc -> TycheClient.settings().menuMotion = Settings.MenuMotion.OFF);
     }
 
     /** Waits until nothing moves. */
@@ -846,14 +892,14 @@ public final class MenuTest implements FabricClientGameTest {
         away(context);
         shot(context, "menu-look");
         click(context, "menuMotion:REDUCED");
-        if (context.computeOnClient(mc -> KismetClient.settings().menuMotion) != Settings.MenuMotion.REDUCED) throw new AssertionError("Reduced animations weren't chosen");
+        if (context.computeOnClient(mc -> TycheClient.settings().menuMotion) != Settings.MenuMotion.REDUCED) throw new AssertionError("Reduced animations weren't chosen");
         settle(context);
         click(context, "menuMotion:OFF");
         click(context, "menuAccent");
         click(context, "menuAccent:ready8");
         enter(context, "menuAccent:hex", "#009e73");
         shot(context, "menu-accent");
-        String accent = context.computeOnClient(mc -> KismetClient.settings().menuAccent);
+        String accent = context.computeOnClient(mc -> TycheClient.settings().menuAccent);
         if (!accent.equals("#009E73")) throw new AssertionError("The accent colour is " + accent);
         click(context, "menuAccent:start");
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
@@ -865,7 +911,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     private static void editHud(ClientGameTestContext context) {
         context.runOnClient(mc -> {
-            Settings s = KismetClient.settings(), start = new Settings();
+            Settings s = TycheClient.settings(), start = new Settings();
             s.unclaimedShown = s.trackerShown = s.kuudraTrackerShown = true;
             s.overlayPosition = start.overlayPosition;
             s.overlayScale = 1;
@@ -879,18 +925,18 @@ public final class MenuTest implements FabricClientGameTest {
         shot(context, "menu-edit-hud");
         // A tracker that is a thin line while playing is whole here.
         List<Integer> whole = trackerSize(context);
-        context.runOnClient(mc -> KismetClient.settings().trackerSlim = true);
+        context.runOnClient(mc -> TycheClient.settings().trackerSlim = true);
         context.waitTicks(10);
         shot(context, "menu-edit-hud-slim");
         if (!trackerSize(context).equals(whole)) throw new AssertionError("The slim tracker is " + trackerSize(context) + " in Edit HUD, not " + whole);
-        context.runOnClient(mc -> KismetClient.settings().trackerSlim = false);
+        context.runOnClient(mc -> TycheClient.settings().trackerSlim = false);
 
         // The panel starts beside the chest. A click alone only selects it.
         int x = 332, y = 24;
         cursor(context, x + 10, y + 8);
         context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
-        String position = context.computeOnClient(mc -> KismetClient.settings().overlayPosition.name());
+        String position = context.computeOnClient(mc -> TycheClient.settings().overlayPosition.name());
         if (!position.equals("RIGHT")) throw new AssertionError("A click without moving set the position to " + position);
         shot(context, "menu-edit-hud-panel");
         // Dragged with snapping off it goes exactly where the mouse is, and another button's release doesn't drop it.
@@ -918,13 +964,13 @@ public final class MenuTest implements FabricClientGameTest {
         cursor(context, 14, 48);
         context.getInput().scroll(1);
         context.waitTicks(2);
-        double scale = context.computeOnClient(mc -> KismetClient.settings().trackerScale);
+        double scale = context.computeOnClient(mc -> TycheClient.settings().trackerScale);
         if (scale != 1.1) throw new AssertionError("Scrolling made the tracker " + scale);
         shot(context, "menu-edit-hud-grid");
         context.getInput().pressKey(InputConstants.KEY_G);
         context.getInput().pressKey(InputConstants.KEY_R);
         context.waitTicks(2);
-        String tracker = context.computeOnClient(mc -> KismetClient.settings().trackerX + " " + KismetClient.settings().trackerY + " " + KismetClient.settings().trackerScale);
+        String tracker = context.computeOnClient(mc -> TycheClient.settings().trackerX + " " + TycheClient.settings().trackerY + " " + TycheClient.settings().trackerScale);
         if (!tracker.equals("4 40 1.0")) throw new AssertionError("The tracker was put back at " + tracker);
 
         // A right click opens its settings, and the menu leads back.
@@ -956,7 +1002,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     private static void expectPanel(ClientGameTestContext context, String expected) {
         String now = context.computeOnClient(mc -> {
-            Settings s = KismetClient.settings();
+            Settings s = TycheClient.settings();
             return s.overlayPosition + (s.overlayPosition == Settings.OverlayPosition.CUSTOM ? " " + s.overlayX + " " + s.overlayY : "");
         });
         if (!now.equals(expected)) throw new AssertionError("The panel is at " + now + ", not " + expected);
@@ -965,12 +1011,12 @@ public final class MenuTest implements FabricClientGameTest {
     // ---- Sizes
 
     /** On every GUI scale and on small screens the window fits, and its first and last controls can be used. */
-    private static void sizes(ClientGameTestContext context) {
+    static void sizes(ClientGameTestContext context) {
         int[][] sizes = {{640, 480, 1}, {640, 480, 2}, {854, 480, 2}, {1280, 720, 1}, {1280, 720, 3}, {1280, 960, 4}, {1280, 960, 2}};
         for (int[] size : sizes) {
             for (double menuScale : new double[]{1, size[0] == 1280 ? 1.6 : 0.8}) {
                 resize(context, size[0], size[1], size[2]);
-                context.runOnClient(mc -> KismetClient.settings().menuScale = menuScale);
+                context.runOnClient(mc -> TycheClient.settings().menuScale = menuScale);
                 open(context, MenuCategory.PRICES);
                 String at = size[0] + "x" + size[1] + " at GUI scale " + size[2] + " and menu size " + menuScale;
                 for (String id : new String[]{"close", "search", "editHudSide", "side:GENERAL", "side:TRACKER", "side:LOOK", "side:ADVANCED", "kismetMode:BUY_ORDER"}) inside(context, id, at);
@@ -978,7 +1024,7 @@ public final class MenuTest implements FabricClientGameTest {
                 away(context);
                 shot(context, "menu-size-" + size[0] + "-" + size[2] + (menuScale == 1 ? "" : menuScale > 1 ? "-big" : "-small"));
                 click(context, "kismetMode:BUY_ORDER");
-                if (context.computeOnClient(mc -> KismetClient.settings().kismetMode) != Settings.KismetMode.BUY_ORDER) throw new AssertionError("Buy order couldn't be clicked on " + at);
+                if (context.computeOnClient(mc -> TycheClient.settings().kismetMode) != Settings.KismetMode.BUY_ORDER) throw new AssertionError("Buy order couldn't be clicked on " + at);
                 click(context, "kismetMode:INSTA_BUY");
                 // A list and the colour picker open inside the window.
                 open(context, "kuudraTier");
@@ -992,7 +1038,7 @@ public final class MenuTest implements FabricClientGameTest {
                 context.runOnClient(mc -> mc.gui.setScreen(null));
             }
         }
-        context.runOnClient(mc -> KismetClient.settings().menuScale = 1);
+        context.runOnClient(mc -> TycheClient.settings().menuScale = 1);
         resize(context, WIDTH, HEIGHT, GUI);
     }
 
@@ -1000,7 +1046,7 @@ public final class MenuTest implements FabricClientGameTest {
     private static void roomInSidebar(ClientGameTestContext context, String at) {
         float[] before = null;
         float text = 0;
-        for (MenuCategory category : MenuCategory.values()) {
+        for (MenuCategory category : MenuCategory.all()) {
             float[] p = need(context, "side:" + category);
             // The text is 8.5 high where the search field is 18.
             text = need(context, "search")[3] / 18 * 8.5f;
@@ -1039,7 +1085,7 @@ public final class MenuTest implements FabricClientGameTest {
         context.waitTicks(100);
         shot(context, "menu-meters");
         context.runOnClient(mc -> {
-            RngMeterState st = KismetClient.meter("ZOMBIE");
+            RngMeterState st = TycheClient.meter("ZOMBIE");
             st.stored = 412_500;
             st.selected = "SCYTHE_BLADE";
         });
@@ -1055,13 +1101,13 @@ public final class MenuTest implements FabricClientGameTest {
         context.waitTicks(10);
         shot(context, "menu-meters-dyes-last");
         if (!below || need(context, "keepDyeSelected")[1] >= need(context, "meter:F1:open")[1]) throw new AssertionError("The dyes aren't between the messages and the meters");
-        context.runOnClient(mc -> KismetClient.settings().slayerMeters = false);
+        context.runOnClient(mc -> TycheClient.settings().slayerMeters = false);
         open(context, "slayerMeters");
         context.waitTicks(20);
         shot(context, "menu-meters-no-slayers");
         expectGone(context, "meter:ZOMBIE");
         expectGone(context, "preferSlayerDyes");
-        context.runOnClient(mc -> KismetClient.settings().slayerMeters = true);
+        context.runOnClient(mc -> TycheClient.settings().slayerMeters = true);
         context.waitTicks(20);
         need(context, "meter:ZOMBIE:open");
         open(context, "preferSlayerDyes");
@@ -1073,7 +1119,7 @@ public final class MenuTest implements FabricClientGameTest {
             context.waitTicks(3);
         }
         shot(context, "menu-slayer-dyes");
-        String ticked = context.computeOnClient(mc -> KismetClient.settings().preferSlayerDyes);
+        String ticked = context.computeOnClient(mc -> TycheClient.settings().preferSlayerDyes);
         if (!ticked.equals("ZOMBIE,BLAZE")) throw new AssertionError("Ticked: " + ticked);
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(3);
@@ -1097,7 +1143,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** Fills in a meter as if its menu had been read. */
     private static RngMeterState meter(String floor, double score) {
-        RngMeterState st = KismetClient.meter(floor);
+        RngMeterState st = TycheClient.meter(floor);
         st.selected = LootTables.floor(floor).defaultRngTarget();
         st.stored = score;
         return st;
@@ -1128,7 +1174,7 @@ public final class MenuTest implements FabricClientGameTest {
             if (i % 4 == 1) kuudra.chat("You used a Kismet Feather!");
             kuudra.chat(i == 5 ? "  FREE CHEST REWARDS" : "  PAID CHEST REWARDS");
         }
-        DropBoosts b = KismetClient.settings().boosts;
+        DropBoosts b = TycheClient.settings().boosts;
         b.treasurePct = 3;
         b.catacombsBox = b.echoOfBoxes = b.echoOfEchoes = b.essenceOfCrimson = b.echoOfEssence = b.kuudrasBox = b.pity = 10;
     }
@@ -1161,14 +1207,14 @@ public final class MenuTest implements FabricClientGameTest {
     }
 
     private static Object value(ClientGameTestContext context, String field) {
-        return context.computeOnClient(mc -> ConfigIO.get(KismetClient.settings(), field));
+        return context.computeOnClient(mc -> ConfigIO.get(TycheClient.settings(), field));
     }
 
     /** The file has it too, which may take a moment. */
     private static void expectSaved(ClientGameTestContext context, String field, Object value) {
         Object saved = null;
         for (int i = 0; i < 40; i++) {
-            saved = ConfigIO.get(ConfigIO.load(FabricLoader.getInstance().getConfigDir().resolve(KismetClient.MOD_ID + ".json")), field);
+            saved = ConfigIO.get(ConfigIO.load(FabricLoader.getInstance().getConfigDir().resolve(TycheClient.MOD_ID + ".json")), field);
             if (Objects.equals(saved, value)) return;
             context.waitTicks(1);
         }
@@ -1178,14 +1224,14 @@ public final class MenuTest implements FabricClientGameTest {
     // ---- Mouse and keys
 
     /** Opens the menu afresh at the row of a setting. */
-    private static void open(ClientGameTestContext context, String field) {
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.at(null, field)));
+    static void open(ClientGameTestContext context, String field) {
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.at(null, field)));
         // One frame to lay it out, one more to scroll there.
         context.waitTicks(3);
     }
 
     private static void open(ClientGameTestContext context, MenuCategory category) {
-        context.runOnClient(mc -> mc.gui.setScreen(KismetMenu.at(null, category)));
+        context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.at(null, category)));
         context.waitTicks(3);
     }
 
@@ -1274,7 +1320,7 @@ public final class MenuTest implements FabricClientGameTest {
     }
 
     private static void expectHeading(ClientGameTestContext context, String heading) {
-        String now = context.computeOnClient(mc -> ((KismetMenu) mc.gui.screen()).heading());
+        String now = context.computeOnClient(mc -> ((TycheMenu) mc.gui.screen()).heading());
         if (!heading.equals(now)) throw new AssertionError("The menu marks " + now + ", not " + heading);
     }
 
@@ -1307,8 +1353,12 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** Drags within a control, from its middle to this share of its width. It lets go outside of the control's height, which is fine. */
     private static void drag(ClientGameTestContext context, String id, float to) {
+        drag(context, id, 0.5f, to);
+    }
+
+    private static void drag(ClientGameTestContext context, String id, float from, float to) {
         float[] p = need(context, id);
-        cursor(context, p[0] + p[2] / 2, p[1] + p[3] / 2);
+        cursor(context, p[0] + p[2] * from, p[1] + p[3] / 2);
         context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
         context.waitTicks(2);
         cursor(context, p[0] + p[2] * to, p[1] + p[3] / 2);
@@ -1318,7 +1368,7 @@ public final class MenuTest implements FabricClientGameTest {
         context.waitTicks(2);
     }
 
-    private static void shot(ClientGameTestContext context, String name) {
+    static void shot(ClientGameTestContext context, String name) {
         context.takeScreenshot(name);
     }
 

@@ -20,25 +20,25 @@ final class ChestLogger {
 
     static void init(Path path) {
         file = new LineFile(path, ChestLog.HEADER);
-        log = new ChestLog(() -> KismetClient.settings().chestLog, floor -> KismetClient.meter(floor).known(), file::add);
+        log = new ChestLog(() -> TycheClient.settings().chestLog, floor -> TycheClient.meter(floor).known(), file::add);
     }
 
     /** A dungeon run ended, before its score is added to the meter. */
     static void finished() {
-        log.finished(CroesusWatcher.runs().open(), KismetClient.settings());
+        log.finished(CroesusWatcher.runs().open(), TycheClient.settings());
     }
 
     /** A chest that is open or listed in its run's menu. Called several times a second. */
     static void see(ChestReading chest) {
         CroesusRuns.Run run = CroesusWatcher.runs().open();
         if (run != null && run.floor != null && !chest.alreadyOpened()
-                && KismetClient.settings().chestCosts.see(LootTables.chest(run.floor, chest.title().replaceFirst(" Chest$", "")), chest)) KismetClient.saveSettings();
-        if (KismetClient.settings().chestLog) log.see(run, chest);
+                && TycheClient.settings().chestCosts.see(LootTables.chest(run.floor, chest.title().replaceFirst(" Chest$", "")), chest)) TycheClient.saveSettings();
+        if (TycheClient.settings().chestLog) log.see(run, chest);
     }
 
     static void close() {
         // Which chests are written down is saved with their runs.
-        if (log.close(KismetClient.settings(), KismetClient.book(), System.currentTimeMillis(), ZoneId.systemDefault())) CroesusWatcher.changed();
+        if (log.close(TycheClient.settings(), TycheClient.book(), System.currentTimeMillis(), ZoneId.systemDefault())) CroesusWatcher.changed();
     }
 
     static Path path() {

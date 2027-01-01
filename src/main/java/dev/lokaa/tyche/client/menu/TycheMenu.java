@@ -2,9 +2,9 @@ package dev.lokaa.tyche.client.menu;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.GameInput;
-import dev.lokaa.tyche.client.KismetClient;
 import dev.lokaa.tyche.client.MenuData;
 import dev.lokaa.tyche.client.TrackerWatcher;
+import dev.lokaa.tyche.client.TycheClient;
 import dev.lokaa.tyche.client.draw.Icon;
 import dev.lokaa.tyche.config.ConfigIO;
 import dev.lokaa.tyche.config.SettingsCopy;
@@ -34,10 +34,10 @@ import java.util.Map;
  * What /tyche opens: a sidebar with the categories, a search over all of them and the rows of the one that is chosen. The
  * settings place themselves by {@link SettingInfo}; the other rows are added in {@link #sections}.
  */
-public final class KismetMenu extends PagedMenu {
+public final class TycheMenu extends PagedMenu {
 
     private static final float TOP = 36, PAD = 12;
-    private static final String VERSION = FabricLoader.getInstance().getModContainer(KismetClient.MOD_ID)
+    private static final String VERSION = FabricLoader.getInstance().getModContainer(TycheClient.MOD_ID)
             .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse("?");
 
     private static final List<SettingInfo.Choice> TRACKERS = List.of(new SettingInfo.Choice("DUNGEONS", "Dungeons", "What your dungeon chests made"),
@@ -67,38 +67,38 @@ public final class KismetMenu extends PagedMenu {
     private long foundAt = 0;
 
     /** Opens it where it was left. */
-    public KismetMenu(Screen parent) {
+    public TycheMenu(Screen parent) {
         super("Tyche", parent);
         scroll = memory.scroll;
         // Off SkyBlock nothing else asks for them.
-        KismetClient.prices().refreshBazaar(KismetClient.settings());
+        TycheClient.prices().refreshBazaar(TycheClient.settings());
         rebuild();
     }
 
     /** Opens a category from its top. */
-    public static KismetMenu at(Screen parent, MenuCategory category) {
-        KismetMenu menu = new KismetMenu(parent);
+    public static TycheMenu at(Screen parent, MenuCategory category) {
+        TycheMenu menu = new TycheMenu(parent);
         menu.show(category);
         return menu;
     }
 
     /** Opens it at the row of a setting, and marks that. */
     public static Screen at(Screen parent, String field) {
-        KismetMenu menu = new KismetMenu(parent);
+        TycheMenu menu = new TycheMenu(parent);
         menu.reveal(field);
         return menu;
     }
 
     /** Opens it at the statistics of the dungeons or of Kuudra. */
-    public static KismetMenu tracker(Screen parent, boolean kuudra) {
-        KismetMenu menu = at(parent, MenuCategory.TRACKER);
+    public static TycheMenu tracker(Screen parent, boolean kuudra) {
+        TycheMenu menu = at(parent, MenuCategory.TRACKER);
         menu.memory.kuudra = kuudra;
         return menu;
     }
 
     /** Opens it at the list of commands. */
-    public static KismetMenu commands(Screen parent) {
-        KismetMenu menu = new KismetMenu(parent);
+    public static TycheMenu commands(Screen parent) {
+        TycheMenu menu = new TycheMenu(parent);
         menu.unfold(MenuCategory.GENERAL, null, "commands");
         return menu;
     }
@@ -149,11 +149,11 @@ public final class KismetMenu extends PagedMenu {
         pages.clear();
         foundFor = null;
         Map<MenuCategory, Map<String, List<Row>>> rows = new LinkedHashMap<>();
-        for (MenuCategory category : MenuCategory.values()) rows.put(category, new LinkedHashMap<>());
+        for (MenuCategory category : MenuCategory.all()) rows.put(category, new LinkedHashMap<>());
         for (String section : List.of("Statistics", "Start over")) at(rows, MenuCategory.TRACKER, section);
         Map<String, Row> made = new LinkedHashMap<>();
         for (SettingInfo i : SettingInfo.list(ConfigIO.settableFields())) {
-            Row row = new SettingRow(this, i);
+            Row row = i.upTo() != null ? new RangeRow(this, i) : new SettingRow(this, i);
             made.put(i.field(), row);
             if (i.parent() != null && made.containsKey(i.parent())) made.get(i.parent()).under(List.of(row));
             else at(rows, i.category(), i.section()).add(row);
@@ -179,7 +179,7 @@ public final class KismetMenu extends PagedMenu {
 
     /** Without the slayers' meters while there is no advice on them. */
     private static List<Section> advised(List<Section> sections) {
-        return KismetClient.settings().slayerMeters ? sections : sections.stream().filter(s -> !s.title().equals(SLAYER_METERS)).toList();
+        return TycheClient.settings().slayerMeters ? sections : sections.stream().filter(s -> !s.title().equals(SLAYER_METERS)).toList();
     }
 
     /** What a page shows. */
@@ -212,7 +212,7 @@ public final class KismetMenu extends PagedMenu {
                 () -> read() + " of " + DropBoosts.Source.values().length + " read", memory);
         found.under(Arrays.stream(DropBoosts.Source.values()).map(source -> new Rows.Boost(this, source)).toList()).under(facts);
         found.under(List.of(new Rows.Action(this, "palette", "Refractive Paint Palette", () -> "+1% dye odds once you used one up",
-                () -> palette() ? "Used" : "Not used", null, false, () -> KismetClient.usedPalette(!palette())).more("No menu says it, so the boost check asks you once. Click to change it."),
+                () -> palette() ? "Used" : "Not used", null, false, () -> TycheClient.usedPalette(!palette())).more("No menu says it, so the boost check asks you once. Click to change it."),
                 new Rows.Vincent(this)));
         boosts.add(found.words("treasure talisman catacombs box boss luck bazaar flipper pity attributes hypixel menus dye clover bucket miracle chance palette vincent"));
 
@@ -234,7 +234,7 @@ public final class KismetMenu extends PagedMenu {
         for (KuudraTables.Tier t : KuudraTables.all().values()) keys.add(Rows.key(this, t));
         List<Row> own = at(rows, MenuCategory.PRICES, "Your own prices");
         own.add(new Rows.Folder(this, "items", "Fixed item prices", () -> "Used instead of live prices",
-                () -> count(KismetClient.settings().manualPrices.size(), "fixed", "None"), memory).words("manual price item count").more("Wherever the item turns up."));
+                () -> count(TycheClient.settings().manualPrices.size(), "fixed", "None"), memory).words("manual price item count").more("Wherever the item turns up."));
         pricesShown = null;
 
         at(rows, MenuCategory.LOOK, "Marks on slots").addFirst(new Rows.Marks(this));
@@ -248,14 +248,14 @@ public final class KismetMenu extends PagedMenu {
 
         List<Row> yours = at(rows, MenuCategory.ADVANCED, "Your settings");
         yours.add(new Rows.Action(this, "copySettings", "Copy your settings", "As text, to keep or to share", "Copy", Icon.COPY, () -> {
-            minecraft.keyboardHandler.setClipboard(SettingsCopy.write(KismetClient.settings()));
+            minecraft.keyboardHandler.setClipboard(SettingsCopy.write(TycheClient.settings()));
             say("Your settings are on the clipboard.", null, null);
         }).words("export backup puts").more("They go on the clipboard. The addresses of the price sources are left out."));
         yours.add(new Rows.Action(this, "pasteSettings", "Paste settings", "Loads settings copied from this menu", "Paste", null, this::paste).words("import takes over before"));
         yours.add(new Rows.Action(this, "resetAll", "Reset all settings", () -> "Keeps your statistics, meters and boosts", () -> "Reset all", null, true, () -> {
-            Runnable before = SettingsCopy.keep(KismetClient.settings());
-            SettingsCopy.reset(KismetClient.settings());
-            KismetClient.saveSettings();
+            Runnable before = SettingsCopy.keep(TycheClient.settings());
+            SettingsCopy.reset(TycheClient.settings());
+            TycheClient.saveSettings();
             say("All settings are back to their defaults.", "Undo", () -> undo(before));
         }).words("default restore rng loot stay"));
     }
@@ -291,27 +291,27 @@ public final class KismetMenu extends PagedMenu {
     }
 
     private static int read() {
-        return DropBoosts.Source.values().length - KismetClient.settings().boosts.missing().size();
+        return DropBoosts.Source.values().length - TycheClient.settings().boosts.missing().size();
     }
 
     private static boolean palette() {
-        return Boolean.TRUE.equals(KismetClient.settings().boosts.paintPalette);
+        return Boolean.TRUE.equals(TycheClient.settings().boosts.paintPalette);
     }
 
     /** Reads the player's loot boosts. What isn't read counts as none, and what is read stays saved for the profile. */
     private Row setup() {
         int all = DropBoosts.Source.values().length;
-        return new Rows.Action(this, "setup", "Loot boost setup", () -> read() == all ? KismetClient.settings().boosts.dyesKnown() ? "Done and saved for this profile" : "Run it again to read your dye boosts" : read() == 0 ? "Boosts count as none until you run it" : (all - read()) + " unread, counted as none",
+        return new Rows.Action(this, "setup", "Loot boost setup", () -> read() == all ? TycheClient.settings().boosts.dyesKnown() ? "Done and saved for this profile" : "Run it again to read your dye boosts" : read() == 0 ? "Boosts count as none until you run it" : (all - read()) + " unread, counted as none",
                 () -> read() == all ? "Run again" : "Run setup", null, false, () -> {
             // The setup has its own first screen, and its links are in chat behind it.
             minecraft.gui.setScreen(null);
-            KismetClient.startBoostCheck();
+            TycheClient.startBoostCheck();
         }).words("boost check read start loot boosts raises chest luck").more("Reads five of Hypixel's menus. Each profile's result is saved, so run it once on each, and again only after an upgrade.");
     }
 
     /** Has the fixed prices follow what is saved and what is typed in the box that adds one. */
     private void itemPrices() {
-        Map<String, Double> prices = KismetClient.settings().manualPrices;
+        Map<String, Double> prices = TycheClient.settings().manualPrices;
         if (prices.containsKey(adding)) adding = null;
         List<String> want = new ArrayList<>(prices.keySet());
         if (adding != null) want.add(adding);
@@ -345,11 +345,11 @@ public final class KismetMenu extends PagedMenu {
     /** Starts an item's fixed price from its live one. Without one the player has to type it, because 0 would make the item worthless. */
     private void addPrice(String tag) {
         itemQuery.setLength(0);
-        var live = KismetClient.book().get(tag);
+        var live = TycheClient.book().get(tag);
         double coins = live == null ? 0 : Math.round(live.sellOffer());
         if (coins > 0) {
-            KismetClient.settings().manualPrices.put(tag, coins);
-            KismetClient.saveSettings();
+            TycheClient.settings().manualPrices.put(tag, coins);
+            TycheClient.saveSettings();
         } else {
             adding = tag;
             say("No live price yet, so type one for " + LootNames.of(tag) + ".", null, null);
@@ -361,12 +361,12 @@ public final class KismetMenu extends PagedMenu {
     }
 
     private void clearPrices() {
-        Map<String, Double> prices = KismetClient.settings().manualPrices, before = new LinkedHashMap<>(prices);
+        Map<String, Double> prices = TycheClient.settings().manualPrices, before = new LinkedHashMap<>(prices);
         prices.clear();
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
         say("Your fixed item prices are gone.", "Undo", () -> {
             before.forEach(prices::putIfAbsent);
-            KismetClient.saveSettings();
+            TycheClient.saveSettings();
         });
     }
 
@@ -375,19 +375,19 @@ public final class KismetMenu extends PagedMenu {
     }
 
     private void paste() {
-        Runnable before = SettingsCopy.keep(KismetClient.settings());
-        SettingsCopy.Result r = SettingsCopy.read(KismetClient.settings(), minecraft.keyboardHandler.getClipboard());
+        Runnable before = SettingsCopy.keep(TycheClient.settings());
+        SettingsCopy.Result r = SettingsCopy.read(TycheClient.settings(), minecraft.keyboardHandler.getClipboard());
         if (r.error() != null) {
             say(r.error(), null, null);
             return;
         }
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
         say("Took over " + r.set() + (r.set() == 1 ? " setting" : " settings") + (r.skipped() > 0 ? ", " + r.skipped() + " didn't fit." : "."), "Undo", () -> undo(before));
     }
 
     private void undo(Runnable before) {
         before.run();
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
         say("Your settings are back.", null, null);
     }
 
@@ -430,10 +430,10 @@ public final class KismetMenu extends PagedMenu {
         boolean any = !changed.isEmpty();
         c.text(c.fit(memory.category.about, Theme.HELP, false, x + w - from - (any ? button + 6 : 0)), from, TOP + 13, Theme.HELP, false, Theme.FAINT);
         if (any) confirm("resetCategory", memory.category.name(), "Reset category", x + w - button, TOP + 5.5f, button, 14, () -> {
-            Runnable before = SettingsCopy.keep(KismetClient.settings());
+            Runnable before = SettingsCopy.keep(TycheClient.settings());
             // What is forced for this session is no setting, so it is kept beside them.
             String floor = MenuData.forcedFloor(), tier = MenuData.forcedTier();
-            KismetClient.saveOnce(() -> changed.forEach(Row::reset));
+            TycheClient.saveOnce(() -> changed.forEach(Row::reset));
             boolean clearedFloor = floor != null && MenuData.forcedFloor() == null, clearedTier = tier != null && MenuData.forcedTier() == null;
             say(memory.category.title + " is back to its defaults.", "Undo", () -> undo(() -> {
                 before.run();
@@ -525,6 +525,7 @@ public final class KismetMenu extends PagedMenu {
             case VERDICT -> Icon.FEATHER;
             case PRICES -> Icon.COINS;
             case CROESUS -> Icon.CROESUS;
+            case EXTRA -> Icon.CHEST;
             case RNG_METER -> Icon.METER;
             case SLAYERS -> Icon.SLAYERS;
             case TRACKER -> Icon.TRACKER;

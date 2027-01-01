@@ -1,5 +1,9 @@
 package dev.lokaa.tyche.config;
 
+import dev.lokaa.tyche.core.SettingInfo;
+import dev.lokaa.tyche.core.MenuCategory;
+import dev.lokaa.tyche.core.ExtraSetting;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.Gson;
 import dev.lokaa.tyche.core.Settings;
 import org.junit.jupiter.api.Test;
@@ -233,6 +237,50 @@ class ConfigIOTest {
         assertEquals("key.keyboard.left.control", s.dragButton);
     }
 
+    private static ExtraSetting extra(String field, Object start) {
+        return new ExtraSetting(new SettingInfo(field, MenuCategory.ADVANCED, "Extra", "Extra " + field, "", "", List.of(), null), start);
+    }
+
+    /** Settings from outside act like any other, and without what brought them they show nowhere but stay in the file. */
+    @Test
+    void extraSettingsAreKeptWithoutTheirSource() throws Exception {
+        Path file = dir.resolve("tyche.json");
+        ExtraSetting amount = extra("extraAmount", 5), on = extra("extraOn", true), name = extra("extraName", "");
+        amount.limits = new double[]{1, 10};
+        amount.unit = " ms";
+        name.problem = text -> text.length() > 3 ? "Too long." : null;
+        List<ExtraSetting> all = List.of(amount, on, name);
+        Settings s = ConfigIO.load(file);
+        all.forEach(ExtraSetting::add);
+        try {
+            assertTrue(ConfigIO.settableFields().containsAll(List.of("extraAmount", "extraOn", "extraName")));
+            assertEquals(5, ConfigIO.get(s, "extraAmount"));
+            assertNull(ConfigIO.set(s, "extraAmount", "7 ms"));
+            assertNotNull(ConfigIO.set(s, "extraAmount", "11"));
+            assertNotNull(ConfigIO.set(s, "extraAmount", "many"));
+            assertNull(ConfigIO.set(s, "extraOn", "off"));
+            assertNotNull(ConfigIO.set(s, "extraOn", "maybe"));
+            assertNull(ConfigIO.set(s, "extraName", "abc"));
+            assertEquals("Too long.", ConfigIO.set(s, "extraName", "abcd"));
+            ConfigIO.save(file, s);
+        } finally {
+            all.forEach(ExtraSetting::remove);
+        }
+        s = ConfigIO.load(file);
+        assertTrue(ConfigIO.settableFields().stream().noneMatch(f -> f.startsWith("extra")));
+        assertTrue(ConfigIO.set(s, "extraAmount", "2").startsWith("Unknown setting"));
+        ConfigIO.save(file, s);
+        s = ConfigIO.load(file);
+        assertEquals(7, amount.value(s));
+        assertEquals(false, on.value(s));
+        assertEquals("abc", name.value(s));
+        // Edited by hand.
+        s.others.put("extraAmount", new JsonPrimitive(99));
+        s.others.put("extraOn", new JsonPrimitive("yes"));
+        assertEquals(10, amount.value(s));
+        assertEquals(true, on.value(s));
+    }
+
     @Test
     void aSaveThatFailsLeavesTheOldFileAlone() throws Exception {
         Path file = dir.resolve("meters.json");
@@ -264,6 +312,8 @@ class ConfigIOTest {
         }
         assertEquals("Use a number from 0 to 100.", ConfigIO.set(s, "bzTaxPct", "101"));
         assertEquals("Use 0 or more.", ConfigIO.set(s, "kismetManualPrice", "-5m"));
+        assertNull(ConfigIO.set(s, "overlayX", "3b"));
+        assertEquals(Integer.MAX_VALUE, s.overlayX, "Far to the right, and not to the left");
         assertEquals(1.25, s.bzTaxPct);
         assertEquals(2, s.ahTaxPct);
         assertNull(s.kismetManualPrice);

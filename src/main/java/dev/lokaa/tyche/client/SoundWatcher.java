@@ -56,7 +56,7 @@ public final class SoundWatcher {
     }
 
     private static boolean on() {
-        return KismetClient.settings().recordRunSounds;
+        return TycheClient.settings().recordRunSounds;
     }
 
     /** Notes a sound the server sent and then lets the game play it, whether or not anything can be heard of it. */
@@ -81,7 +81,7 @@ public final class SoundWatcher {
     }
 
     static void chat(String line) {
-        DROP.chat(line, KismetClient::inDungeon);
+        DROP.chat(line, TycheClient::inDungeon);
     }
 
     /** @param selected name of the drop selected in the floor's meter, or null */

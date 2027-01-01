@@ -17,7 +17,7 @@ public class GameRendererMixin {
      * a new world that lost the part around the player never finishes loading. So such a frame leaves the world alone.
      */
     @WrapWithCondition(method = "extract", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/extract/LevelExtractor;extract(Lnet/minecraft/client/DeltaTracker;Lnet/minecraft/client/Camera;F)V"))
-    private boolean kismet$layOutWorld(LevelExtractor world, DeltaTracker time, Camera camera, float partialTick) {
+    private boolean tyche$layOutWorld(LevelExtractor world, DeltaTracker time, Camera camera, float partialTick) {
         return GameClock.laysOutWorld();
     }
 }

@@ -8,7 +8,7 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.lokaa.tyche.testkit.KismetTestKit"]
+    "main": ["dev.lokaa.tyche.testkit.TycheTestKit"]
   },
   "depends": {
     "fabricloader": ">=0.19.5",

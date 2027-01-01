@@ -204,7 +204,7 @@ class CroesusTest {
         CroesusProfits p = CroesusProfits.of("F6", chests, s, prices, "GIANTS_SWORD"::equals, tag -> false, tag -> false);
         assertEquals(CroesusProfits.State.LOADING, p.rows().get(1).state());
         assertNull(p.best());
-        assertTrue(CroesusProfits.tags("F6", chests, s, prices).contains("GIANTS_SWORD"));
+        assertTrue(CroesusProfits.tags("F6", chests).contains("GIANTS_SWORD"));
     }
 
     /** One overpriced offer could make the wrong chest green, so a price counts only once its week's median is in. */
@@ -220,7 +220,7 @@ class CroesusTest {
         assertTrue(f6(chests.toArray(CroesusProfits.Seen[]::new)).rows().get(0).profit() < 0);
         // M7's shard counts whichever it is.
         var m7 = List.of(recomb(12, "Bedrock", "2,000,000 Coins"));
-        assertTrue(CroesusProfits.tags("M7", m7, s, prices).contains("SHARD_POWER_DRAGON"));
+        assertTrue(CroesusProfits.tags("M7", m7).contains("SHARD_POWER_DRAGON"));
         assertNull(CroesusProfits.of("M7", m7, s, prices, tag -> false, tag -> false, "SHARD_POWER_DRAGON"::equals).best());
     }
 

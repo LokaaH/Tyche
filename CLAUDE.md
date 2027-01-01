@@ -46,7 +46,7 @@ hand it plain strings and records.
 input or rendering classes nowhere else if they differ. `build.gradle` rewrites the shaders' `#include` and `layout` lines for 26.2. The client tests' `WindowMixin` is in
 `gametest/mc26.2` and `gametest/mc26.3`. A change to any of these needs both versions compiled, tests included, and the menu test run on both.
 
-**From an open menu to a verdict.** `KismetClient` hooks every chest screen, since a title or contents can arrive late. `Overlay.draw` runs
+**From an open menu to a verdict.** `TycheClient` hooks every chest screen, since a title or contents can arrive late. `Overlay.draw` runs
 every frame but rebuilds the panel only every 250 ms:
 
 1. `ChestScanner` (client) reads titles, names, lore and SkyBlock ids off the slots. `ChestDetector` decides from the title or the
@@ -121,9 +121,9 @@ its old name because the game saves the player's own key under it.
 `DropNames` finds the drops in a text, for the colour of their rarity.
 
 **Settings and commands.** A public number, text, boolean or enum field in `Settings` shows up in `/tyche set` and in the menu
-by itself. Give it a category, a name and help in `SettingInfo`, which a test asks for, and limits in `ConfigIO` if it is a number. What is only about Kuudra goes on the page of what it does, as there is none for Kuudra alone. A new command also needs a line in `CommandInfo`, which feeds the list of commands under General. `/tyche help` lists only those marked `important`.
+by itself. Give it a category, a name and help in `SettingInfo`, which a test asks for, and limits in `ConfigIO` if it is a number. What is only about Kuudra goes on the page of what it does, as there is none for Kuudra alone. Code outside of `src/` adds its own as `ExtraSetting`s, whose values are in `Settings.others`, and can have a page of their own with `MenuCategory.call`. A new command also needs a line in `CommandInfo`, which feeds the list of commands under General. `/tyche help` lists only those marked `important`.
 
-**The menu** is in `client/menu`: `MenuScreen` is the window with its controls, `PagedMenu` the scrolling list, `KismetMenu` the menu with its categories,
+**The menu** is in `client/menu`: `MenuScreen` is the window with its controls, `PagedMenu` the scrolling list, `TycheMenu` the menu with its categories,
 `Rows` what isn't a setting, and `EditHudScreen` the screen that moves things. It draws only through `client/draw/Canvas`,
 in units of its own, and each control is drawn and made clickable by one call every frame. What the mod draws over the game goes through `Canvas` too, with
 the sizes, buttons and edges in `client/Hud`. `BehindMenu` draws the tracker and the unclaimed chests behind an open menu, so that other mods' fields lie

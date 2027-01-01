@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.Slot;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static dev.lokaa.tyche.client.Overlay.AMBER;
 import static dev.lokaa.tyche.client.Overlay.GREEN;
@@ -55,7 +56,7 @@ final class RngMeterPanel {
         Slayers.Slayer slayer = Slayers.of(floorId);
         RngMeterState st = RngMeterTracker.state(floorId);
         add(out, (slayer == null ? floorId : floor.name()) + " RNG meter", INDIGO);
-        RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, s, KismetClient.book());
+        RngMeterAdvisor.Ranking ranking = RngMeterAdvisor.rank(floor, st, s, TycheClient.book());
         int loading = RngMeterTracker.loadPrices(floor, ranking);
         if (st.stored < 0) {
             add(out, "Reading your meter...", GREY);
@@ -83,8 +84,8 @@ final class RngMeterPanel {
             if (slayer != null) countedWith(out, slayer, st, target);
             String tag = target.item().tag();
             boolean known = ranking.of(target.item().key()) != null;
-            if (known && ranking.preferred() == null && failed == 0 && KismetClient.book().average(tag) == null && !s.manualPrices.containsKey(tag)) {
-                add(out, KismetClient.book().get(tag) == null ? "Nobody sells it now or did this week, so it counts as 0."
+            if (known && ranking.preferred() == null && failed == 0 && TycheClient.book().average(tag) == null && !s.manualPrices.containsKey(tag)) {
+                add(out, TycheClient.book().get(tag) == null ? "Nobody sells it now or did this week, so it counts as 0."
                         : "No average price for it, used the current one.", AMBER);
             }
             if (!known) {
@@ -112,7 +113,7 @@ final class RngMeterPanel {
     }
 
     private static String score(RngMeterState st) {
-        return String.format(java.util.Locale.ROOT, "%,.0f", st.stored);
+        return String.format(Locale.ROOT, "%,.0f", st.stored);
     }
 
     private static int advice(List<Overlay.Line> out, AbstractContainerScreen<?> screen, LootTables.Floor floor,
@@ -170,7 +171,7 @@ final class RngMeterPanel {
     }
 
     private static String upper(String s) {
-        return s.toUpperCase(java.util.Locale.ROOT);
+        return s.toUpperCase(Locale.ROOT);
     }
 
     /** The list of floors or slayers: what is stored and selected on each. */
@@ -199,7 +200,7 @@ final class RngMeterPanel {
         StringBuilder b = new StringBuilder();
         for (String t : tags) {
             if (!b.isEmpty()) b.append(", ");
-            b.append(t.replace("ENCHANTMENT_", "").replace("ULTIMATE_", "").replace('_', ' ').toLowerCase(java.util.Locale.ROOT));
+            b.append(t.replace("ENCHANTMENT_", "").replace("ULTIMATE_", "").replace('_', ' ').toLowerCase(Locale.ROOT));
         }
         return b.length() > 45 ? tags.size() + " drops without a value" : b.toString();
     }
@@ -219,7 +220,7 @@ final class RngMeterPanel {
 
     /** Outlines the drops the advice is about, and the button to deselect one. Drawing only. */
     static void drawMark(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
-        if (MARKS.isEmpty() || screen != markedScreen || !KismetClient.settings().enabled) return;
+        if (MARKS.isEmpty() || screen != markedScreen || !TycheClient.settings().enabled) return;
         int left = (screen.width - 176) / 2;
         int top = (screen.height - (114 + ChestScanner.rows(screen) * 18)) / 2;
         Canvas c = new Canvas(g);

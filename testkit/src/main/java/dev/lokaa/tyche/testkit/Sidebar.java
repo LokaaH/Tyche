@@ -7,7 +7,7 @@ final class Sidebar {
 
     private Sidebar() {}
 
-    private static final String NAME = "kismet_kit";
+    private static final String NAME = "tyche_kit";
 
     /** As on Hypixel, the text is the prefix and suffix of a team, split anywhere, around a meaningless member. */
     static void dungeon(ServerPlayer player, String floor) {

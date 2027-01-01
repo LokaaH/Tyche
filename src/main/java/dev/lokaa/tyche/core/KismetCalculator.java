@@ -4,6 +4,7 @@ import dev.lokaa.tyche.core.LootItem.Market;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -191,9 +192,9 @@ public final class KismetCalculator {
         if (!Double.isFinite(val)) return "--";
         String sign = showSign ? (val > 0 ? "+" : val < 0 ? "-" : "") : (val < 0 ? "-" : "");
         double abs = Math.abs(val);
-        if (abs >= 999_995_000) return sign + String.format(java.util.Locale.ROOT, "%.2fB", abs / 1_000_000_000);
-        if (abs >= 999_950) return sign + String.format(java.util.Locale.ROOT, "%.2fM", abs / 1_000_000);
-        if (abs >= 999.5) return sign + String.format(java.util.Locale.ROOT, "%.1fK", abs / 1_000);
+        if (abs >= 999_995_000) return sign + String.format(Locale.ROOT, "%.2fB", abs / 1_000_000_000);
+        if (abs >= 999_950) return sign + String.format(Locale.ROOT, "%.2fM", abs / 1_000_000);
+        if (abs >= 999.5) return sign + String.format(Locale.ROOT, "%.1fK", abs / 1_000);
         return sign + Math.round(abs);
     }
 }

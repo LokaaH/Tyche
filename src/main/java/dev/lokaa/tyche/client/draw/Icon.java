@@ -26,6 +26,7 @@ public enum Icon {
     FEATHER(curve(19.5f, 4.5f, 6.5f, 4.5f, 6.5f, 17.5f), curve(19.5f, 4.5f, 19.5f, 17.5f, 6.5f, 17.5f), line(3.5f, 20.5f, 14.5f, 9.5f)),
     COINS(circle(9.5f, 9.5f, 5.8f), arc(14.6f, 14.6f, 5.8f, -52, 142), line(9.5f, 7.4f, 9.5f, 11.6f)),
     CROESUS(circle(12, 7.6f, 3.8f), arc(12, 20.5f, 7.6f, 180, 360), line(4.4f, 20.5f, 19.6f, 20.5f)),
+    CHEST(line(4, 11, 4, 19.5f, 20, 19.5f, 20, 11, 4, 11, 4, 8.5f, 6.5f, 5, 17.5f, 5, 20, 8.5f, 20, 11), line(12, 9.5f, 12, 14)),
     METER(arc(12, 14.5f, 8.5f, 165, 375), line(12, 14.5f, 16, 9.6f)),
     /** A sword. */
     SLAYERS(line(8.5f, 15.5f, 19.5f, 4.5f), line(5.5f, 12.5f, 11.5f, 18.5f), line(8.5f, 15.5f, 4, 20)),

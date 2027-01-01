@@ -595,7 +595,7 @@ class CroesusRunsTest {
                 new CroesusProfits.Seen(1, recomb("Obsidian", "4,000,000 Coins"))), s, prices, t -> false, t -> false, t -> false);
         double profit = menu.best().profit();
         assertEquals("Obsidian", menu.best().chest());
-        assertTrue(CroesusRuns.tags(run, s, prices).contains("RECOMBOBULATOR_3000"));
+        assertTrue(CroesusRuns.tags(run).contains("RECOMBOBULATOR_3000"));
 
         s.keyMinProfit = profit;
         assertTrue(worthKey(run));

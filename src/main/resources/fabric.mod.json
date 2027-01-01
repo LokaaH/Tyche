@@ -9,7 +9,7 @@
   "icon": "assets/tyche/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["dev.lokaa.tyche.client.KismetClient"]
+    "client": ["dev.lokaa.tyche.client.TycheClient"]
   },
   "mixins": ["tyche.mixins.json"],
   "depends": {

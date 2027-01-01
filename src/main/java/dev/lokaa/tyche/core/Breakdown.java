@@ -1,8 +1,10 @@
 package dev.lokaa.tyche.core;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static dev.lokaa.tyche.core.KismetCalculator.fmtCoins;
@@ -92,9 +94,9 @@ public final class Breakdown {
         out.add("Fresh chests worth opening: " + Math.round(j.metrics().fresh().worthOpening() * 100) + "%");
         out.add("What pays for a fresh chest alone, on average:");
         j.metrics().rows().stream().filter(r -> r.evContrib() > 0)
-                .sorted(java.util.Comparator.comparingDouble(KismetCalculator.Row::evContrib).reversed()).limit(5)
+                .sorted(Comparator.comparingDouble(KismetCalculator.Row::evContrib).reversed()).limit(5)
                 .forEach(r -> out.add("- " + fmtCoins(r.evContrib(), false) + " from " + r.item().name() + ": "
-                        + String.format(java.util.Locale.ROOT, "%.2f%%", r.adjProb() * 100) + " of " + fmtCoins(r.afterTax(), false)
+                        + String.format(Locale.ROOT, "%.2f%%", r.adjProb() * 100) + " of " + fmtCoins(r.afterTax(), false)
                         + " (" + KismetCalculator.priceSource(r.item().tag(), s, prices) + ") less " + fmtCoins(r.effCost(), false)));
         return out;
     }

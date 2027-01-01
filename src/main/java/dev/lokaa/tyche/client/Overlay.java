@@ -2,8 +2,8 @@ package dev.lokaa.tyche.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lokaa.tyche.client.draw.Canvas;
-import dev.lokaa.tyche.client.menu.KismetMenu;
 import dev.lokaa.tyche.client.menu.Theme;
+import dev.lokaa.tyche.client.menu.TycheMenu;
 import dev.lokaa.tyche.core.Breakdown;
 import dev.lokaa.tyche.core.ChestDetector;
 import dev.lokaa.tyche.core.ChestDiscount;
@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import static dev.lokaa.tyche.core.KismetCalculator.fmtCoins;
 
@@ -102,11 +103,32 @@ public final class Overlay {
     /** What the last chest was taken for, and the numbers behind its profit, for /tyche status. */
     private static String lastChest = null;
 
-    /** The verdict on the screen that is open and what it is made of, for /tyche debug. */
-    private static List<String> numbers = List.of();
+    /** The verdict on the screen that is open and what it is made of, for /tyche debug. Only put into words when that asks for it. */
+    private static Supplier<List<String>> numbers = List::of;
+
+    /** What the panel says about the open chest, or null while it waits for prices or for the chest. */
+    private static ChestVerdict verdict = null;
+
+    /** Reads the menu again and returns what the panel says about it now, or null when that isn't a verdict yet. */
+    static ChestVerdict judgeNow(AbstractContainerScreen<?> screen) {
+        refresh(screen, TycheClient.settings(), System.currentTimeMillis());
+        return verdict;
+    }
+
+    /** Builds the panel again and lays it out, for whoever needs it first: the next frame or {@link #judgeNow}. */
+    private static void refresh(AbstractContainerScreen<?> screen, Settings s, long now) {
+        if (screen != lastScreen) {
+            dragging = false;
+            heldButtons = 0;
+        }
+        rebuild(screen, s);
+        layout = PanelLayout.fit(cached, screen.width, screen.height, s.overlayScale);
+        lastScreen = screen;
+        lastBuilt = now;
+    }
 
     static List<String> numbers() {
-        return numbers;
+        return numbers.get();
     }
 
     static String lastChest() {
@@ -114,20 +136,11 @@ public final class Overlay {
     }
 
     public static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, int mouseX, int mouseY) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         lastVisible = false;
         if (!s.enabled) return;
         long now = System.currentTimeMillis();
-        if (screen != lastScreen || Every.due(now, lastBuilt, 250)) {
-            if (screen != lastScreen) {
-                dragging = false;
-                heldButtons = 0;
-            }
-            rebuild(screen, s);
-            layout = PanelLayout.fit(cached, screen.width, screen.height, s.overlayScale);
-            lastScreen = screen;
-            lastBuilt = now;
-        }
+        if (screen != lastScreen || Every.due(now, lastBuilt, 250)) refresh(screen, s, now);
         if (cached.isEmpty()) return;
 
         float scale = layout.scale();
@@ -186,9 +199,9 @@ public final class Overlay {
 
     /** Makes the panel bigger or smaller by {@code step}, within 0.5 to 3, and saves it. */
     public static void resize(double step) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         s.overlayScale = Math.max(0.5, Math.min(3.0, Math.round((s.overlayScale + step) * 10) / 10.0));
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
     }
 
     /**
@@ -242,7 +255,7 @@ public final class Overlay {
         boolean clicked = (heldButtons & 1 << button) != 0 && over(DragBind.mouseX(), DragBind.mouseY())
                 && (!dragging || lastX == grabX && lastY == grabY) && button != InputConstants.MOUSE_BUTTON_MIDDLE;
         String setting = clicked ? settingAt(lastX, lastY, layout.scale(), DragBind.mouseX(), DragBind.mouseY()) : null;
-        if (setting != null) TrackerHud.openMenu(() -> KismetMenu.at(null, setting));
+        if (setting != null) TrackerHud.openMenu(() -> TycheMenu.at(null, setting));
         if (DragBind.isButton(button)) drop();
         boolean ours = (heldButtons & 1 << button) != 0;
         heldButtons &= ~(1 << button);
@@ -254,11 +267,11 @@ public final class Overlay {
         if (!dragging) return;
         dragging = false;
         if (lastX == grabX && lastY == grabY) return;
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         s.overlayPosition = Settings.OverlayPosition.CUSTOM;
         s.overlayX = lastX;
         s.overlayY = lastY;
-        KismetClient.saveSettings();
+        TycheClient.saveSettings();
     }
 
     /** The screen is gone: ends a drag and forgets the panel, so nothing of it is left for the next screen. */
@@ -266,7 +279,7 @@ public final class Overlay {
         try {
             DebugReport.capture(screen, lastVisible);
         } catch (RuntimeException e) {
-            KismetClient.LOG.error("Couldn't make the /tyche debug report", e);
+            TycheClient.LOG.error("Couldn't make the /tyche debug report", e);
         }
         MandibleQuestion.closed();
         failedOn = null;
@@ -284,7 +297,7 @@ public final class Overlay {
     public static boolean onScroll(double mouseX, double mouseY, double amount) {
         if (amount == 0 || !over(mouseX, mouseY)) return false;
         // Start from the size on screen, which is smaller than the saved one when the panel had to shrink.
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         s.overlayScale = Math.min(s.overlayScale, layout.scale() / Hud.scale(1));
         resize(amount > 0 ? 0.1 : -0.1);
         return true;
@@ -308,41 +321,42 @@ public final class Overlay {
 
     /** Builds the panel. A menu the mod can't cope with must not take the game down or hold back a click. */
     private static void rebuild(AbstractContainerScreen<?> screen, Settings s) {
+        List<Line> out = new ArrayList<>();
         try {
-            build(screen, s);
+            build(out, screen, s);
+            cached = out;
         } catch (RuntimeException e) {
             firmNo = false;
+            verdict = null;
+            CroesusScreen.forgetPlan();
             cachedBorder = INDIGO;
             cached = List.of(new Line(Component.literal("Tyche couldn't read this menu."), AMBER));
-            if (failedOn != screen) KismetClient.LOG.error("Couldn't read the menu \"{}\"", screen.getTitle().getString(), e);
+            if (failedOn != screen) TycheClient.LOG.error("Couldn't read the menu \"{}\"", screen.getTitle().getString(), e);
             failedOn = screen;
         }
     }
 
-    private static void build(AbstractContainerScreen<?> screen, Settings s) {
-        List<Line> out = new ArrayList<>();
+    private static void build(List<Line> out, AbstractContainerScreen<?> screen, Settings s) {
         firmNo = false;
-        numbers = List.of();
+        verdict = null;
+        CroesusScreen.forgetPlan();
+        numbers = List::of;
         String title = screen.getTitle().getString();
         if (RngMeterReader.isMeterMenu(title)) {
             cachedBorder = RngMeterPanel.build(out, screen, title, s);
-            cached = out;
             return;
         }
         cachedBorder = INDIGO;
         if (TrackerText.isCroesus(title)) {
             CroesusScreen.buildList(out, s);
-            cached = out;
             return;
         }
         if (TrackerText.isCroesusRun(title)) {
             CroesusScreen.build(out, screen, s);
-            cached = out;
             return;
         }
         if (ChestScanner.isKuudraRun(screen)) {
             CroesusScreen.buildKuudra(out, screen, s);
-            cached = out;
             return;
         }
         ChestDetector.Result found = ChestScanner.detect(screen);
@@ -352,60 +366,57 @@ public final class Overlay {
             add(out, "/tyche debug shows what I read.", GREY);
         }
         if (!found.supported()) {
-            cached = out;
             return;
         }
         ChestReading chest = ChestScanner.read(screen, found.chest());
         if (chest.title().equals(ChestDetector.PAID)) {
             buildKuudra(out, chest, s);
-            cached = out;
             return;
         }
-        FloorPicker.Pick pick = KismetClient.pickFloor(chest);
+        FloorPicker.Pick pick = TycheClient.pickFloor(chest);
+        if (pick.floor() == null) noFloor(out);
+        else buildDungeon(out, pick, chest, s);
+    }
 
-        if (pick.floor() == null) {
-            add(out, "Tyche", INDIGO);
-            if (KismetClient.floorOverride != null) {
-                warn(out, "You set the floor to " + KismetClient.floorOverride + ", which has no such chest.", "forcedFloor");
-                add(out, "Use /tyche floor auto to read it again.", GREY);
-            } else {
-                add(out, "Couldn't tell which floor this chest is from.", GREY);
-                add(out, "Use /tyche floor F1-F7 or M1-M7 to pick one.", GREY);
-            }
-            cached = out;
-            return;
+    private static void noFloor(List<Line> out) {
+        add(out, "Tyche", INDIGO);
+        if (TycheClient.floorOverride != null) {
+            warn(out, "You set the floor to " + TycheClient.floorOverride + ", which has no such chest.", "forcedFloor");
+            add(out, "Use /tyche floor auto to read it again.", GREY);
+        } else {
+            add(out, "Couldn't tell which floor this chest is from.", GREY);
+            add(out, "Use /tyche floor F1-F7 or M1-M7 to pick one.", GREY);
         }
+    }
+
+    private static void buildDungeon(List<Line> out, FloorPicker.Pick pick, ChestReading chest, Settings s) {
         LootTables.Floor floor = pick.floor();
         lastChest = floor.id() + " " + floor.chestName() + " Chest (" + pick.how() + ")";
 
-        PriceFetcher prices = KismetClient.prices();
-        List<String> tags = KismetClient.extraAhTags(ChestEvaluator.extraTags(floor, chest));
+        PriceFetcher prices = TycheClient.prices();
+        List<String> tags = TycheClient.extraAhTags(ChestEvaluator.extraTags(floor, chest));
         prices.refreshIfStale(s, floor, tags, false);
-        for (LootItem it : floor.items()) if (it.market() != LootItem.Market.NONE) tags.add(it.tag());
-        if (noPrices(out)) {
-            cached = out;
-            return;
-        }
+        tags.addAll(floor.soldTags());
+        if (noPrices(out)) return;
 
-        Boolean discounted = pick.guessed() ? null : ChestDiscount.seen(floor, chest, KismetClient.settings().chestCosts.addUp());
-        if (discounted != null) KismetClient.book().sawDiscount(discounted, System.currentTimeMillis());
-        RunChests run = KismetClient.runReroll().chests();
+        Boolean discounted = pick.guessed() ? null : ChestDiscount.seen(floor, chest, TycheClient.settings().chestCosts.addUp());
+        if (discounted != null) TycheClient.book().sawDiscount(discounted, System.currentTimeMillis());
+        RunChests run = TycheClient.runReroll().chests();
         // With the floor only guessed, it isn't certain that the chests are of one run.
         if (!pick.guessed()) {
             run.see(floor, chest);
             prices.opened(floor.id());
         }
-        RunChests.Judgement judged = run.judge(floor, chest, s, KismetClient.book());
+        RunChests.Judgement judged = run.judge(floor, chest, s, TycheClient.book());
         ChestEvaluator.Evaluation ev = judged.ev();
-        KismetCalculator.Verdict v = judged.verdict();
 
         String blocked = chest.noRerollReason();
-        if (chest.alreadyRerolled()) KismetClient.runReroll().rerolled();
-        boolean used = KismetClient.runReroll().used();
+        if (chest.alreadyRerolled()) TycheClient.runReroll().rerolled();
+        boolean used = TycheClient.runReroll().used();
         // One of the run's other chests. Its own button may not say so, hence the override stays.
         // A meter drop that is locked in makes no difference then.
         boolean usedElsewhere = used && !chest.alreadyOpened() && !chest.alreadyRerolled();
-        ChestVerdict gone = usedElsewhere ? ChestVerdict.used(KismetClient.runReroll().usedHere()) : chest.alreadyRerolled() && !chest.alreadyOpened() ? ChestVerdict.used(true) : null;
+        ChestVerdict gone = usedElsewhere ? ChestVerdict.used(TycheClient.runReroll().usedHere()) : chest.alreadyRerolled() && !chest.alreadyOpened() ? ChestVerdict.used(true) : null;
         if (usedElsewhere) blocked = gone.headline();
         // Whether the reroll can still go to any chest of the run.
         boolean left = !used && !pick.guessed();
@@ -422,25 +433,25 @@ public final class Overlay {
         String waiting = waitingFor(s, held, drops);
         if (blocked == null && waiting != null) {
             add(out, "Waiting for the price of " + waiting + "...", AMBER);
-            cached = out;
             return;
         }
         // What another chest gains hangs on its whole table. That is many more prices, so they come after the ones waited for.
         if (left && waiting == null) {
             for (RunChests.Seen c : run.all()) {
                 prices.refreshIfStale(s, c.floor(), null, false);
-                for (LootItem it : c.floor().items()) if (it.market() != LootItem.Market.NONE) tags.add(it.tag());
+                tags.addAll(c.floor().soldTags());
             }
             prices.refreshMedians(s, inChest, tags);
         }
         Settings most = blocked == null ? s.otherBoosts() : null;
         PriceRange open = blocked == null && !pick.guessed() ? prices.range(s, inChest, tags) : null;
         if (open != null && !(run.settled(floor, chest, s, open) && (most == null || run.settled(floor, chest, most, open)))) open = null;
-        ChestVerdict verdict = gone != null ? gone : ChestVerdict.dungeon(judged, most == null ? null : run.judge(floor, chest, most, KismetClient.book()), blocked, !pick.guessed(),
+        ChestVerdict verdict = gone != null ? gone : ChestVerdict.dungeon(judged, most == null ? null : run.judge(floor, chest, most, TycheClient.book()), blocked, !pick.guessed(),
                 // Which chest gains most does hang on the medians of the whole tables.
                 prices.firm(s, inChest, tags, judged.instead() != null, open));
-        numbers = Breakdown.debug(verdict.answer() == Answer.NONE ? "none (" + verdict.note() + ")"
-                : verdict.headline() + (blocked != null && gone == null ? " (" + blocked + ")" : ""), pick, judged, s, KismetClient.book());
+        String said = verdict.answer() == Answer.NONE ? "none (" + verdict.note() + ")" : verdict.headline() + (blocked != null && gone == null ? " (" + blocked + ")" : "");
+        numbers = () -> Breakdown.debug(said, pick, judged, s, TycheClient.book());
+        Overlay.verdict = verdict;
         headline(out, verdict, judged.profit());
         if (left && waiting == null && judged.instead() != null) rerollFirst(out, judged.instead());
         if (pick.guessed() && blocked == null) {
@@ -449,56 +460,32 @@ public final class Overlay {
             unpriced(out, ev.unknown());
             unpricedKey(out, judged);
             addNotices(out, s, List.of(), tags, null);
-            cached = out;
             return;
         }
         // Once it can't be rerolled, what a reroll would bring no longer matters, only what the chest makes.
-        if (blocked == null && verdict.answer() != Answer.NONE) {
-            if (v.kind() != Kind.RNG_GUARANTEED) {
-                netEv(out, v.delta(), judged.profit());
-            } else {
-                add(out, "Your RNG meter target is guaranteed and rolled.", GREY);
-            }
+        boolean advises = blocked == null && verdict.answer() != Answer.NONE;
+        if (advises) {
+            KismetCalculator.Verdict v = judged.verdict();
+            if (v.kind() != Kind.RNG_GUARANTEED) netEv(out, v.delta(), judged.profit());
+            else add(out, "Your RNG meter target is guaranteed and rolled.", GREY);
         }
-
-        double loot = ev.tableValue() + ev.guaranteedValue() + ev.extraValue();
-        List<String> worth = new ArrayList<>();
-        for (ChestEvaluator.Match mt : ev.matches()) worth.add(mt.item().name() + " " + fmtCoins(mt.afterTax(), false));
-        if (ev.guaranteedValue() > 0) worth.add("guaranteed drops " + fmtCoins(ev.guaranteedValue(), false));
-        if (ev.extraValue() > 0) worth.add("other loot " + fmtCoins(ev.extraValue(), false));
-        lastChest += ": " + (worth.isEmpty() ? "no drops that count" : String.join(", ", worth))
-                + ". Total " + fmtCoins(loot, false) + " after tax, cost " + fmtCoins(ev.cost(), false)
-                + (ev.costFromChest() ? "" : " (table cost)") + (judged.keyCost() > 0 ? ", key " + fmtCoins(judged.keyCost(), false) : "");
+        lastChest += ": " + worth(judged);
         profit(out, judged.profit());
         if (gone != null && waiting == null && !pick.guessed() && judged.toOpen() != null) add(out, judged.toOpen(), WHITE);
         // A chest that makes coins says why it isn't OPEN.
         if (verdict.answer() == Answer.DONT_KISMET && waiting == null && !pick.guessed() && judged.whyNotOpen() != null) add(out, judged.whyNotOpen(), WHITE);
         // One reroll per run: where another chest gains more from it, this chest's own limit would only mislead.
-        if (blocked == null && verdict.answer() != Answer.NONE && judged.instead() == null) {
-            if (!verdict.kismet() && judged.reason() != RunChests.Reason.NONE) {
-                // Says why the verdict changed after a look at another chest.
-                add(out, switch (judged.reason()) {
-                    case OTHER_CHEST -> "Your " + judged.other() + " chest already makes " + fmtCoins(judged.otherProfit(), true);
-                    case KEY_WITHOUT_PRICE -> "No price for a Dungeon Chest Key.";
-                    case KEY -> "Another chest costs you a key: " + fmtCoins(judged.key(), false);
-                    default -> RunChests.ALL_CLAIMED;
-                }, WHITE);
-            } else {
-                add(out, KismetCalculator.rerollLine(judged.rerollUnder()), WHITE);
-                if (judged.reason() == RunChests.Reason.COUNTS_ON_KEY) {
-                    add(out, "Counts on a Dungeon Chest Key: " + fmtCoins(judged.key(), false), WHITE);
-                }
-            }
-        }
+        if (advises && judged.instead() == null) rerollLimit(out, verdict, judged);
         if (verdict.note() != null) note(out, verdict.note());
-        RunChests.Judgement below = blocked == null && verdict.answer() != Answer.NONE ? run.judgeBelowSPlus(floor, chest, s, KismetClient.book()) : null;
-        if (below != null) {
+        boolean scoreUnseen = advises && judged.grade() == null;
+        if (scoreUnseen) {
             // A lower score only makes a fresh chest worse, so it can't turn a DON'T KISMET around.
-            if (verdict.kismet() && below.verdict().kind() != Kind.KISMET) add(out, NO_SCORE + ". Below S+: DON'T KISMET, " + fmtCoins(below.verdict().delta(), true), AMBER);
+            RunChests.Judgement below = verdict.kismet() ? run.judgeBelowSPlus(floor, chest, s, TycheClient.book()) : null;
+            if (below != null && below.verdict().kind() != Kind.KISMET) add(out, NO_SCORE + ". Below S+: DON'T KISMET, " + fmtCoins(below.verdict().delta(), true), AMBER);
             else add(out, NO_SCORE, GREY);
         }
 
-        if (s.panelDetails) details(out, Breakdown.dungeon(pick, judged, blocked == null, below != null, s, KismetClient.book()));
+        if (s.panelDetails) details(out, Breakdown.dungeon(pick, judged, blocked == null, scoreUnseen, s, TycheClient.book()));
 
         // A missing verdict named them already.
         if (verdict.answer() != Answer.NONE || judged.doubt() != null) unpriced(out, ev.unknown());
@@ -506,13 +493,7 @@ public final class Overlay {
         if (blocked != null && gone == null) add(out, blocked, AMBER);
         else if (blocked == null && !chest.rerollButton()) add(out, "No reroll button seen on this screen.", GREY);
         if (pick.guessed()) warn(out, "Floor unknown, assuming " + floor.id() + ": /tyche floor <F1-M7>", "forcedFloor");
-        // Set for one chest and forgotten, it would judge every later one by the wrong odds.
-        if (blocked == null && KismetClient.floorOverride != null) {
-            warn(out, "Floor set to " + KismetClient.floorOverride + " by you: /tyche floor auto", "forcedFloor");
-        }
-        if (blocked == null && discounted != null && discounted != ChestDiscount.active(s, KismetClient.book())) {
-            warn(out, "Mayor Paul's discount is set to " + (discounted ? "Off, but this chest has it" : "On, but this chest hasn't got it") + ". Auto reads it", "paulDiscount");
-        }
+        if (blocked == null) warnOfSettings(out, discounted, s);
         List<String> setup = new ArrayList<>();
         // Both only change the odds of a reroll. The note says the first one itself.
         if (blocked == null && !s.boosts.qualityKnown() && verdict.note() == null) setup.add("/tyche setup");
@@ -520,7 +501,49 @@ public final class Overlay {
         List<String> named = priceNotes(out, s, drops(ev));
         addNotices(out, s, setup, without(tags, named), verdict.answer() == Answer.NONE ? null : open);
         settle(out, verdict.firm(), chest.noRerollReason() == null);
-        cached = out;
+    }
+
+    /** What a dungeon chest holds and costs, for /tyche status. */
+    private static String worth(RunChests.Judgement judged) {
+        ChestEvaluator.Evaluation ev = judged.ev();
+        List<String> loot = new ArrayList<>();
+        for (ChestEvaluator.Match mt : ev.matches()) loot.add(mt.item().name() + " " + fmtCoins(mt.afterTax(), false));
+        if (ev.guaranteedValue() > 0) loot.add("guaranteed drops " + fmtCoins(ev.guaranteedValue(), false));
+        if (ev.extraValue() > 0) loot.add("other loot " + fmtCoins(ev.extraValue(), false));
+        return (loot.isEmpty() ? "no drops that count" : String.join(", ", loot))
+                + ". Total " + fmtCoins(ev.tableValue() + ev.guaranteedValue() + ev.extraValue(), false) + " after tax, cost " + fmtCoins(ev.cost(), false)
+                + (ev.costFromChest() ? "" : " (table cost)") + (judged.keyCost() > 0 ? ", key " + fmtCoins(judged.keyCost(), false) : "");
+    }
+
+    /** Under which profit to reroll a chest, or why the run's other chests speak against it. */
+    private static void rerollLimit(List<Line> out, ChestVerdict verdict, RunChests.Judgement judged) {
+        if (!verdict.kismet() && judged.reason() != RunChests.Reason.NONE) {
+            // Says why the verdict changed after a look at another chest.
+            add(out, switch (judged.reason()) {
+                case OTHER_CHEST -> "Your " + judged.other() + " chest already makes " + fmtCoins(judged.otherProfit(), true);
+                case KEY_WITHOUT_PRICE -> "No price for a Dungeon Chest Key.";
+                case KEY -> "Another chest costs you a key: " + fmtCoins(judged.key(), false);
+                default -> RunChests.ALL_CLAIMED;
+            }, WHITE);
+            return;
+        }
+        add(out, KismetCalculator.rerollLine(judged.rerollUnder()), WHITE);
+        if (judged.reason() == RunChests.Reason.COUNTS_ON_KEY) {
+            add(out, "Counts on a Dungeon Chest Key: " + fmtCoins(judged.key(), false), WHITE);
+        }
+    }
+
+    /**
+     * Names what the player set by hand, where the chest may show that it is wrong.
+     *
+     * @param discounted whether the chest's cost has Mayor Paul's discount in it, or null when that can't be told
+     */
+    private static void warnOfSettings(List<Line> out, Boolean discounted, Settings s) {
+        // Set for one chest and forgotten, it would judge every later one by the wrong odds.
+        if (TycheClient.floorOverride != null) warn(out, "Floor set to " + TycheClient.floorOverride + " by you: /tyche floor auto", "forcedFloor");
+        if (discounted != null && discounted != ChestDiscount.active(s, TycheClient.book())) {
+            warn(out, "Mayor Paul's discount is set to " + (discounted ? "Off, but this chest has it" : "On, but this chest hasn't got it") + ". Auto reads it", "paulDiscount");
+        }
     }
 
     /** Which chest of the run to use the reroll on, when it isn't the open one. */
@@ -530,8 +553,8 @@ public final class Overlay {
 
     /** Says so when there are no live prices to judge a chest with. */
     static boolean noPrices(List<Line> out) {
-        if (KismetClient.prices().bazaarLoaded()) return false;
-        if (KismetClient.prices().bazaarFailed()) {
+        if (TycheClient.prices().bazaarLoaded()) return false;
+        if (TycheClient.prices().bazaarFailed()) {
             add(out, "No verdict: live prices failed to load.", AMBER);
             add(out, "Trying again within a minute.", GREY);
         } else {
@@ -548,18 +571,18 @@ public final class Overlay {
      * @param drops ids and names of all of them
      */
     private static String waitingFor(Settings s, Map<String, String> held, Map<String, String> drops) {
-        KismetClient.prices().first(held.keySet());
-        for (Map.Entry<String, String> drop : held.entrySet()) if (KismetClient.prices().loading(drop.getKey())) return drop.getValue();
-        for (Map.Entry<String, String> drop : drops.entrySet()) if (KismetClient.prices().medianLoading(s, drop.getKey())) return drop.getValue();
+        TycheClient.prices().first(held.keySet());
+        for (Map.Entry<String, String> drop : held.entrySet()) if (TycheClient.prices().loading(drop.getKey())) return drop.getValue();
+        for (Map.Entry<String, String> drop : drops.entrySet()) if (TycheClient.prices().medianLoading(s, drop.getKey())) return drop.getValue();
         return null;
     }
 
     /** Which of a chest's drops have their price from the Auction House. None while the Bazaar hasn't said what it sells. */
     private static List<String> lootAhTags(ChestEvaluator.Evaluation ev) {
-        List<String> out = KismetClient.extraAhTags(ev.extras().stream().map(ChestEvaluator.Extra::tag).toList());
-        if (!KismetClient.prices().bazaarLoaded()) return out;
+        List<String> out = TycheClient.extraAhTags(ev.extras().stream().map(ChestEvaluator.Extra::tag).toList());
+        if (!TycheClient.prices().bazaarLoaded()) return out;
         for (ChestEvaluator.Match m : ev.matches()) {
-            PriceBook.Entry e = KismetClient.book().get(m.item().tag());
+            PriceBook.Entry e = TycheClient.book().get(m.item().tag());
             if (m.item().market() != LootItem.Market.NONE && (e == null || e.market() == LootItem.Market.AH)) out.add(m.item().tag());
         }
         return out;
@@ -639,7 +662,7 @@ public final class Overlay {
      * or OPEN for. The chest is read again first, so the answer is about what is in it now.
      */
     public static boolean blocksReroll(int containerId, int slot) {
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (!s.enabled || !s.blockRerolls) return false;
         if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> screen)) return false;
         if (screen.getMenu().containerId != containerId || !(screen.getMenu() instanceof ChestMenu)) return false;
@@ -659,7 +682,7 @@ public final class Overlay {
     private static List<String> priceNotes(List<Line> out, Settings s, Map<String, String> drops) {
         List<String> named = new ArrayList<>();
         for (Map.Entry<String, String> drop : drops.entrySet()) {
-            PriceState state = KismetClient.prices().state(s, drop.getKey());
+            PriceState state = TycheClient.prices().state(s, drop.getKey());
             String note = state.hasPrice() && state.kind() != PriceState.Kind.WAITING ? state.note(drop.getValue(), System.currentTimeMillis()) : null;
             if (note == null) continue;
             add(out, note, AMBER);
@@ -695,32 +718,33 @@ public final class Overlay {
             String first = setup.getFirst();
             warn(out, "For exact odds, run " + String.join(" and ", setup), first.startsWith(OPEN_METER) ? "meter:" + first.substring(OPEN_METER.length()) : "setup");
         }
-        String problem = KismetClient.prices().problem(s, priceTags, settled);
+        String problem = TycheClient.prices().problem(s, priceTags, settled);
         // Prices that only move the numbers a little are no reason to wait.
         if (problem != null) add(out, problem, problem.endsWith(PriceFetcher.STANDS) ? GREY : AMBER);
     }
 
     private static void buildKuudra(List<Line> out, ChestReading chest, Settings s) {
-        KuudraCalculator.TierPick pick = KismetClient.pickKuudraTier(chest);
+        KuudraCalculator.TierPick pick = TycheClient.pickKuudraTier(chest);
         KuudraTables.Tier tier = pick.tier();
         lastChest = "Kuudra " + tier.name() + " " + chest.title() + " (" + pick.how() + ")";
-        ChestReading free = KismetClient.runReroll().freeChest();
+        ChestReading free = TycheClient.runReroll().freeChest();
         // Certain without any price, and a Kismet would be lost on it.
-        if (KismetClient.runReroll().tookFree() && !chest.alreadyOpened()) {
+        if (TycheClient.runReroll().tookFree() && !chest.alreadyOpened()) {
             add(out, ChestVerdict.TOOK_FREE, AMBER);
+            verdict = new ChestVerdict(Answer.NONE, false, ChestVerdict.TOOK_FREE);
             settle(out, true, true);
             return;
         }
-        PriceFetcher prices = KismetClient.prices();
+        PriceFetcher prices = TycheClient.prices();
         prices.refreshKuudra(s, tier, false);
         if (!pick.guessed()) prices.opened(tier.id());
         if (noPrices(out)) return;
-        KuudraCalculator.Result r = KuudraCalculator.evaluate(tier, s, KismetClient.book(), chest, free);
+        KuudraCalculator.Result r = KuudraCalculator.evaluate(tier, s, TycheClient.book(), chest, free);
         if (!pick.guessed()) MandibleQuestion.chest(tier, r.tier());
-        prices.refreshIfStale(s, null, KismetClient.extraAhTags(r.extras().stream().map(ChestEvaluator.Extra::tag).toList()), false);
+        prices.refreshIfStale(s, null, TycheClient.extraAhTags(r.extras().stream().map(ChestEvaluator.Extra::tag).toList()), false);
         String blocked = chest.noRerollReason();
         // In case the button doesn't say so. Then only the chat did, so the override stays.
-        boolean fromChat = blocked == null && KismetClient.runReroll().usedHere();
+        boolean fromChat = blocked == null && TycheClient.runReroll().usedHere();
         ChestVerdict gone = fromChat || chest.alreadyRerolled() && !chest.alreadyOpened() ? ChestVerdict.used(true) : null;
         if (fromChat) blocked = gone.headline();
         Map<String, String> held = new LinkedHashMap<>(), picked = new LinkedHashMap<>();
@@ -729,12 +753,12 @@ public final class Overlay {
             for (KuudraCalculator.Amount part : p.counted(s)) {
                 String name = part.tag().equals(p.item().tag()) ? p.item().name() : KuudraSalvage.name(part.tag());
                 picked.put(part.tag(), name);
-                if (!KismetCalculator.hasPrice(part.tag(), s, KismetClient.book())) held.put(part.tag(), name);
+                if (!KismetCalculator.hasPrice(part.tag(), s, TycheClient.book())) held.put(part.tag(), name);
             }
         }
         for (ChestEvaluator.Extra x : r.extras()) {
             picked.put(x.tag(), x.name());
-            if (!KismetCalculator.hasPrice(x.tag(), s, KismetClient.book())) held.put(x.tag(), x.name());
+            if (!KismetCalculator.hasPrice(x.tag(), s, TycheClient.book())) held.put(x.tag(), x.name());
         }
         List<String> tags = new ArrayList<>(KuudraCalculator.tags(r.tier(), LootItem.Market.AH, s));
         tags.addAll(KuudraCalculator.tags(r.tier(), LootItem.Market.BZ, s));
@@ -750,18 +774,14 @@ public final class Overlay {
         Settings most = blocked == null ? s.otherBoosts() : null;
         PriceRange open = blocked == null && !pick.guessed() ? prices.range(s, inChest, tags) : null;
         if (open != null && !(open.settles(tier, chest, free, s) && (most == null || open.settles(tier, chest, free, most)))) open = null;
-        ChestVerdict verdict = gone != null ? gone : ChestVerdict.kuudra(r, most == null ? null : KuudraCalculator.evaluate(tier, most, KismetClient.book(), chest, free), blocked,
+        ChestVerdict verdict = gone != null ? gone : ChestVerdict.kuudra(r, most == null ? null : KuudraCalculator.evaluate(tier, most, TycheClient.book(), chest, free), blocked,
                 !pick.guessed(), prices.firm(s, inChest, tags, false, open), s.boostsRead() ? ChestVerdict.SET_FORGES : ChestVerdict.SETUP);
+        Overlay.verdict = verdict;
         headline(out, verdict, r.current());
         boolean judged = blocked == null && verdict.answer() != Answer.NONE;
         // Too small a gain isn't worth a Kismet, and beside DON'T KISMET it would look like a mistake.
         if (judged && (verdict.kismet() || r.delta() <= 0)) netEv(out, r.delta(), r.current());
-        List<String> drops = new ArrayList<>();
-        if (r.slot1() != null) drops.add(r.slot1().item().name() + " " + fmtCoins(r.slot1().value(), false));
-        if (r.slot2() != null) drops.add(r.slot2().item().name() + " " + fmtCoins(r.slot2().value(), false));
-        for (ChestEvaluator.Extra x : r.extras()) drops.add(x.name() + " " + fmtCoins(x.afterTax(), false));
-        lastChest += ": " + (drops.isEmpty() ? "" : String.join(", ", drops) + ", ") + "guaranteed drops " + fmtCoins(r.guaranteed(), false) + (r.guaranteedShown() == GuaranteedLoot.Shown.ALL ? "" : r.guaranteedShown() == GuaranteedLoot.Shown.PARTLY ? " (partly table)" : " (table)")
-                + ", key " + fmtCoins(r.keyCost(), false);
+        lastChest += ": " + worth(r);
         profit(out, r.current());
         if (waiting == null && r.unknown().isEmpty() && !pick.guessed()) {
             if (!verdict.kismet() && !chest.alreadyOpened() && r.free() > Math.max(0, r.current())) {
@@ -776,14 +796,14 @@ public final class Overlay {
                     + " (" + fmtCoins(r.rerollUnder() + r.keyCost(), false) + " before the key)", r.kismetPays() ? WHITE : GREY);
         }
         if (verdict.note() != null) note(out, verdict.note());
-        if (s.panelDetails) details(out, Breakdown.kuudra(pick, r, blocked == null, free != null, s, KismetClient.book()));
+        if (s.panelDetails) details(out, Breakdown.kuudra(pick, r, blocked == null, free != null, s, TycheClient.book()));
         if (verdict.answer() != Answer.NONE || pick.guessed()) unpriced(out, r.unknown());
         if (blocked != null && gone == null) add(out, blocked, AMBER);
         if (pick.guessed() && blocked == null) add(out, "The Profit is that of " + tier.name() + ", with its key", GREY);
         else if (pick.guessed()) warn(out, "Tier unknown, assuming " + tier.name() + ": /tyche kuudra tier <tier>", "forcedTier");
         // Set for one chest and forgotten, it would judge every later one by the wrong odds.
-        if (blocked == null && KismetClient.kuudraOverride != null) {
-            String mine = KuudraTables.tier(KismetClient.kuudraOverride).name();
+        if (blocked == null && TycheClient.kuudraOverride != null) {
+            String mine = KuudraTables.tier(TycheClient.kuudraOverride).name();
             if (pick.forced()) warn(out, "Tier set to " + mine + " by you: /tyche kuudra tier auto", "forcedTier");
             else if (!mine.equals(tier.name())) add(out, "You set the tier to " + mine + ", but this chest is " + tier.name(), GREY);
         }
@@ -791,5 +811,19 @@ public final class Overlay {
         if (!chest.alreadyOpened()) unreadKuudra(out, s, verdict.note(), blocked == null);
         addNotices(out, s, List.of(), without(tags, named), verdict.answer() == Answer.NONE ? null : open);
         settle(out, verdict.firm(), blocked == null || fromChat);
+    }
+
+    /** What a Paid Chest holds and costs, for /tyche status. */
+    private static String worth(KuudraCalculator.Result r) {
+        List<String> loot = new ArrayList<>();
+        if (r.slot1() != null) loot.add(r.slot1().item().name() + " " + fmtCoins(r.slot1().value(), false));
+        if (r.slot2() != null) loot.add(r.slot2().item().name() + " " + fmtCoins(r.slot2().value(), false));
+        for (ChestEvaluator.Extra x : r.extras()) loot.add(x.name() + " " + fmtCoins(x.afterTax(), false));
+        String table = switch (r.guaranteedShown()) {
+            case ALL -> "";
+            case PARTLY -> " (partly table)";
+            case NOTHING -> " (table)";
+        };
+        return (loot.isEmpty() ? "" : String.join(", ", loot) + ", ") + "guaranteed drops " + fmtCoins(r.guaranteed(), false) + table + ", key " + fmtCoins(r.keyCost(), false);
     }
 }

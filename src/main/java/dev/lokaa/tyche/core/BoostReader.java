@@ -2,7 +2,6 @@ package dev.lokaa.tyche.core;
 
 import dev.lokaa.tyche.core.DropBoosts.Source;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

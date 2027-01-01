@@ -78,11 +78,11 @@ letters the menu needs, under the SIL Open Font License beside it in `assets/tyc
 - **On screen:** The chest panel, the profit tracker and the rest that is drawn over the game use the same `Canvas`, and take their text sizes, buttons
   and edges from `Hud`, so they look like the menu. `PanelLayout` lays out and draws the panel's lines.
 - **Windows:** `MenuScreen` has the window and its controls. Every control has a name, which is how the test in `src/gametest` finds it.
-  `PagedMenu` adds the scrolling list, `KismetMenu` is the menu itself and `EditHudScreen` is **Edit HUD**.
+  `PagedMenu` adds the scrolling list, `TycheMenu` is the menu itself and `EditHudScreen` is **Edit HUD**.
 
 ### Adding to it
 
 - **A new setting:** a new field in `Settings` shows up in the menu by itself. Give it a category, a name and a short line of help in `SettingInfo`; its control
   follows from its type. Help is about 8 words on one line, or nothing where the name says enough. The rest goes in its detail, which shows when you
   point at the row. A unit test fails until it has them.
-- **Anything else:** add a row from `Rows` in `KismetMenu.sections`.
+- **Anything else:** add a row from `Rows` in `TycheMenu.sections`.

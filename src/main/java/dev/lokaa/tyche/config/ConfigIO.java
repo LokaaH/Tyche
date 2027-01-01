@@ -7,10 +7,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.lokaa.tyche.core.Argb;
 import dev.lokaa.tyche.core.DropBoosts;
+import dev.lokaa.tyche.core.ExtraSetting;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootTables;
-import dev.lokaa.tyche.core.SettingInfo;
 import dev.lokaa.tyche.core.Slayers;
+import dev.lokaa.tyche.core.SettingInfo;
 import dev.lokaa.tyche.core.Settings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -68,7 +69,7 @@ public final class ConfigIO {
 
     /** The lowest and highest value of a number setting, or null when it has no limits. */
     public static double[] limits(String field) {
-        double[] limit = LIMITS.get(field);
+        double[] limit = ExtraSetting.of(field) != null ? ExtraSetting.of(field).limits : LIMITS.get(field);
         return limit == null ? null : limit.clone();
     }
 
@@ -158,12 +159,15 @@ public final class ConfigIO {
             Class<?> t = f.getType();
             if (t.isPrimitive() || t == String.class || t == Double.class || t.isEnum()) out.add(f.getName());
         }
+        out.addAll(ExtraSetting.names());
         return out;
     }
 
     /** Sets one field from text. Returns an error message, or null on success. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static String set(Settings s, String name, String value) {
+        ExtraSetting extra = ExtraSetting.of(name);
+        if (extra != null) return set(s, extra, value.trim());
         Field f;
         try {
             f = Settings.class.getField(name);
@@ -174,15 +178,15 @@ public final class ConfigIO {
         String v = value.trim();
         try {
             if (t == boolean.class) {
-                if (!v.equalsIgnoreCase("true") && !v.equalsIgnoreCase("false")
-                        && !v.equalsIgnoreCase("on") && !v.equalsIgnoreCase("off")) return "Use true or false.";
-                f.setBoolean(s, v.equalsIgnoreCase("true") || v.equalsIgnoreCase("on"));
+                Boolean on = bool(v);
+                if (on == null) return "Use true or false.";
+                f.setBoolean(s, on);
             } else if (t == double.class) {
                 f.setDouble(s, number(name, v));
             } else if (t == int.class) {
                 // Here an "m" is minutes and not millions.
                 String n = name.equals("priceCacheMinutes") ? v.replaceFirst("(?i)\\s*m(?:in(?:ute)?s?)?$", "") : v;
-                f.setInt(s, (int) Math.round(number(name, n)));
+                f.setInt(s, Math.clamp(Math.round(number(name, n)), Integer.MIN_VALUE, Integer.MAX_VALUE));
             } else if (t == Double.class) {
                 f.set(s, v.equalsIgnoreCase("clear") || v.equalsIgnoreCase("null") ? null : (Double) number(name, v));
             } else if (t == String.class) {
@@ -220,6 +224,39 @@ public final class ConfigIO {
         return null;
     }
 
+    private static String set(Settings s, ExtraSetting extra, String v) {
+        String name = extra.info.field();
+        if (extra.start instanceof Boolean) {
+            Boolean on = bool(v);
+            if (on == null) return "Use true or false.";
+            extra.set(s, on);
+        } else if (extra.start instanceof Integer) {
+            String unit = extra.unit.trim(), n = !unit.isEmpty() && v.toLowerCase(Locale.ROOT).endsWith(unit) ? v.substring(0, v.length() - unit.length()) : v;
+            try {
+                extra.set(s, (int) Math.round(number(name, n)));
+            } catch (OutOfRange e) {
+                return e.getMessage();
+            } catch (IllegalArgumentException e) {
+                return "Couldn't read '" + v + "' as a number.";
+            }
+        } else {
+            String text = v.equalsIgnoreCase("clear") ? "" : v, problem = extra.problem.apply(text);
+            if (problem != null) return problem;
+            extra.set(s, text);
+        }
+        extra.changed.accept(s);
+        return null;
+    }
+
+    /** Null for anything but true, false, on and off. */
+    private static Boolean bool(String v) {
+        return switch (v.toLowerCase(Locale.ROOT)) {
+            case "true", "on" -> true;
+            case "false", "off" -> false;
+            default -> null;
+        };
+    }
+
     /** A number that was read but isn't allowed. The message is for the player. */
     private static final class OutOfRange extends IllegalArgumentException {
         OutOfRange(String message) {
@@ -229,7 +266,7 @@ public final class ConfigIO {
 
     private static double number(String field, String v) {
         double n = parseNumber(v);
-        double[] limit = LIMITS.get(field);
+        double[] limit = limits(field);
         if (limit == null || n >= limit[0] && n <= limit[1]) return n;
         String low = SettingInfo.number(limit[0]);
         throw new OutOfRange(limit[1] >= Integer.MAX_VALUE ? "Use " + low + " or more."
@@ -264,6 +301,8 @@ public final class ConfigIO {
     }
 
     public static Object get(Settings s, String name) {
+        ExtraSetting extra = ExtraSetting.of(name);
+        if (extra != null) return extra.value(s);
         try {
             return FIELDS.get(name).get(s);
         } catch (Exception e) {

@@ -54,9 +54,9 @@ final class KismetCount {
     private static long lookedAt = 0;
 
     static void init() {
-        stock = new KismetStock(KismetClient::settings, RngMeterTracker::profileKey, KismetClient::saveSettings, System::currentTimeMillis);
+        stock = new KismetStock(TycheClient::settings, RngMeterTracker::profileKey, TycheClient::saveSettings, System::currentTimeMillis);
         // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(KismetClient.MOD_ID, "sacks");
+        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "sacks");
         ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
         ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
             if (overlay) return true;
@@ -109,8 +109,17 @@ final class KismetCount {
         return stock.count(inInventory());
     }
 
+    static KismetStock stock() {
+        return stock;
+    }
+
     /** Kismets in the player's own inventory. */
     private static int inInventory() {
+        return inInventory(KISMET);
+    }
+
+    /** How many items with this SkyBlock id are in the player's own inventory. */
+    static int inInventory(CompoundTag id) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return 0;
         int found = 0;
@@ -118,7 +127,7 @@ final class KismetCount {
             ItemStack stack = player.getInventory().getItem(i);
             CustomData data = stack.get(DataComponents.CUSTOM_DATA);
             // Asked every tick for a while after a reroll, and the id alone needs no copy of the item's data.
-            if (data != null && data.matchedBy(KISMET)) found += stack.getCount();
+            if (data != null && data.matchedBy(id)) found += stack.getCount();
         }
         return found;
     }
@@ -133,14 +142,14 @@ final class KismetCount {
 
     private static void look(AbstractContainerScreen<?> screen) {
         feather = null;
-        Settings s = KismetClient.settings();
+        Settings s = TycheClient.settings();
         if (!s.enabled || !s.kismetCount) return;
         ChestDetector.Result found = ChestScanner.detect(screen);
         if (!found.supported()) return;
         ChestReading chest = ChestScanner.read(screen, found.chest());
         boolean paid = chest.title().equals(ChestDetector.PAID);
         // Once the reroll is used the number is of no use here.
-        if (chest.noRerollReason() != null || (paid ? KismetClient.runReroll().usedHere() : KismetClient.runReroll().used())) return;
+        if (chest.noRerollReason() != null || (paid ? TycheClient.runReroll().usedHere() : TycheClient.runReroll().used())) return;
         if (chest != read) {
             // The same reading comes back until something in the chest changes.
             read = chest;
@@ -159,7 +168,7 @@ final class KismetCount {
     }
 
     /** What the parts of a message show when hovered. Several parts can share one, which counts once. */
-    private static Set<String> hovers(Component message) {
+    static Set<String> hovers(Component message) {
         Set<String> out = new LinkedHashSet<>();
         message.visit((style, part) -> {
             if (style.getHoverEvent() instanceof HoverEvent.ShowText shown) out.add(shown.value().getString());

@@ -453,7 +453,7 @@ class ChestVerdictTest {
         claimed.chests.put("Bedrock", bedrock);
         assertTrue(worthKey(claimed));
         assertTrue(CroesusRuns.tables(claimed).contains("NECRON_HANDLE"), "its price has to be loaded for that");
-        assertFalse(CroesusRuns.tags(claimed, s, prices).contains("NECRON_HANDLE"), "but after those of what the chests hold");
+        assertFalse(CroesusRuns.tags(claimed).contains("NECRON_HANDLE"), "but after those of what the chests hold");
         claimed.rerolled = true;
         assertFalse(worthKey(claimed));
         claimed.rerolled = false;
