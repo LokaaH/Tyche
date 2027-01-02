@@ -41,6 +41,7 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock kuudra INFERNAL [ITEM_ID ...]` | A Kuudra paid chest |
 | `/mock goback on` | A reroll goes back to the run's menu, as at Croesus on Hypixel. Off, the open chest shows the new loot |
 | `/mock lag 10` | Ticks until a click in a menu does something, as over a slow connection. 0 for none |
+| `/mock gap 3` | Ticks between two items of Croesus's or Vesuvius's list, which then come one by one after it opens, the last row first. 0 to have them all at once |
 | `/mock tps 5` | Send Hypixel's pings, one for each tick of the server, only this often a second, as if it lagged. 20 for all of them |
 | `/mock nokey on` | You have no Dungeon Chest Key, so Croesus refuses a run's second chest |
 | `/mock nokismet on` | You have no Kismet Feather, so a reroll is refused |

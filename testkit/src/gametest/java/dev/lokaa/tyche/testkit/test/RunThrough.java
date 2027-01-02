@@ -42,6 +42,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -101,6 +102,7 @@ public final class RunThrough implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         listen();
+        watchColours();
         context.getInput().resizeWindow(1280, 720);
         context.runOnClient(mc -> mc.options.guiScale().set(2));
         // The Bazaar is fetched as soon as SkyBlock is joined, but the first chests here are for when it can't be reached.
@@ -4219,8 +4221,89 @@ public final class RunThrough implements FabricClientGameTest {
 
     /** The marked slots by number, as "16 -1071528610". */
     private static List<String> markedSlots(ClientGameTestContext context) {
-        return context.computeOnClient(mc -> ((List<?>) hidden(croesusScreen(), null, "marks")).stream()
-                .map(m -> ((Slot) hidden(m.getClass(), m, "slot")).index + " " + hidden(m.getClass(), m, "color")).toList());
+        return context.computeOnClient(mc -> markedNow());
+    }
+
+    private static List<String> markedNow() {
+        return ((List<?>) hidden(croesusScreen(), null, "marks")).stream()
+                .map(m -> ((Slot) hidden(m.getClass(), m, "slot")).index + " " + hidden(m.getClass(), m, "color")).toList();
+    }
+
+    /**
+     * A frame of a list of runs.
+     *
+     * @param at    when it was drawn
+     * @param items how many slots of the menu had an item, without the panes around them
+     * @param marks as of {@link #markedSlots}
+     */
+    private record Frame(long at, int items, List<String> marks) {}
+
+    /** Every frame of the list that was opened last. Only the game's own thread touches it. */
+    private static final List<Frame> FRAMES = new ArrayList<>();
+
+    /** Notes the colours of each frame of Croesus's and Vesuvius's lists. */
+    private static void watchColours() {
+        ScreenEvents.AFTER_INIT.register((mc, opened, width, height) -> {
+            if (!(opened instanceof AbstractContainerScreen<?> screen) || !TrackerText.isCroesus(screen.getTitle().getString())) return;
+            FRAMES.clear();
+            ScreenEvents.afterForeground(screen).register((s, g, mouseX, mouseY, delta) -> FRAMES.add(new Frame(System.currentTimeMillis(),
+                    (int) screen.getMenu().slots.subList(0, 54).stream().filter(slot -> !slot.getItem().getHoverName().getString().isBlank()
+                            && !slot.getItem().isEmpty()).count(), markedNow())));
+        });
+    }
+
+    /**
+     * Opens a list and expects all colours of its runs in one and the same frame, soon after its items, and that none of them goes out or changes
+     * after that. Returns them as of {@link #markedSlots}.
+     */
+    private static List<String> expectTogether(ClientGameTestContext context, String what, Runnable open) {
+        open.run();
+        context.waitTicks(40);
+        List<Frame> frames = context.computeOnClient(mc -> List.copyOf(FRAMES));
+        List<String> last = frames.getLast().marks();
+        if (last.isEmpty()) throw new AssertionError(what + ": no colours");
+        long there = -1, shown = -1;
+        for (Frame f : frames) {
+            if (there < 0 && f.items() == frames.getLast().items()) there = f.at();
+            if (f.marks().isEmpty() && shown < 0) continue;
+            if (shown < 0) shown = f.at();
+            if (!f.marks().equals(last)) {
+                throw new AssertionError(what + ": " + (f.at() - there) + " ms after its items the list marks " + f.marks() + ", not " + last);
+            }
+        }
+        LOG.info("COLOURS {}: {} ms after the items, {} marks in {} frames", what, shown - there, last.size(), frames.size());
+        // A frame here is up to a tick long.
+        if (shown - there > 100) throw new AssertionError(what + ": the colours came " + (shown - there) + " ms after the items");
+        return last;
+    }
+
+    /** The colours don't wait for a price that is known and only looked up again, neither in the open list nor when it opens anew. */
+    private static void coloursStayWhilePricesLoad(ClientGameTestContext context) {
+        List<String> before = markedSlots(context);
+        String tag = "NECRON_HANDLE"; // M7's chests can all have one after a reroll
+        setLookingUp(context, tag, true);
+        try {
+            for (int i = 0; i < 30; i++) {
+                context.waitTicks(1);
+                if (!markedSlots(context).equals(before)) throw new AssertionError("While a price is looked up again the list marks " + markedSlots(context) + ", not " + before);
+            }
+            List<String> again = expectTogether(context, "opened again while a price loads", () -> command(context, "mock croesus"));
+            if (!again.equals(before)) throw new AssertionError("Opened again while a price is looked up, the list marks " + again + ", not " + before);
+        } finally {
+            setLookingUp(context, tag, false);
+        }
+    }
+
+    /** As if this item's price on the Auction House was being looked up, for as long as it takes. */
+    @SuppressWarnings("unchecked")
+    private static void setLookingUp(ClientGameTestContext context, String tag, boolean on) {
+        context.runOnClient(mc -> {
+            Object auctions = hidden(PriceFetcher.class, TycheClient.prices(), "auctions"), queue = hidden(auctions.getClass(), auctions, "queue");
+            Set<String> queued = (Set<String>) hidden(queue.getClass(), queue, "queued");
+            if (on) queued.add(tag);
+            else queued.remove(tag);
+            if (TycheClient.prices().loading(tag) != on) throw new AssertionError(tag + (on ? " isn't" : " is still") + " being looked up");
+        });
     }
 
     /** In the open menu of a run without an opened chest: when none makes anything, the free Wood Chest is the one to open. */
@@ -4264,6 +4347,12 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "mock croesus");
         expectRunSoon(context, run, "PROFIT");
         shot(context, "croesus-big-profit");
+        List<String> atOnce = expectTogether(context, "with a big profit", () -> command(context, "mock croesus"));
+        // One item a tick, which Hypixel does faster. A page with some runs still to come has no colours yet.
+        command(context, "mock gap 1");
+        List<String> oneByOne = expectTogether(context, "item by item", () -> command(context, "mock croesus"));
+        command(context, "mock gap 0");
+        if (!oneByOne.equals(atOnce)) throw new AssertionError("With its items one by one the list marks " + oneByOne + ", not " + atOnce);
         listStaysWhileClicked(context, run);
         // At 0 it is off.
         command(context, "tyche set bigProfitMin 0");
@@ -4282,10 +4371,13 @@ public final class RunThrough implements FabricClientGameTest {
         // The colour says it alone.
         if (!panel(context).isEmpty()) throw new AssertionError("A panel beside the list: " + panel(context));
         shot(context, "croesus-worth-key");
+        expectTogether(context, "with a run worth a key", () -> command(context, "mock croesus"));
         listStaysWhileClicked(context, run);
         // The profit it needs on top of the key.
         command(context, "tyche set keyMinProfit 100b");
         expectRunSoon(context, run, "DONE");
+        expectTogether(context, "with a run that isn't worth a key", () -> command(context, "mock croesus"));
+        coloursStayWhilePricesLoad(context);
         command(context, "tyche set keyMinProfit 500k");
         expectRunSoon(context, run, "WORTH_KEY");
         // A big profit says more than that it takes a key.
@@ -4299,6 +4391,15 @@ public final class RunThrough implements FabricClientGameTest {
         expectRunSoon(context, run, "DONE");
         command(context, "tyche set croesusKeys true");
         command(context, "tyche set keyMinProfit 0");
+
+        // The gold one is only on the first of these pages, and no run on the next one has its colour for a moment.
+        List<String> firstPage = expectTogether(context, "page 1 of 3", () -> command(context, "mock croesus 40"));
+        expectTogether(context, "page 2 of 3", () -> click(context, "Next Page"));
+        expectScreen(context, "(2/3) Croesus");
+        List<String> back = expectTogether(context, "back on page 1", () -> click(context, "Previous Page"));
+        if (!back.equals(firstPage)) throw new AssertionError("Back on the first page it marks " + back + ", not " + firstPage);
+        if (!marks(context).contains(run + " PROFIT false")) throw new AssertionError("No gold run on the first page: " + marks(context));
+        expectTogether(context, "Vesuvius", () -> command(context, "mock vesuvius"));
 
         // Nearly full, on three pages.
         command(context, "mock croesus 40");

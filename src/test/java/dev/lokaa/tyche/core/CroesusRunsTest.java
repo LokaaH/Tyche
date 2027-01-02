@@ -701,6 +701,74 @@ class CroesusRunsTest {
         assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
     }
 
+    // ---- before a page counts as read ----
+
+    private List<CroesusRuns.Run> guess(long now, CroesusEntry... page) {
+        return runs.guess(List.of(page), 1, 1, false, false, now);
+    }
+
+    /** The colours go by these at once, and what the list then says of the same runs has to agree with them. */
+    @Test
+    void aPageIsGuessedAsItIsReadLater() {
+        var first = see(NOW, run(3, NOW), run(5, NOW, "Wood"), run("Floor V", 9, NOW));
+        runs.open(first.get(1));
+        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
+        CroesusEntry[] page = {run(3, NOW), run(5, NOW, "Wood"), run("Floor V", 9, NOW)};
+        assertEquals(first, guess(NOW, page));
+        assertEquals(first, see(NOW, page));
+        // Guessing alone changes nothing, whatever it is asked.
+        guess(NOW, run(5, NOW, "Wood"));
+        guess(NOW, run(40, NOW), run(41, NOW));
+        assertEquals(first, runs.runs());
+        assertEquals(1, first.get(1).chests.size());
+    }
+
+    /** A run that could be another one gets no colour of either, and neither does one that the list says something new about. */
+    @Test
+    void onlyACertainRunIsGuessed() {
+        var first = see(NOW, run(5, NOW), run(5, NOW));
+        assertEquals(first, guess(NOW, run(5, NOW), run(5, NOW)));
+        // One more than are known: any of them can be the new one.
+        for (CroesusRuns.Run r : guess(NOW, run(5, NOW), run(5, NOW), run(5, NOW))) assertNull(r);
+        // Claimed where the mod didn't see it.
+        var claimed = guess(NOW, run(5, NOW, "Wood"), run(5, NOW));
+        assertNull(claimed.get(0));
+        assertSame(first.get(1), claimed.get(1));
+        assertNull(guess(NOW, run("Floor V", 9, NOW)).get(0));
+    }
+
+    /** While a page turns, its runs are those of the next page, not the ones in the same slots before. */
+    @Test
+    void theRunsOfTheNextPageAreGuessedToo() {
+        List<CroesusEntry> all = hourly(0, 40);
+        var first = runs.see(all.subList(0, 28), 1, 2, false, NOW);
+        var second = runs.see(all.subList(28, 40), 2, 2, false, NOW);
+        assertEquals(first, runs.guess(all.subList(0, 28), 1, 2, false, false, NOW));
+        assertEquals(second, runs.guess(all.subList(28, 40), 2, 2, false, false, NOW));
+        // Half of the last page is there.
+        assertEquals(second.subList(0, 5), runs.guess(all.subList(28, 33), 2, 2, false, false, NOW));
+        assertTrue(runs.complete());
+        assertEquals(40, runs.runs().size());
+    }
+
+    @Test
+    void aPageIsWholeWithAllTheRunsThatItMustHave() {
+        List<CroesusEntry> all = hourly(0, 40);
+        assertTrue(runs.listsAll(1, 1, 1, false, NOW), "nothing is known of any others");
+        runs.see(all.subList(0, 28), 1, 2, false, NOW);
+        runs.see(all.subList(28, 40), 2, 2, false, NOW);
+        assertFalse(runs.listsAll(27, 1, 2, false, NOW));
+        assertTrue(runs.listsAll(28, 1, 2, false, NOW));
+        assertFalse(runs.listsAll(11, 2, 2, false, NOW));
+        assertTrue(runs.listsAll(12, 2, 2, false, NOW));
+        // Vesuvius has none of these.
+        assertTrue(runs.listsAll(1, 1, 1, true, NOW));
+        runs.finished("INFERNAL", null, null, NOW);
+        runs.finished("INFERNAL", null, null, NOW);
+        assertFalse(runs.listsAll(1, 1, 1, true, NOW));
+        assertTrue(runs.listsAll(2, 1, 1, true, NOW));
+    }
+
     // ---- a big profit ----
 
     @Test

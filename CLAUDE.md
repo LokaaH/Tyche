@@ -71,6 +71,8 @@ showed, because you claim one of the two.
 and marks the ones to open. `CroesusReader` reads each chest from the lore of its item there, and `CroesusProfits` values and ranks them with the
 same `ChestEvaluator`. The chests also go into the run's `RunChests`, which says which one to reroll first there and beside each open chest.
 In the list of runs `CroesusScreen` colours the slots by what `CroesusRuns` knows of a run's chests: one to open, one with a big profit (`bigProfit`), a second one worth a key (`second`) or nothing left. An opened run without all it takes to tell gets no colour, never the one for done.
+The colours have two rules of their own, so that they come at once and stay: `CroesusRuns.guess` finds a page's runs before it counts as read, and `RunVerdicts` keeps what a run was while newer prices load. Nothing but the colours
+goes by either.
 After a reroll there the trackers read the new loot from the run's menu (`SeenChests.listed`), because the chest may never be opened again.
 
 **Loot data** is one JSON file per chest in `src/main/resources/tyche/loot`, copied from the Hypixel SkyBlock Wiki. `docs/loot-data.md` has

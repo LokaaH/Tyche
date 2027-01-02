@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +35,8 @@ final class MockMenu {
     /** The server's tick at which each of them did. */
     static final List<Integer> CLICKED_AT = Collections.synchronizedList(new ArrayList<>());
     private static int ticks = 0;
+    /** Ticks between two items of Croesus's or Vesuvius's list when it opens, which then come one by one. 0 when it has them all at once. */
+    static int gap = 0;
     /** How many ticks a second the server seems to have, by the pings that {@link Boosts} sends at the end of each. */
     static int tps = 20;
 
@@ -91,6 +94,21 @@ final class MockMenu {
         if (onClick == null) clicks.remove(slot);
         else clicks.put(slot, onClick);
         return this;
+    }
+
+    /** Opens it as {@link #gap} says. The last row with its buttons comes first, so that a page has them before all of its runs are there. */
+    void arrive(ServerPlayer player) {
+        int last = (rows - 1) * 9;
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; gap > 0 && i < rows * 9; i++) if (!items.getItem(i).getHoverName().getString().isBlank()) order.add(i);
+        order.sort(Comparator.comparing(slot -> slot < last));
+        int wait = 0;
+        for (int slot : order) {
+            ItemStack stack = items.getItem(slot);
+            items.setItem(slot, MockItem.filler());
+            after(wait += gap, () -> items.setItem(slot, stack));
+        }
+        open(player);
     }
 
     void open(ServerPlayer player) {
