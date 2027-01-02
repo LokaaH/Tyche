@@ -63,7 +63,7 @@ A run's menu lists what every chest makes. It marks the one to reroll, the one t
 
 The list of runs has a colour for each run:
 
-<p align="center"><img src="docs/images/runs.png" width="320" alt="Croesus's list of runs. Most are green, two are light blue and three are red"></p>
+<p align="center"><img src="docs/images/runs.png" width="320" alt="Croesus's list of runs. Most are green, three are light blue and two are red"></p>
 
 | Colour | What it means |
 | :-- | :-- |

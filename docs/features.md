@@ -210,7 +210,7 @@ and a reroll of it is blocked.
 ### In the list of runs
 
 <p align="center">
-  <img src="images/runs.png" alt="Croesus's list of runs. Most are green, two are light blue and three are red">
+  <img src="images/runs.png" alt="Croesus's list of runs. Most are green, three are light blue and two are red">
 </p>
 
 The colour behind a run says what is left to open:
