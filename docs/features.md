@@ -505,7 +505,7 @@ opens them, and so does `/tyche rng open zombie`.
 **The list of slayers** shows how far all of them are:
 
 <p align="center">
-  <img src="images/slayers.png" alt="The panel beside the list of slayers, with the Enderman on top and the others below it">
+  <img src="images/slayers.png" alt="The panel beside the list of slayers, with the Enderman on top and a percentage with a bar for each of the others">
 </p>
 
 - **On top** is the slayer whose quest is in your sidebar, else the one you did last, and before your first quest the one closest to done. It has the

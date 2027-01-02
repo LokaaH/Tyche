@@ -81,7 +81,7 @@ For every floor and all six slayers, Tyche outlines the drop that adds the most 
 
 Beside the list of slayers you see how far each meter is, with the slayer you are on first.
 
-<p align="center"><img src="docs/images/slayers.png" width="640" alt="The panel beside the list of slayers, with the Enderman on top and the others below it"></p>
+<p align="center"><img src="docs/images/slayers.png" width="640" alt="The panel beside the list of slayers, with the Enderman on top and a percentage with a bar for each of the others"></p>
 
 ## Profit tracker and menu
 
