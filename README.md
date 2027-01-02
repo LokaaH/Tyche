@@ -16,7 +16,7 @@ Tyche answers right beside your dungeon or Kuudra chest. A client-side Fabric mo
 
 <br>
 
-<img src="docs/images/panel.png" width="640" alt="A Bedrock chest. The panel beside it says KISMET, with what a reroll gains on average, and the reroll button is green">
+<img src="docs/images/panel.png" width="640" alt="An Obsidian chest. The panel beside it says KISMET, with what a reroll gains on average, and the reroll button is green">
 
 </div>
 
@@ -63,7 +63,7 @@ A run's menu lists what every chest makes. It marks the one to reroll, the one t
 
 The list of runs has a colour for each run:
 
-<p align="center"><img src="docs/images/runs.png" width="320" alt="Croesus's list of runs. Most are green, one is light blue and four are red"></p>
+<p align="center"><img src="docs/images/runs.png" width="320" alt="Croesus's list of runs. Most are green, two are light blue and three are red"></p>
 
 | Colour | What it means |
 | :-- | :-- |
@@ -146,4 +146,5 @@ Then [open an issue](https://github.com/LokaaH/Tyche/issues) with the copied tex
 <sub>Prices come from Hypixel's Bazaar API and [Coflnet](https://sky.coflnet.com), and drop chances from the
 [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki).
 The menu's layout was inspired by that of [IQ Addons](https://github.com/iqaddons/IQ). Its font is [Inter](https://rsms.me/inter/) (SIL Open Font License).
+The item textures in the pictures are Hypixel's. Tyche is not made or endorsed by Hypixel.
 [MIT license](LICENSE).</sub>
