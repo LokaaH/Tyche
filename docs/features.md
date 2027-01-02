@@ -209,6 +209,10 @@ and a reroll of it is blocked.
 
 ### In the list of runs
 
+<p align="center">
+  <img src="images/runs.png" alt="Croesus's list of runs. Most are green, one is light blue and four are red">
+</p>
+
 The colour behind a run says what is left to open:
 
 | Colour | Meaning |
@@ -500,6 +504,10 @@ opens them, and so does `/tyche rng open zombie`.
 
 **The list of slayers** shows how far all of them are:
 
+<p align="center">
+  <img src="images/slayers.png" alt="The panel beside the list of slayers, with the Enderman on top and the others below it">
+</p>
+
 - **On top** is the slayer whose quest is in your sidebar, else the one you did last, and before your first quest the one closest to done. It has the
   selected drop, a bar, the XP in the meter and about how much is left.
 - **The others** have a line each with a thin bar below it, the closest to done first. A full meter says **Ready** and its bar is green.
@@ -654,7 +662,7 @@ Clicks on the panel never reach the chest screen, so they can't take an item or 
 ## Profit tracker
 
 <p align="center">
-  <img src="images/profit-tracker.png" alt="The profit tracker with the inventory open">
+  <img src="images/profit-tracker.png" alt="The profit tracker as it is with the inventory open">
 </p>
 
 A small panel on screen adds up what your dungeon chests made: net profit, runs, chests, rerolls and, once you used one, what your Kismets cost, on

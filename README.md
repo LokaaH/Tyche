@@ -5,7 +5,7 @@
 # Tyche
 
 **Should you use a Kismet on this chest?**<br>
-A client-side Fabric mod for Hypixel SkyBlock that answers right beside your dungeon or Kuudra reward chest.
+Tyche answers right beside your dungeon or Kuudra chest. A client-side Fabric mod for Hypixel SkyBlock.
 
 ![Minecraft 26.2 and 26.3](https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-8E5CF2?style=flat-square)
 ![Fabric](https://img.shields.io/badge/Loader-Fabric-8E5CF2?style=flat-square)
@@ -16,7 +16,7 @@ A client-side Fabric mod for Hypixel SkyBlock that answers right beside your dun
 
 <br>
 
-<img src="docs/images/panel.png" width="600" alt="A Bedrock chest with Necron's Handle. The panel beside it says OPEN, with the profit and the reroll limit">
+<img src="docs/images/panel.png" width="640" alt="A Bedrock chest. The panel beside it says KISMET, with what a reroll gains on average, and the reroll button is green">
 
 </div>
 
@@ -28,102 +28,114 @@ A client-side Fabric mod for Hypixel SkyBlock that answers right beside your dun
 
 | Verdict | What to do |
 | :-- | :-- |
-| 🟡 &nbsp;**KISMET** | Use a Kismet. A reroll gains coins on average |
-| 🟢 &nbsp;**OPEN** | Open it. It makes coins, and no other chest of the run you looked at makes more |
-| 🟢 &nbsp;**DON'T KISMET** | Don't reroll. The chest makes coins, but the panel says why it isn't the one to open, such as another that pays more |
-| 🔴 &nbsp;**DON'T KISMET** | Don't reroll, but this chest loses coins |
+| 🟡&nbsp;**KISMET** | Use a Kismet. A reroll gains coins on average |
+| 🟢&nbsp;**OPEN** | Open it. It makes coins, and no other chest of the run you looked at makes more |
+| 🟢&nbsp;**DON'T&nbsp;KISMET** | Don't reroll. It makes coins, but the panel says why it isn't the one to open |
+| 🔴&nbsp;**DON'T&nbsp;KISMET** | Don't reroll, but this chest loses coins |
 
-| Line | Meaning |
+Below the verdict:
+
+- **Net EV of rerolling** is what a reroll gains or loses on average, with the Kismet paid for.
+- **Profit** is what the loot is worth after tax, minus the cost of the chest or your Kuudra key.
+- **Reroll any chest under X** is your limit: reroll when the profit is lower than that.
+- Yellow and grey lines are things to know or do, such as a price that is still loading.
+
+## At the chest
+
+- **Every chest a Kismet can reroll:** Wood to Obsidian on F1-F7 and M1-M7, Bedrock from floor 5 up, and Kuudra's Paid Chest on all five tiers.
+- **The whole run counts.** A dungeon run has one reroll, so its chests are judged together. Look at all of them first, or pick the run at Croesus.
+- **The button to click is marked.** On KISMET the reroll button turns green. On DON'T KISMET and OPEN your clicks on it are held back, unless you hold left Ctrl.
+- **Your own numbers:** your loot boosts, your Bazaar tax, how you buy Kismets and how you sell loot. Dyes count with your dye boosts and Vincent's picks of the year.
+- **Chests you can't open** because of your class milestone say so, so you don't waste a Kismet on them.
+- **Your Kismets** are counted on the reroll button, with those in your Dungeon Sack. When one or a Dungeon Chest Key is missing, a button in chat opens the Bazaar for it.
+
+### Kuudra
+
+Kuudra counts with your key costs, the Mandible once you unlocked it, and armour at its lowest BIN or at what it [salvages for](docs/how-it-works.md#salvaged-armour).
+
+<p align="center"><img src="docs/images/kuudra.png" width="640" alt="Kuudra's Paid Chest. The panel beside it says OPEN"></p>
+
+## At Croesus and Vesuvius
+
+A run's menu lists what every chest makes. It marks the one to reroll, the one to open and a second one that is worth a Dungeon Chest Key.
+
+<p align="center"><img src="docs/images/croesus.png" width="640" alt="Every chest's profit beside a run's menu at Croesus"></p>
+
+The list of runs has a colour for each run:
+
+<p align="center"><img src="docs/images/runs.png" width="320" alt="Croesus's list of runs. Most are green, one is light blue and four are red"></p>
+
+| Colour | What it means |
 | :-- | :-- |
-| **Net EV of rerolling** | Coins a reroll gains or loses on average, with the Kismet paid for |
-| **Profit** | What the loot is worth after tax, minus the cost of opening the chest or your Kuudra key |
-| **Reroll any chest under X** | Reroll when the profit is lower than this. Kuudra also shows it before the key, which is how Discord bots give their limit |
+| 🟢&nbsp;**Green** | Nothing opened yet |
+| 🔵&nbsp;**Light&nbsp;blue** | A second chest is worth a Dungeon Chest Key |
+| 🔴&nbsp;**Red** | Done: nothing left that is worth opening |
 
-Yellow and grey lines are things to know or do, such as a price still loading.
+Your unclaimed chests are on screen as **12/60**, with a warning before Croesus throws a run out.
 
-## Features
+## RNG meters
 
-### At the chest
+For every floor and all six slayers, Tyche outlines the drop that adds the most coins and says when to turn the meter off. In dungeons it also alerts you when your selected drop falls.
 
-| Feature | What it does |
-| :-- | :-- |
-| **Reroll verdict** | Every chest a Kismet can reroll: Wood to Obsidian on F1-F7 and M1-M7, Bedrock from floor 5 up, and Kuudra's Paid Chest on all five tiers |
-| **Whole-run judging** | A dungeon run has one reroll, so its chests are judged together. Look at all of them first, or pick the run at Croesus |
-| **Marked reroll button** | On KISMET, the button to click has a green box |
-| **Blocked bad rerolls** | On DON'T KISMET and OPEN, clicks on the reroll feather are held back. Hold left Ctrl to reroll anyway |
-| **Your own numbers** | Your loot boosts, your Bazaar tax, how you buy Kismets and how you sell loot. Dyes count with your dye boosts and Vincent's picks of the year |
-| **Kuudra your way** | Your key costs, the Mandible once you unlocked it, and armour at its lowest BIN or at what it [salvages for](docs/how-it-works.md#salvaged-armour) |
-| **Kismet count** | Shown on the reroll feather, with those in your Dungeon Sack |
+<p align="center"><img src="docs/images/rng-meter.png" width="640" alt="Advice beside an RNG meter's menu"></p>
 
-### Around the chest
+Beside the list of slayers you see how far each meter is, with the slayer you are on first.
 
-| Feature | What it does |
-| :-- | :-- |
-| **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
-| **Unclaimed chests** | On screen as **12/60**, with a warning before Croesus throws a run out |
-| **RNG meter advice** | For every floor and all six slayers: outlines the drop that adds the most coins and says when to turn the meter off. In dungeons it also alerts you when your selected drop falls |
-| **Profit tracker** | What your dungeon and Kuudra chests made, this session or all time, by floor or tier. It switches between the two with what you play |
-| **Chat shortcuts** | `/f1`-`/f7`, `/m1`-`/m7` and `/t1`-`/t5` queue for a floor or Kuudra tier, `/dh` warps to the Dungeon Hub |
+<p align="center"><img src="docs/images/slayers.png" width="640" alt="The panel beside the list of slayers, with the Enderman on top and the others below it"></p>
+
+## Profit tracker and menu
+
+The tracker adds up what your dungeon and Kuudra chests made, this session or all time, by floor or tier. It switches between the two with what you play.
+
+<p align="center"><img src="docs/images/profit-tracker.png" width="275" alt="The profit tracker"></p>
+
+`/tyche` opens the menu with every setting. **Edit HUD** there places everything on one screen.
+
+<p align="center"><img src="docs/images/menu.png" width="640" alt="The /tyche menu"></p>
 
 Everything in detail: **[Features](docs/features.md)**
 
-## Gallery
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/croesus.png" alt="Every chest's profit in a run's menu at Croesus"><br><b>Croesus</b></td>
-    <td width="50%" align="center"><img src="docs/images/rng-meter.png" alt="Advice in an RNG meter menu"><br><b>RNG meter</b></td>
-  </tr>
-  <tr>
-    <td colspan="2" align="center"><img src="docs/images/kuudra.png" alt="A Paid Chest between the Kuudra tracker and the panel, which says OPEN"><br><b>Kuudra</b></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/images/menu.png" alt="The /tyche menu"><br><b>The menu</b></td>
-    <td align="center"><img src="docs/images/profit-tracker.png" width="220" alt="The profit tracker"><br><b>Profit tracker</b></td>
-  </tr>
-</table>
-
 ## Install
 
-1. **Get Fabric.** Install [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for Minecraft 26.3 or 26.2, and put
-   [Fabric API](https://modrinth.com/mod/fabric-api) for that version in `.minecraft/mods`: at least 0.169.0 for 26.3, or 0.161.2 for 26.2.
-2. **Download the mod.** Open the
-   [latest release](https://github.com/LokaaH/Tyche/releases/latest) and download the jar for your Minecraft version under
-   Assets: the one that ends in `+26.3.jar` for 26.3, or `+26.2.jar` for 26.2. The game doesn't start with the other one.
-3. **Add it.** Put it in the same `mods` folder. Delete any older `tyche` jar there. Your settings and
-   statistics carry over.
-4. **Play.** Start the game and join SkyBlock. The panel works right away.
+1. **Get Fabric.** Install [Fabric Loader](https://fabricmc.net/use/) 0.19.5 or newer for your Minecraft version.
+2. **Download two jars** for that version:
+
+   | Minecraft | [Tyche](https://github.com/LokaaH/Tyche/releases/latest), under Assets | [Fabric API](https://modrinth.com/mod/fabric-api) |
+   | :-- | :-- | :-- |
+   | 26.3 | the jar that ends in `+26.3.jar` | 0.169.0 or newer |
+   | 26.2 | the jar that ends in `+26.2.jar` | 0.161.2 or newer |
+
+3. **Put both in** `.minecraft/mods`. Delete any older `tyche` jar there. Your settings and statistics carry over.
+4. **Play.** Join SkyBlock, and the panel works right away.
 
 ### For exact odds, do these once
 
-- [ ] Run `/tyche setup`, open each menu with its button and click the outlined items. It reads what boosts your chest loot.
-- [ ] Open the RNG meter of each floor and slayer you play. `/rng` and `/rng slayer` open them.
-- [ ] Under **Prices** in the menu, pick how you buy Kismets and sell loot. It starts with insta-buy and sell offers. With Insta-sell loot counts for less, so
-      KISMET shows less often.
-- [ ] If you salvage Kuudra armour, set **Armour pieces** to Salvage under Prices, Loot, and run `/tyche setup`, which reads your Cooled Forges level.
+1. Run `/tyche setup`, open each menu with its button and click the outlined items. It reads what boosts your chest loot.
+2. Open the RNG meter of each floor and slayer you play. `/rng` and `/rng slayer` open them.
+3. Under **Prices** in the menu, pick how you buy Kismets and sell loot. It starts with insta-buy and sell offers.
+4. If you salvage Kuudra armour, set **Armour pieces** to Salvage there too, before you run `/tyche setup`.
 
 ## Commands
 
 | Command | What it does |
 | :-- | :-- |
-| `/tyche` or `/ty` | Open the menu, with every setting |
+| `/tyche` or `/ty` | Open the menu |
 | `/tyche setup` | Check your loot boosts |
 | `/tyche floor M7` | Set the floor when the mod can't tell. `/tyche floor auto` undoes it |
-| `/tyche toggle` | Show or hide dungeons in the profit tracker. `/tyche kuudra tracker toggle` does it for Kuudra |
-| `/tyche kuudra tracker` | Open Kuudra's statistics in the menu |
+| `/tyche toggle` | Show or hide the dungeon tracker |
+| `/tyche kuudra tracker toggle` | Show or hide the Kuudra tracker |
+| `/f1`-`/f7`, `/m1`-`/m7`, `/t1`-`/t5` | Queue for a floor or Kuudra tier |
+| `/dh` | Warp to the Dungeon Hub |
 
-Drag the panel to move it, scroll over it to resize it. **Edit HUD** in the menu places everything on one screen.
-Full list: **[Commands and settings](docs/commands-and-settings.md)**
+Drag the panel to move it, and scroll over it to resize it. Full list: **[Commands and settings](docs/commands-and-settings.md)**
 
 ## If something looks wrong
 
-| You see | Do this |
-| :-- | :-- |
-| **No panel on a reward chest, or the wrong floor** | Close the chest, run `/tyche debug` and click **[Copy]**. Send that text with your report |
-| **An odd verdict** | Turn on **Show the breakdown** in the menu, under Croesus, to see every price and cost behind it |
-| **You play another profile** | Run `/tyche setup` once on each. The mod keeps their boosts apart |
+- **No panel on a reward chest, or the wrong floor:** close the chest, run `/tyche debug` and click **[Copy]**.
+- **An odd verdict:** turn on **Show the breakdown** in the menu, under Croesus, to see every price and cost behind it.
+- **You play another profile:** run `/tyche setup` once on each. The mod keeps their boosts apart.
 
-What is still unconfirmed is under [known limits](docs/how-it-works.md#known-limits).
+Then [open an issue](https://github.com/LokaaH/Tyche/issues) with the copied text or a screenshot. What is still unconfirmed is under [known limits](docs/how-it-works.md#known-limits).
 
 ## More
 
@@ -131,7 +143,7 @@ What is still unconfirmed is under [known limits](docs/how-it-works.md#known-lim
 
 ---
 
-<sub>Prices come from Hypixel's Bazaar API and [Coflnet](https://sky.coflnet.com) and drop chances from the
+<sub>Prices come from Hypixel's Bazaar API and [Coflnet](https://sky.coflnet.com), and drop chances from the
 [Hypixel SkyBlock Wiki](https://hypixelskyblock.minecraft.wiki).
 The menu's layout was inspired by that of [IQ Addons](https://github.com/iqaddons/IQ). Its font is [Inter](https://rsms.me/inter/) (SIL Open Font License).
 [MIT license](LICENSE).</sub>
