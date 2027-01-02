@@ -24,10 +24,10 @@ public final class ChestEvaluator {
 
     private ChestEvaluator() {}
 
-    public record Match(LootItem item, ChestReading.ChestItem source, double afterTax) {}
+    public record Match(LootItem item, double afterTax) {}
 
     /** Loot outside the table that isn't guaranteed either. It counts like any other: you get it, and a reroll would destroy it. */
-    public record Extra(String tag, String name, int count, double afterTax) {}
+    public record Extra(String tag, String name, double afterTax) {}
 
     /**
      * @param guaranteedValue essence (unless you don't count it) and the floor's guaranteed shard, as the chest shows them,
@@ -37,13 +37,12 @@ public final class ChestEvaluator {
      * @param currentProfit   profit used for the verdict, so what a reroll gives up: net, but at least 0 because a bad chest can be left closed
      * @param cost            the cost used (shown in the chest, else the table's)
      * @param costFromChest   whether {@code cost} was read from the chest
-     * @param bestKey         calculator key of the most valuable table drop, or DUD
      * @param hasRngTarget    the chest holds your RNG meter target
      * @param unpriced        ids and names of the drops that nothing gives a price for, extras included. They count as 0
      * @param unrecognised    names of the loot the mod could not identify
      */
     public record Evaluation(List<Match> matches, List<Extra> extras, double tableValue, double guaranteedValue, GuaranteedLoot.Shown guaranteedShown, double extraValue,
-                             double cost, boolean costFromChest, double net, double currentProfit, String bestKey,
+                             double cost, boolean costFromChest, double net, double currentProfit,
                              boolean hasRngTarget, Map<String, String> unpriced, List<String> unrecognised) {
 
         /** Names of the loot that nothing says the worth of. The chest makes at least what the numbers say, and maybe far more. */
@@ -196,7 +195,7 @@ public final class ChestEvaluator {
             LootItem it = identify(floor, ci);
             if (it != null) {
                 double v = KismetCalculator.afterTax(it, s, prices);
-                matches.add(new Match(it, ci, v));
+                matches.add(new Match(it, v));
                 tableValue += v;
                 if (it.key().equals(target)) hasTarget = true;
                 if (!KismetCalculator.hasPrice(it.tag(), s, prices)) unpriced.put(it.tag(), it.name());
@@ -219,7 +218,7 @@ public final class ChestEvaluator {
                 sure.add(SHARD_READ);
                 continue;
             }
-            extras.add(new Extra(tag, ci.name(), count, unit * count));
+            extras.add(new Extra(tag, ci.name(), unit * count));
             extraValue += unit * count;
             if (!KismetCalculator.hasPrice(tag, s, prices)) unpriced.put(tag, label(ci));
         }
@@ -236,24 +235,17 @@ public final class ChestEvaluator {
             all = false;
         }
 
-        Match best = null;
-        double bestNet = -1, discount = ChestDiscount.multiplier(s, prices);
-        for (Match mt : matches) {
-            double net = mt.afterTax() - mt.item().chestCost() * discount;
-            if (net > bestNet) { bestNet = net; best = mt; }
-        }
-
         boolean fromChest = chest.shownCost() != null;
         double cost;
         if (fromChest) {
             cost = chest.shownCost(); // the game already applies Paul's discount to this number
         } else {
-            cost = floor.cost(matches.stream().map(Match::item).toList(), s.chestCosts.addUp()) * discount;
+            cost = floor.cost(matches.stream().map(Match::item).toList(), s.chestCosts.addUp()) * ChestDiscount.multiplier(s, prices);
         }
         double value = tableValue + guaranteed + extraValue;
         double net = value - cost;
         return new Evaluation(matches, extras, tableValue, guaranteed, GuaranteedLoot.Shown.of(any, all), extraValue, cost, fromChest, net, Math.max(0, net),
-                best == null ? "DUD" : best.item().key(), hasTarget, unpriced, unrecognised);
+                hasTarget, unpriced, unrecognised);
     }
 
     static double extraUnitAfterTax(String tag, Settings s, PriceBook prices) {

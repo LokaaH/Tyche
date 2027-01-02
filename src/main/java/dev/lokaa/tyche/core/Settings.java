@@ -34,8 +34,8 @@ public class Settings implements Cloneable {
     public boolean useAhSoldAverage = false;
     /** Bazaar tax in percent. Also set by {@link DropBoosts#bazaarTaxPct} when the boost check reads the Bazaar Flipper level. */
     public double bzTaxPct = 1.25;
-    /** Auction House tax plus listing fee in percent, for items from 1M to 10M. Cheaper ones pay less and dearer ones more: see KismetCalculator.afterTax. */
-    public double ahTaxPct = 2.0;
+    /** Off only in tests that count in whole coins. It is no setting: it isn't public, so nothing lists it, and it isn't saved. */
+    transient boolean auctionFees = true;
     public enum PaulDiscount { AUTO, ON, OFF }
 
     /**
@@ -84,9 +84,6 @@ public class Settings implements Cloneable {
     public boolean croesusProfits = true;
     /** In Croesus's list of runs, colour each run by what is left to open and mark the ones with a used reroll. */
     public boolean croesusRuns = true;
-    /** A run with a chest that makes more than this many coins stands out there. 0 for none. */
-    public double bigProfitMin = BIG_PROFIT_MIN;
-    private static final double BIG_PROFIT_MIN = 10_000_000;
     /** Warn beside Croesus's list and in chat before he throws out a run whose chests are unclaimed. */
     public boolean croesusCounter = true;
     /** Show the unclaimed runs on screen, out of the 60 that Croesus keeps, in the places below. */
@@ -184,14 +181,13 @@ public class Settings implements Cloneable {
     public String menuAccent = MENU_ACCENT;
     /** How much of the menu is animated. */
     public MenuMotion menuMotion = MenuMotion.FULL;
-    /** The marks on slots at Croesus and in RNG meter menus: what to open or select, runs with a big profit, finished ones and those worth a key. */
+    /** The marks on slots at Croesus and in RNG meter menus: what to open or select, finished runs and those worth a key. */
     public String markOpen = MARK_OPEN;
-    public String markProfit = MARK_PROFIT;
     public String markDone = MARK_DONE;
     public String markKey = MARK_KEY;
     /** The purple between the background and the feather of the mod's icon. It was an indigo before. */
     public static final String MENU_ACCENT = "#8E5CF2", OLD_MENU_ACCENT = "#7C83F7";
-    private static final String MARK_OPEN = "#22C55E", MARK_PROFIT = "#FFAA00", MARK_DONE = "#DC2626", MARK_KEY = "#38BDF8";
+    private static final String MARK_OPEN = "#22C55E", MARK_DONE = "#DC2626", MARK_KEY = "#38BDF8";
 
     /** Whether the tracker may show the statistics of the dungeons or of Kuudra. */
     public boolean tracks(TrackerGame game) {
@@ -620,7 +616,6 @@ public class Settings implements Cloneable {
         if (menuMotion == null) menuMotion = MenuMotion.FULL;
         menuAccent = color(menuAccent, MENU_ACCENT);
         markOpen = color(markOpen, MARK_OPEN);
-        markProfit = color(markProfit, MARK_PROFIT);
         markDone = color(markDone, MARK_DONE);
         markKey = color(markKey, MARK_KEY);
         if (trackerGame == null) trackerGame = TrackerGame.DUNGEONS;
@@ -630,9 +625,7 @@ public class Settings implements Cloneable {
         if (kuudraArmour == null) kuudraArmour = KuudraArmour.SELL;
         kuudraTrackerTier = !numbers(kuudraTrackerTier, 5) ? ALL_FLOORS : tierNumbers(kuudraTrackerTier);
         if (!coins(keyMinProfit)) keyMinProfit = 0;
-        if (!coins(bigProfitMin)) bigProfitMin = BIG_PROFIT_MIN;
         bzTaxPct = percent(bzTaxPct);
-        ahTaxPct = percent(ahTaxPct);
         if (kismetManualPrice != null && !coins(kismetManualPrice)) kismetManualPrice = null;
         manualPrices.values().removeIf(p -> p == null || !coins(p));
         kuudraKeyCost.values().removeIf(p -> p == null || !coins(p));

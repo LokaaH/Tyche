@@ -12,7 +12,7 @@ import java.util.function.Predicate;
  * What each chest of a run makes, from its Croesus menu. The profit is the one the panel shows once the chest is open: after
  * the first one is claimed, it includes the Dungeon Chest Key that the next one takes.
  *
- * @param rows   every chest, best first, then those without the price of a drop, then the opened ones
+ * @param rows   every chest, best first, then those without the price of a drop, then the ones that can't be opened
  * @param best   the chest to open, or null when none is worth it, a price is on its way or failed to load, or another chest holds
  *               something without a price that could make it the better one
  * @param second another one that is worth the Dungeon Chest Key it takes, or null. After one was opened that is {@code best}.
@@ -28,8 +28,8 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
     /** A chest and the slot it is in. */
     public record Seen(int slot, ChestReading reading) {}
 
-    /** GONE: not opened, and it can't be anymore, because the run's one chest was another. */
-    public enum State { KNOWN, LOADING, FAILED, OPENED, GONE }
+    /** GONE: not opened, and it can't be anymore, because the run's one chest was another. LOCKED: your class milestone is too low for it. */
+    public enum State { KNOWN, LOADING, FAILED, OPENED, GONE, LOCKED }
 
     /**
      * @param partial something in it isn't counted, because nobody sells it or the mod doesn't know it, so it can make far more than
@@ -56,6 +56,8 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
             LootTables.Floor table = LootTables.chest(floor, name);
             if (c.reading().alreadyOpened()) {
                 rows.add(new Row(name, c.slot(), State.OPENED, 0, false));
+            } else if (c.reading().tooLow()) {
+                rows.add(new Row(name, c.slot(), State.LOCKED, 0, false));
             } else if (table != null) {
                 ChestEvaluator.Evaluation ev = ChestEvaluator.evaluate(table, s, prices, c.reading());
                 Set<String> counted = ChestEvaluator.countedTags(table, c.reading());
@@ -84,11 +86,16 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
         String doubt = best == null ? null : rows.stream().filter(r -> r.partial() && r != named).map(Row::chest).findFirst().orElse(null);
         if (doubt != null) best = second = null;
         Row free = null;
-        if (opened == 0 && named == null && rows.stream().allMatch(r -> r.state() == State.KNOWN && (isWood(r) || !r.partial()))) {
-            free = rows.stream().filter(CroesusProfits::isWood).findFirst().orElse(null);
+        if (opened == 0 && named == null && rows.stream().allMatch(r -> r.state() == State.LOCKED || r.state() == State.KNOWN && (isWood(r) || !r.partial()))) {
+            free = rows.stream().filter(r -> isWood(r) && r.state() == State.KNOWN).findFirst().orElse(null);
         }
         return new CroesusProfits(List.copyOf(rows), best, second, opened == 0 ? second : best,
                 opened > 0 && !keyKnown && rows.stream().anyMatch(r -> r.state() == State.KNOWN), doubt, free);
+    }
+
+    /** Whether your class milestone is too low for every chest of the run. */
+    public boolean tooLow() {
+        return !rows.isEmpty() && rows.stream().allMatch(r -> r.state() == State.LOCKED);
     }
 
     private static boolean isWood(Row row) {
@@ -100,7 +107,7 @@ public record CroesusProfits(List<Row> rows, Row best, Row second, Row forKey, b
         Set<String> tags = new TreeSet<>();
         for (Seen c : chests) {
             LootTables.Floor table = LootTables.chest(floor, c.reading().title());
-            if (table == null || c.reading().alreadyOpened()) continue;
+            if (table == null || !c.reading().canOpen()) continue;
             tags.addAll(ChestEvaluator.countedTags(table, c.reading()));
             tags.addAll(shards(table));
         }

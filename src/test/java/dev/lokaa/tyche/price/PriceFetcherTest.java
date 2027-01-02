@@ -323,6 +323,42 @@ class PriceFetcherTest {
         }
     }
 
+    /** What the colours of Croesus's list hang on comes at the pace of an open chest, and the rest of it slowly. */
+    @Test
+    void theOpenListGetsTheDropsThatMatterFirst() throws Exception {
+        List<String> asked = new CopyOnWriteArrayList<>();
+        HttpServer server = site(Map.of("/bazaar", BAZAAR));
+        server.createContext("/auctions/", exchange -> {
+            asked.add(exchange.getRequestURI().getPath().split("/")[3]);
+            byte[] body = "[{\"startingBid\": 5}]".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        try {
+            Settings s = settings(server);
+            PriceBook book = new PriceBook();
+            PriceFetcher prices = new PriceFetcher(book);
+            List<String> drops = List.of("SHADOW_FURY", "LAST_BREATH", "LIVID_DAGGER", "SHADOW_ASSASSIN_CHESTPLATE", "AOTE_STONE"), none = List.of("NO_DROP_1", "NO_DROP_2");
+            List<String> all = new ArrayList<>(none);
+            all.addAll(drops);
+            await(() -> {
+                prices.refreshBazaar(s);
+                return prices.bazaarLoaded();
+            });
+            long start = System.currentTimeMillis();
+            await(() -> {
+                prices.loadShown(s, all);
+                return drops.stream().allMatch(tag -> book.get(tag) != null);
+            });
+            // The first one can have started before it was known to matter.
+            assertTrue(System.currentTimeMillis() - start < 2_500, "Took " + (System.currentTimeMillis() - start) + " ms");
+            assertTrue(asked.stream().filter(none::contains).count() <= 1, "Asked in the order " + asked);
+        } finally {
+            server.stop(0);
+        }
+    }
+
     /** As in the hub with many runs at Croesus. An open chest must not make what is only loaded ahead use up the limit. */
     @Test
     void aSecondChestDoesNotWaitForPricesLoadedAhead() throws Exception {
@@ -744,6 +780,33 @@ class PriceFetcherTest {
             assertNull(book.average("UNSOLD"));
             assertEquals(7, book.averaged().get("UNSOLD").sellOffer(), "Nobody bought one, so its current price counts");
             assertNull(book.get("HANDLE"), "An average is no current price");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    /** As Coflnet answered on 2 January 2027: merged Bite Runes sell for more, and none of any level counts as clean. */
+    @Test
+    void aRuneIsPricedAtTheLevelThatDrops() throws Exception {
+        String sold = "/item/price/RUNE_BITE/analysis", listed = "/auctions/tag/RUNE_BITE/active/bin";
+        List<String> asked = new CopyOnWriteArrayList<>();
+        HttpServer server = site(Map.of("/bazaar", BAZAAR,
+                sold, "{\"totalSales\": 64, \"medianPrice\": 75000}", sold + "?RUNE_BITE=1", "{\"totalSales\": 37, \"medianPrice\": 37499}",
+                listed, "[{\"itemName\": \"Bite Rune III\", \"startingBid\": 7}]", listed + "?RUNE_BITE=1", "[{\"itemName\": \"Bite Rune I\", \"startingBid\": 49999}]"), asked::add);
+        try {
+            Settings s = settings(server);
+            PriceBook book = new PriceBook();
+            PriceFetcher prices = new PriceFetcher(book);
+            List<LootItem> drops = List.of(drop("RUNE_BITE", LootItem.Market.AH));
+            await(() -> {
+                prices.refreshAverages(s, drops, List.of());
+                return prices.averagesLoading(s, drops) == 0;
+            });
+            assertEquals(37_499, book.average("RUNE_BITE").sellOffer());
+            assertEquals(List.of(sold + "?RUNE_BITE=1"), asked.stream().filter(p -> p.startsWith(sold)).toList(), "One request is enough");
+            prices.refreshIfStale(s, null, List.of("RUNE_BITE"), true);
+            await(() -> prices.ahPending() == 0);
+            assertEquals(49_999, book.get("RUNE_BITE").sellOffer());
         } finally {
             server.stop(0);
         }

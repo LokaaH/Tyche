@@ -71,6 +71,12 @@ final class ChestRolls {
         return FLOORS.get(table);
     }
 
+    /** What an item takes of its chest's quality: nothing for a dye, which is rolled apart from the rest. */
+    static int quality(String table, String key) {
+        for (Roll r : FLOORS.get(table).items()) if (r.key().equals(key)) return r.quality();
+        return 0;
+    }
+
     /**
      * Chance, 0 to 1, that a chest of this quality holds each item, by calculator key. Under WITHER_ESSENCE and
      * UNDEAD_ESSENCE it has the average number of single essences instead; the Undead one is within 1 of the wiki's.

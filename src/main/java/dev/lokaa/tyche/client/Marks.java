@@ -14,10 +14,6 @@ final class Marks {
         return color(TycheClient.settings().markOpen, strength);
     }
 
-    static int profit(int strength) {
-        return color(TycheClient.settings().markProfit, strength);
-    }
-
     static int done(int strength) {
         return color(TycheClient.settings().markDone, strength);
     }

@@ -68,8 +68,4 @@ final class Motion {
     void set(String name, float value) {
         values.put(name, value);
     }
-
-    void forget(String name) {
-        values.remove(name);
-    }
 }

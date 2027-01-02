@@ -49,8 +49,9 @@ public record CroesusEntry(String floor, String players, long from, long to, Cro
             if (l.equals("Players:")) party = true;
             if (l.startsWith("Chests expire in ")) expires = time(l);
             if (l.startsWith("Completed: ")) completed = time(l);
-            if (l.startsWith("Opened Chest:")) {
-                for (String chest : l.substring("Opened Chest:".length()).split(",")) {
+            Matcher chests = CroesusReader.OPENED.matcher(l);
+            if (chests.matches()) {
+                for (String chest : chests.group(1).split(",")) {
                     String c = TrackerText.chest(chest.trim());
                     if (c != null) opened.add(c);
                 }

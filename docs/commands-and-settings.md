@@ -115,7 +115,6 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | `countEssence` | `true` | Count essence in dungeon chests, in this chest and in the average fresh one. Kuudra always counts it, see [Prices](how-it-works.md#prices) |
 | `useAhSoldAverage` | `false` | Price AH loot at its 7-day sold median. Off, it counts at the lowest BIN, and the panel warns when that is far off the median |
 | `bzTaxPct` | `1.25` | Bazaar tax %. Follows your Bazaar Flipper level once that is read. A number you type stays until you run `/tyche setup` again, which says so. While Mayor Derpy is in office it counts 4 times |
-| `ahTaxPct` | `2.0` | AH tax plus listing fee % for items from 1M to 10M. 1 less up to 1M, 1 more from 10M and 1.5 more above 100M; `0` means no tax. Under Mayor Derpy the 1 for collecting counts 4 times |
 | `paulDiscount` | `AUTO` | Mayor Paul's 20% chest discount. `AUTO` reads it from the chests and the election, `ON` or `OFF` override it. See [Mayor Paul's discount](how-it-works.md#mayor-pauls-discount) |
 | `priceCacheMinutes` | `5` | Minutes between price refreshes, 1 to 1440 |
 | `bazaarUrl`, `coflBaseUrl`, `electionUrl` | Hypixel's and Coflnet's | Where prices and the active mayor perks come from |
@@ -126,7 +125,6 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | --- | --- | --- |
 | `croesusProfits` | `true` | List every chest's profit in a dungeon or Kuudra run's menu and mark the one to reroll first and the one to open. See [At Croesus](features.md#at-croesus) |
 | `croesusRuns` | `true` | Colour the runs in Croesus's list, with a feather where the reroll is used |
-| `bigProfitMin` | `10000000` | Coins above which a chest's profit turns its run gold in Croesus's list, such as `25m`. `0` turns that off |
 | `croesusCounter` | `true` | Warn beside Croesus's list and in chat before he throws out an unclaimed run |
 | `croesusKeys` | `true` | Colour claimed runs in Croesus's list light blue where a second chest is worth a Dungeon Chest Key |
 | `keyMinProfit` | `0` | Coins a second chest has to make on top of its key's price to be worth one, such as `500k` |
@@ -190,7 +188,6 @@ in the game, such as your boosts, is in `config/tyche-profiles.json` beside it.
 | `menuAccent` | `#8E5CF2` | Colour of the menu's switches and choices |
 | `menuMotion` | `FULL` | Animations in the menu: `FULL`, `REDUCED` for short fades only, or `OFF` |
 | `markOpen` | `#22C55E` | Colour for a run's best chest, runs you haven't opened and the RNG meter drop to select |
-| `markProfit` | `#FFAA00` | Colour for runs with a chest that makes more than `bigProfitMin` |
 | `markDone` | `#DC2626` | Colour for runs with nothing left worth opening |
 | `markKey` | `#38BDF8` | Colour for runs and chests that are worth a Dungeon Chest Key |
 

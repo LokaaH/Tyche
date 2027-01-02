@@ -150,7 +150,6 @@ public final class TycheMenu extends PagedMenu {
         foundFor = null;
         Map<MenuCategory, Map<String, List<Row>>> rows = new LinkedHashMap<>();
         for (MenuCategory category : MenuCategory.all()) rows.put(category, new LinkedHashMap<>());
-        for (String section : List.of("Statistics", "Start over")) at(rows, MenuCategory.TRACKER, section);
         Map<String, Row> made = new LinkedHashMap<>();
         for (SettingInfo i : SettingInfo.list(ConfigIO.settableFields())) {
             Row row = i.upTo() != null ? new RangeRow(this, i) : new SettingRow(this, i);
@@ -208,7 +207,7 @@ public final class TycheMenu extends PagedMenu {
         List<Row> facts = new ArrayList<>(boosts);
         boosts.clear();
         boosts.add(setup());
-        Rows.Folder found = new Rows.Folder(this, "boosts", "Loot boosts found", () -> "With your taxes and the Kuudra Mandible",
+        Rows.Folder found = new Rows.Folder(this, "boosts", "Loot boosts found", () -> "With your Bazaar tax and the Kuudra Mandible",
                 () -> read() + " of " + DropBoosts.Source.values().length + " read", memory);
         found.under(Arrays.stream(DropBoosts.Source.values()).map(source -> new Rows.Boost(this, source)).toList()).under(facts);
         found.under(List.of(new Rows.Action(this, "palette", "Refractive Paint Palette", () -> "+1% dye odds once you used one up",
@@ -228,8 +227,7 @@ public final class TycheMenu extends PagedMenu {
 
         List<Row> kismets = at(rows, MenuCategory.PRICES, "Kismet Feather");
         kismets.addFirst(new Rows.Kismets(this));
-        // After the switch for showing that count.
-        kismets.add(Math.min(2, kismets.size()), new Rows.KismetPrice(this));
+        kismets.add(1, new Rows.KismetPrice(this));
         List<Row> keys = at(rows, MenuCategory.PRICES, "Kuudra keys");
         for (KuudraTables.Tier t : KuudraTables.all().values()) keys.add(Rows.key(this, t));
         List<Row> own = at(rows, MenuCategory.PRICES, "Your own prices");

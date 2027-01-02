@@ -158,27 +158,21 @@ public final class ChestLog {
     }
 
     /**
-     * Which rule a chest's cost follows. Nobody knows yet what several drops that each add to it do together.
+     * Which rule a chest's cost follows, see {@link ChestCosts}.
      *
      * @param discount whether Mayor Paul's 20% off is on, or null when that isn't known. A cost that only fits the other way counts as well
      */
     static CostRule rule(LootTables.Floor table, ChestReading chest, Boolean discount) {
-        List<LootItem> known = new ArrayList<>();
-        boolean unknown = false;
-        for (ChestReading.ChestItem ci : chest.items()) {
-            LootItem it = ChestEvaluator.identify(table, ci);
-            String tag = ChestEvaluator.extraTag(ci);
-            if (it != null) known.add(it);
-            else if (tag == null || !GuaranteedLoot.isEssence(tag) && !GuaranteedLoot.floor(table.table()).shards().contains(tag)) unknown = true;
-        }
-        double base = table.cost(List.of()), dearest = table.cost(known), sum = table.cost(known, true);
+        ChestCosts.Drops drops = ChestCosts.drops(table, chest);
+        List<LootItem> known = drops.known();
+        double base = table.baseCost(), dearest = table.cost(known, false), sum = table.cost(known, true);
         boolean one = known.stream().filter(it -> it.chestCost() > base).count() < 2;
         double usual = Boolean.TRUE.equals(discount) ? ChestDiscount.FACTOR : 1, other = usual == 1 ? ChestDiscount.FACTOR : 1;
         for (double times : new double[]{usual, other}) {
-            if (ChestDiscount.near(chest.shownCost(), dearest * times)) return one ? CostRule.FITS : CostRule.DEAREST;
-            if (ChestDiscount.near(chest.shownCost(), sum * times)) return CostRule.SUM;
+            if (ChestCosts.same(chest.shownCost(), dearest * times)) return one ? CostRule.FITS : CostRule.DEAREST;
+            if (ChestCosts.same(chest.shownCost(), sum * times)) return CostRule.SUM;
         }
-        return unknown ? CostRule.UNKNOWN_LOOT : CostRule.NONE;
+        return drops.unknown() ? CostRule.UNKNOWN_LOOT : CostRule.NONE;
     }
 
     private static String cell(String text) {

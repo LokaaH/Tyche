@@ -38,13 +38,16 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | `/mock chest M7 NECRON_HANDLE RECOMBOBULATOR_3000` | The same with loot you choose (Tab lists it) |
 | `/mock chest F6 EMERALD [ITEM_ID ...]` | Another of the floor's chests: WOOD, GOLD, DIAMOND, EMERALD or OBSIDIAN. Works with `reward` too |
 | `/mock reward M7 [ITEM_ID ...]` | The same chest as at the end of a run, without a Croesus screen first |
-| `/mock kuudra INFERNAL [ITEM_ID ...]` | A Kuudra paid chest |
+| `/mock kuudra INFERNAL [ITEM_ID ...]` | A Kuudra paid chest. Its **Reroll Shard** button turns the Kraken Shard into another one |
 | `/mock goback on` | A reroll goes back to the run's menu, as at Croesus on Hypixel. Off, the open chest shows the new loot |
 | `/mock lag 10` | Ticks until a click in a menu does something, as over a slow connection. 0 for none |
 | `/mock gap 3` | Ticks between two items of Croesus's or Vesuvius's list, which then come one by one after it opens, the last row first. 0 to have them all at once |
 | `/mock tps 5` | Send Hypixel's pings, one for each tick of the server, only this often a second, as if it lagged. 20 for all of them |
+| `/mock milestone M7` | Your class milestone is too low for this run at Croesus, so none of its chests opens. Its menu says so from the next time it opens, as on Hypixel. `/mock milestone M7 chat` leaves that to the chat, once you try to open one, and `/mock milestone here` is for the chests of `/mock reward`. A new run ends it |
+| `/mock exact M5 3` | A new S+ run at Croesus whose chests hold exactly what a Treasure accessory of 3% gives them with every other boost. With another one saved the mod says that it read a boost wrong |
 | `/mock nokey on` | You have no Dungeon Chest Key, so Croesus refuses a run's second chest |
 | `/mock nokismet on` | You have no Kismet Feather, so a reroll is refused |
+| `/mock nowheel on` | You have no Wheel of Fate, so the **Reroll Shard** button of a Kuudra chest is refused |
 | `/mock keys 2` | Adds Dungeon Chest Keys to your inventory |
 | `/mock kuudrakeys on` | A Paid Chest needs its Kuudra Key in your inventory. Off, it opens without one, but takes one that is there |
 | `/mock kuudrakeys infernal 2` | Adds Kuudra Keys of this tier to your inventory |
@@ -101,6 +104,7 @@ The test kit jar is in the **tyche-testkit-jar** artifact of each pull request's
 | Command | What it does |
 | --- | --- |
 | `/mock boosts none`, `some` or `max` | What the boost menus show. Then run `/tyche setup` |
+| `/mock carry` | A Treasure Artifact in your inventory, where it counts like one in the bag |
 | `/accessories`, `/attributemenu`, `/pets`, `/mock community`, `/mock shop` | The boost menus |
 | `/sblevels` | Your SkyBlock level. Two menus on are the perks of the Essence Shops, at the level of `/mock boosts` |
 | `/mock bossluck hidden` | The menus call Boss Luck something else, so it can't be read. `shown` undoes it |

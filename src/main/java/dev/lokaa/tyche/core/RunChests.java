@@ -136,6 +136,10 @@ public final class RunChests {
     /** Names of the claimed chests that took a key. Once opened, a chest no longer says what it cost. */
     private final Set<String> tookKey = new HashSet<>();
 
+    /** Names of the chests that your class milestone is too low for, and whether the chat said that of the whole run. An open chest may not say it itself. */
+    private final Set<String> tooLow = new HashSet<>();
+    private boolean refused = false;
+
     /** The grade of the run's score, or null when that isn't known. */
     private String grade = null;
 
@@ -154,6 +158,29 @@ public final class RunChests {
         listed.clear();
         bought.clear();
         tookKey.clear();
+        tooLow.clear();
+        refused = false;
+    }
+
+    /** A chest's lore says that your class milestone is too low for it. */
+    public void tooLow(String chest) {
+        tooLow.add(chest);
+    }
+
+    /** The chat says that your class milestone is too low for the run's chests. */
+    void refused() {
+        refused = true;
+    }
+
+    /** Whether this chest can't be opened for that reason. It is then none to choose or to reroll. */
+    public boolean isTooLow(String chest) {
+        return refused || tooLow.contains(chest);
+    }
+
+    /** The chests of the run's menu, with each that can't be opened saying so itself. */
+    public List<CroesusProfits.Seen> withTooLow(List<CroesusProfits.Seen> listed) {
+        for (CroesusProfits.Seen c : listed) if (c.reading().tooLow()) tooLow(c.reading().title());
+        return listed.stream().map(c -> c.reading().canOpen() && isTooLow(c.reading().title()) ? new CroesusProfits.Seen(c.slot(), c.reading().withTooLow()) : c).toList();
     }
 
     public void bought(String chest) {
@@ -205,7 +232,7 @@ public final class RunChests {
     /**
      * The run as it stands.
      *
-     * @param open    its chests that aren't claimed, by name
+     * @param open    its chests that can still be claimed, by name
      * @param profits what each of them gives when it is claimed instead of another
      * @param fresh   see {@link #metrics}
      * @param claims  how many are claimed
@@ -278,7 +305,7 @@ public final class RunChests {
             if (c.reading().alreadyOpened()) claimed.add(name);
             // The button asks for a key once a chest of the run is claimed, also when the mod didn't see that happen.
             asksForKey |= c.reading().needsChestKey();
-            if (!claimed.contains(name)) open.put(name, new Chest(c.floor(), c.reading(), ChestEvaluator.evaluate(c.floor(), s, prices, c.reading())));
+            if (!claimed.contains(name) && !c.reading().tooLow() && !isTooLow(name)) open.put(name, new Chest(c.floor(), c.reading(), ChestEvaluator.evaluate(c.floor(), s, prices, c.reading())));
         }
         return new Standing(open, Math.max(claimed.size(), asksForKey ? 1 : 0), keyPrice(s, prices), grade, s, prices);
     }
@@ -286,6 +313,19 @@ public final class RunChests {
     /** The chest to use the run's reroll on, going by all that were seen, or null when none gains from it. Not whether the reroll is left. */
     public First first(Settings s, PriceBook prices) {
         return seen.isEmpty() ? null : standing(seen.values().iterator().next().floor(), null, grade, s, prices).first();
+    }
+
+    /** Whether rerolling any of them would leave a chest that pays for a key and what it has to make on top, at these prices or at any lower ones of what a reroll could bring. */
+    boolean worthKey(Settings any, PriceBook prices) {
+        if (seen.isEmpty()) return false;
+        Standing run = standing(seen.values().iterator().next().floor(), null, grade, any, prices);
+        for (Chest c : run.open().values()) {
+            if (c.reading().noRerollReason() != null || !c.known()) continue;
+            KismetCalculator.Verdict v = run.verdict(c, run.metrics(c.floor()));
+            double left = v.expectedRerollNet() - run.key();
+            if (v.kind() == KismetCalculator.Kind.KISMET && left > 0 && left >= any.keyMinProfit) return true;
+        }
+        return false;
     }
 
     /**

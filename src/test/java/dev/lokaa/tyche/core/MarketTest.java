@@ -88,19 +88,18 @@ class MarketTest {
     void bazaarDropsFollowTheInstaSellChoiceAndPayBazaarTax() {
         PriceBook book = new PriceBook();
         Settings s = new Settings().normalise();
-        s.bzTaxPct = 1;
-        s.ahTaxPct = 50;
+        s.bzTaxPct = 10;
         for (String[] at : new String[][]{{"F2", "RED_SCARF"}, {"M6", "SADAN_BROOCH"}, {"F1", "NECROMANCER_BROOCH"}, {"M1", "RED_NOSE"}}) {
             book.put(at[1], bazaarPrice(1000, 600));
             LootItem it = LootTables.floor(at[0]).item(at[1]);
             s.sellMode = Settings.SellMode.SELL_OFFER;
-            assertEquals(990, KismetCalculator.afterTax(it, s, book), 1e-6, at[1]);
+            assertEquals(900, KismetCalculator.afterTax(it, s, book), 1e-6, at[1]);
             s.sellMode = Settings.SellMode.INSTA_SELL;
-            assertEquals(594, KismetCalculator.afterTax(it, s, book), 1e-6, at[1]);
+            assertEquals(540, KismetCalculator.afterTax(it, s, book), 1e-6, at[1]);
         }
         book.put("MANDRAA", bazaarPrice(1000, 600));
         for (KuudraTables.SlotItem it : KuudraTables.tier("INFERNAL").slot1()) {
-            if (it.tag().equals("MANDRAA")) assertEquals(594, KuudraCalculator.value(it, s, book), 1e-6);
+            if (it.tag().equals("MANDRAA")) assertEquals(540, KuudraCalculator.value(it, s, book), 1e-6);
         }
     }
 
@@ -117,10 +116,6 @@ class MarketTest {
         assertEquals(100_000_000 * 0.97, KismetCalculator.afterTax(100_000_000, Market.AH, s, new PriceBook()), 1e-3);
         assertEquals(600_000_000 * 0.965, KismetCalculator.afterTax(600_000_000, Market.AH, s, new PriceBook()), 1e-3);
         assertEquals(600_000_000 * 0.9875, KismetCalculator.afterTax(600_000_000, Market.BZ, s, new PriceBook()), 1e-3);
-        s.ahTaxPct = 0.5;
-        assertEquals(500_000, KismetCalculator.afterTax(500_000, Market.AH, s, new PriceBook()), 1e-3);
-        s.ahTaxPct = 0;
-        assertEquals(600_000_000, KismetCalculator.afterTax(600_000_000, Market.AH, s, new PriceBook()), 1e-3, "0 means no tax at all");
     }
 
     /** Hypixel moves items between markets; the live price then knows better than the table. */
@@ -128,15 +123,14 @@ class MarketTest {
     void theMarketAPriceCameFromDecidesTheTax() {
         PriceBook book = new PriceBook();
         Settings s = new Settings().normalise();
-        s.bzTaxPct = 1;
-        s.ahTaxPct = 50;
+        s.bzTaxPct = 10;
         LootItem blood = LootTables.floor("M7").item("WITHER_BLOOD");
         book.putAh("WITHER_BLOOD", 1000, null, 1);
-        assertEquals(510, KismetCalculator.afterTax(blood, s, book), 1e-6);
+        assertEquals(990, KismetCalculator.afterTax(blood, s, book), 1e-6);
         LootItem handle = LootTables.floor("M7").item("NECRON_HANDLE");
         book.put("NECRON_HANDLE", bazaarPrice(1000, 600));
         book.putAh("NECRON_HANDLE", 5000, null, 1); // a late auction lookup doesn't replace the Bazaar price
         s.sellMode = Settings.SellMode.INSTA_SELL;
-        assertEquals(594, KismetCalculator.afterTax(handle, s, book), 1e-6);
+        assertEquals(540, KismetCalculator.afterTax(handle, s, book), 1e-6);
     }
 }

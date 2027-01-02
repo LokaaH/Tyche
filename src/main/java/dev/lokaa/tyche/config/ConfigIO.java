@@ -40,11 +40,9 @@ public final class ConfigIO {
     /** Lowest and highest value of the number settings that have limits. */
     private static final Map<String, double[]> LIMITS = Map.ofEntries(
             Map.entry("bzTaxPct", new double[]{0, 100}),
-            Map.entry("ahTaxPct", new double[]{0, 100}),
             Map.entry("kismetManualPrice", new double[]{0, Double.MAX_VALUE}),
             Map.entry("priceCacheMinutes", new double[]{1, Settings.MAX_CACHE_MINUTES}),
             Map.entry("keyMinProfit", new double[]{0, Double.MAX_VALUE}),
-            Map.entry("bigProfitMin", new double[]{0, Double.MAX_VALUE}),
             Map.entry("overlayScale", new double[]{0.5, 3}),
             Map.entry("trackerScale", new double[]{0.5, 3}),
             Map.entry("unclaimedScale", new double[]{0.5, 3}),

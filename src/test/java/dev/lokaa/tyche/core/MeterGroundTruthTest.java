@@ -189,7 +189,7 @@ class MeterGroundTruthTest {
             Settings s = new Settings().normalise();
             s.countEssence = false;
             s.bzTaxPct = 0;
-            s.ahTaxPct = 0;
+            s.auctionFees = false;
             for (LootItem it : floor.items()) s.manualPrices.put(it.tag(), 0.0);
             for (String shard : GuaranteedLoot.floor(drop[0]).shards()) s.manualPrices.put(shard, 0.0);
             s.manualPrices.put(floor.item(drop[1]).tag(), price);
@@ -226,22 +226,27 @@ class MeterGroundTruthTest {
         double sum = 0;
         for (Map.Entry<Long, double[]> e : sets.entrySet()) {
             if ((e.getKey() & 1L << target) == 0) continue;
-            double cost = 0;
-            for (int i = 0; i < c.ids().size(); i++) if ((e.getKey() & 1L << i) != 0) cost = Math.max(cost, floor.item(c.ids().get(i)).chestCost());
+            double cost = cost(floor, c, e.getKey());
             sum += e.getValue()[0] * Math.max(0, price - cost);
         }
         return sum;
+    }
+
+    /** Every drop adds its part. */
+    private static double cost(LootTables.Floor floor, Chest c, long set) {
+        double base = floor.baseCost(), cost = base;
+        for (int i = 0; i < c.ids().size(); i++) if ((set & 1L << i) != 0) cost += floor.item(c.ids().get(i)).chestCost() - base;
+        return cost;
     }
 
     /** Coins a run makes from these chests when it can claim another chest for {@code other} instead. */
     private static double average(LootTables.Floor floor, Chest c, Map<Long, double[]> sets, int at, double[] prices, double other) {
         double sum = 0;
         for (Map.Entry<Long, double[]> e : sets.entrySet()) {
-            double value = 0, cost = floor.cost(List.of());
+            double value = 0, cost = cost(floor, c, e.getKey());
             for (int i = 0; i < c.ids().size(); i++) {
                 if ((e.getKey() & 1L << i) == 0) continue;
                 value += prices[i];
-                cost = Math.max(cost, floor.item(c.ids().get(i)).chestCost());
             }
             sum += e.getValue()[at] * Math.max(0, value - cost - other);
         }
@@ -262,11 +267,12 @@ class MeterGroundTruthTest {
             LootTables.Floor floor = LootTables.floor(id);
             Settings s = new Settings().normalise();
             s.countEssence = false;
-            s.bzTaxPct = s.ahTaxPct = 0;
+            s.bzTaxPct = 0;
+            s.auctionFees = false;
             for (LootTables.Floor f : LootTables.tables()) if (f.id().equals(id)) for (LootItem it : f.items()) s.manualPrices.put(it.tag(), 0.0);
             for (String shard : GuaranteedLoot.floor(id).shards()) s.manualPrices.put(shard, 0.0);
             double[] prices = c.ids().stream().mapToDouble(key -> {
-                double price = random.nextDouble() * 2 * Math.max(200_000, floor.cost(List.of()));
+                double price = random.nextDouble() * 2 * Math.max(200_000, floor.baseCost());
                 s.manualPrices.put(floor.item(key).tag(), price);
                 return price;
             }).toArray();

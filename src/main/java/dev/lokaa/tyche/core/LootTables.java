@@ -37,9 +37,9 @@ public final class LootTables {
             return out;
         }
 
-        /** The same when only the dearest drop counts and the others add nothing. */
-        double cost(List<LootItem> drops) {
-            return cost(drops, false);
+        /** What every chest of the kind costs at least. */
+        double baseCost() {
+            return cost(List.of(), false);
         }
 
         /**

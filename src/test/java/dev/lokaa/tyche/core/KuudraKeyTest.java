@@ -63,6 +63,23 @@ class KuudraKeyTest {
         assertEquals(1_275_000 + 40 * 1_500 + 20_000, cost("FIERY"), 1e-6);
     }
 
+    /** The shop's own lines, and the tab list's on the Crimson Isle. */
+    @Test
+    void yourFactionsMaterialCounts() {
+        assertEquals(false, KuudraKey.mageShop(LORE));
+        assertEquals(true, KuudraKey.mageShop(List.of("Cost", "2,328,000 Coins", "Enchanted Mycelium x80", "Nether Star x2")));
+        assertNull(KuudraKey.mageShop(List.of("Cost", "2,328,000 Coins")));
+        assertEquals(true, KuudraKey.mage(List.of("Area: Crimson Isle", "", "\u00a75\u00a7lMage Reputation:", " 12,000")));
+        assertEquals(false, KuudraKey.mage(List.of("Barbarian Reputation:")));
+        assertNull(KuudraKey.mage(List.of("Area: Hub", "Reputation", "Dana: Mage Reputation: 5")));
+        livePrices();
+        s.boosts.mage = true;
+        assertEquals(2_400_000 + 80 * 2_000 + 20_000, cost("INFERNAL"), 1e-6);
+        s.boosts.mage = false;
+        assertEquals(2_400_000 + 80 * 1_000 + 20_000, cost("INFERNAL"), 1e-6);
+        assertEquals(false, s.boosts.unreadMaxed().mage, "It stays when the unread boosts are counted");
+    }
+
     @Test
     void onlyOneKeysCoinsAreTaken() {
         assertEquals("BASIC", KuudraKey.tier("Kuudra Key").id());

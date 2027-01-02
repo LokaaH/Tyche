@@ -110,6 +110,15 @@ public final class ChestDetector {
     }
 
     /**
+     * Whether this is the button that takes a Wheel of Fate to reroll the Attribute Shard in one of Kuudra's chests. It has the id of a
+     * wheel, which is a drop of these chests too, so only the name tells the two apart. It is there without a wheel in the inventory as well
+     * (Lokaa's screenshot, 2 January 2027).
+     */
+    public static boolean isShardReroll(String name) {
+        return plain(name).equalsIgnoreCase("Reroll Shard");
+    }
+
+    /**
      * @param title    the screen's title as it is
      * @param names    plain names of the items in the chest part of the menu, "" for one with a blank name
      * @param openLore lore of the "Open Reward Chest" button, read only when the title doesn't settle it

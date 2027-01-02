@@ -39,11 +39,9 @@ public final class KismetCalculator {
      * @param currentProfit      profit of the chest you are looking at
      * @param expectedRerollNet  EV after a reroll, of the fresh chest or a better other one, minus the Kismet cost
      * @param delta              expectedRerollNet minus the best profit you already have (the page's "Net EV of Rerolling")
-     * @param breakevenKismet    most a Kismet can cost before rerolling this chest stops paying
      * @param rerollUnder        reroll this chest when its profit is below this, 0 or less for never
      */
-    public record Verdict(Kind kind, double currentProfit, double expectedRerollNet, double delta,
-                          double breakevenKismet, double rerollUnder, boolean rngTargetGuaranteed) {}
+    public record Verdict(Kind kind, double currentProfit, double expectedRerollNet, double delta, double rerollUnder) {}
 
     /** What a reroll costs, or infinity while no price is known: then none is worth it, and {@link ChestVerdict} gives no verdict. */
     public static double kismetCost(Settings s, PriceBook prices) {
@@ -61,18 +59,16 @@ public final class KismetCalculator {
     /**
      * What is left of a price after the tax of the market the item sells on. The Auction House's listing fee for a BIN
      * grows with the price: 1% below 10M, 2% from there and 2.5% above 100M. Collecting costs 1% more, but only of a sale
-     * above 1M, and never leaves less than 1M (wiki, Auction House). ahTaxPct is the two together from 1M to 10M, and the
-     * steps are worked out from it here.
+     * above 1M, and never leaves less than 1M (wiki, Auction House). They are the same for everyone.
      *
      * <p>While {@link MayorTaxes} are in force the Bazaar's tax and the one for collecting are higher, but not the listing fee.
      */
     public static double afterTax(double price, Market market, Settings s, PriceBook prices) {
         double times = prices.mayorTaxes() ? MayorTaxes.TIMES : 1;
         if (market == Market.BZ) return Math.max(0, price * (1 - times * s.bzTaxPct / 100));
-        if (market != Market.AH || s.ahTaxPct <= 0) return Math.max(0, price);
-        double collectPct = Math.min(1, s.ahTaxPct);
-        double listPct = s.ahTaxPct - collectPct + (price > 100_000_000 ? 1.5 : price >= 10_000_000 ? 1 : 0);
-        double collect = Math.min(price * times * collectPct / 100, Math.max(0, price - 1_000_000));
+        if (market != Market.AH || !s.auctionFees) return Math.max(0, price);
+        double listPct = price > 100_000_000 ? 2.5 : price >= 10_000_000 ? 2 : 1;
+        double collect = Math.min(price * times / 100, Math.max(0, price - 1_000_000));
         return Math.max(0, price * (1 - listPct / 100) - collect);
     }
 
@@ -178,8 +174,7 @@ public final class KismetCalculator {
         } else {
             kind = delta > 0 ? Kind.KISMET : Kind.DONT_KISMET;
         }
-        return new Verdict(kind, currentProfit, expectedRerollNet, delta,
-                Math.max(0, fresh - have), other <= 0 || expectedRerollNet > other ? expectedRerollNet : 0, atFullMeter);
+        return new Verdict(kind, currentProfit, expectedRerollNet, delta, other <= 0 || expectedRerollNet > other ? expectedRerollNet : 0);
     }
 
     /** The panel's line about which chests to reroll. At 0 or below no chest qualifies, because a losing one can be left closed. */

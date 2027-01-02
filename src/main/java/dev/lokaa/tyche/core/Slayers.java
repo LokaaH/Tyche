@@ -1,5 +1,6 @@
 package dev.lokaa.tyche.core;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -64,9 +65,14 @@ public final class Slayers {
     }
 
     private static final Map<String, Slayer> ALL = new LinkedHashMap<>();
+    /** The drops that count as something else than themselves. */
+    private static final List<Drop> CRAFTING = new ArrayList<>();
 
     static {
-        for (Slayer s : LootData.BUNDLED.slayers()) ALL.put(s.id(), s);
+        for (Slayer s : LootData.BUNDLED.slayers()) {
+            ALL.put(s.id(), s);
+            for (Drop d : s.drops()) if (d.sold() != d.item()) CRAFTING.add(d);
+        }
     }
 
     public static Collection<Slayer> all() {
@@ -86,7 +92,7 @@ public final class Slayers {
 
     /** What a meter's drop counts as: itself, or for one that can't be sold, what it crafts. Anything that asks for its price has to ask for this. */
     public static LootItem sold(LootItem it) {
-        for (Slayer s : ALL.values()) for (Drop d : s.drops()) if (d.item().equals(it)) return d.sold();
+        for (Drop d : CRAFTING) if (d.item().equals(it)) return d.sold();
         return it;
     }
 

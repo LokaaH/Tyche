@@ -176,6 +176,11 @@ final class Boosts {
         show(player, paged(player, "Accessory Bag", page, Boosts::accessories), page, items, accessory("VACCINE_TALISMAN", "Vaccine Talisman"));
     }
 
+    /** A Treasure Artifact in the inventory, where it works like one in the bag. */
+    static void carry(ServerPlayer player) {
+        player.getInventory().add(accessory("TREASURE_ARTIFACT", "Treasure Artifact"));
+    }
+
     private static ItemStack accessory(String id, String name) {
         return MockItem.withId(MockItem.of("player_head", name, ChatFormatting.GREEN), id);
     }
@@ -237,7 +242,8 @@ final class Boosts {
         items.add(MockItem.of("bone", page == 1 ? "[Lvl 100] Bee" : "[Lvl 100] Lion", ChatFormatting.GOLD, "Foraging Pet"));
         if (page == 2 && state(player).level != Level.NONE) {
             int level = state(player).level == Level.MAX ? 100 : 60;
-            items.add(MockItem.of("magma_cream", "[Lvl " + level + "] Kuudra", ChatFormatting.GOLD, "Combat Pet", "", "Crimson",
+            String star = level == 100 ? "\u2b50 " : ""; // a favourite's
+            items.add(MockItem.of("magma_cream", star + "[Lvl " + level + "] Kuudra", ChatFormatting.GOLD, "Combat Pet", "", "Crimson",
                     "Grants " + level / 5 + "% extra Crimson", "Essence."));
         }
         show(player, paged(player, "Pets", page, Boosts::pets), page, items, MockItem.of("egg", "[Lvl 1] Chicken", ChatFormatting.WHITE, "Farming Pet"));

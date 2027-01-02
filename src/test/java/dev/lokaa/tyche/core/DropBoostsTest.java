@@ -283,6 +283,43 @@ class DropBoostsTest {
         assertEquals(1.05, boosts.dyeOdds(), 1e-12);
     }
 
+    /** An accessory works in the inventory too, such as one that was taken out of the bag. */
+    @Test
+    void accessoriesInTheInventoryCount() {
+        List<MenuItem> bag = List.of(new MenuItem(10, "SPEED_TALISMAN", "Speed Talisman", List.of()));
+        BoostReader.Menu open = new BoostReader.Menu(1, "(1/1) Accessory Bag", 54, bag);
+        List<String> carried = List.of("KISMET_FEATHER", "TREASURE_RING", "FOUR_LEAF_CLOVER");
+        reader.read(open, carried, boosts, 0, 0);
+        assertNull(boosts.treasurePct, "a better one may still come");
+        assertEquals(true, boosts.fourLeafClover);
+        assertNull(reader.read(open, carried, boosts, 0, BoostReader.LOADED_MS).clickNext());
+        assertEquals(2, boosts.treasurePct);
+        assertEquals(false, boosts.bucketOfDye);
+        // In no other menu: the Attribute Menu doesn't say anything about them.
+        DropBoosts others = new DropBoosts();
+        reader.read(new BoostReader.Menu(2, "Attribute Menu", 54, bag), carried, others, 0, 5000);
+        assertNull(others.fourLeafClover);
+    }
+
+    /** Older runs at Croesus may have had the boost that was saved before, and a new reading may be doubted again. */
+    @Test
+    void aChangedBoostIsNotedWithItsTime() {
+        read("Undead Essence Shop", List.of(item("Boss Luck III")), boosts);
+        long first = boosts.qualitySince;
+        assertEquals(now, first + BoostReader.LOADED_MS, "it was there at the first look");
+        boosts.qualityDoubted = true;
+        now += 10_000;
+        read("Undead Essence Shop", List.of(item("Boss Luck III")), boosts);
+        assertEquals(first, boosts.qualitySince);
+        assertTrue(boosts.qualityDoubted, "the same as before");
+        read("Pets", List.of(item("[Lvl 100] Bee")), boosts);
+        assertEquals(first, boosts.qualitySince, "the pet changes no dungeon chest");
+        now += 10_000;
+        read("Undead Essence Shop", List.of(item("Boss Luck IV")), boosts);
+        assertEquals(now, boosts.qualitySince + BoostReader.LOADED_MS);
+        assertFalse(boosts.qualityDoubted);
+    }
+
     /** Boosts that an older version read stay, and only say that the ones for dyes are missing. */
     @Test
     void dyeBoostsThatWereNeverReadUndoNothing() {
@@ -547,6 +584,20 @@ class DropBoostsTest {
         assertEquals("Next Page", read("(1/2) Pets", List.of(item("[Lvl 100] Bee")), boosts).clickNext());
         read("(2/2) Pets", List.of(item("[Lvl 80] Kuudra", "Crimson", "Grants 16% extra Crimson Essence.")), boosts);
         assertEquals(16, boosts.kuudraPetPct);
+    }
+
+    /** A favourite has a star before its name, as in Lokaa's menu on 2 January 2027, and a skin one after it. */
+    @Test
+    void aFavouriteKuudraPetCountsToo() {
+        for (String name : List.of("\u2605 [Lvl 100] Kuudra", "\u2b50 [Lvl 100] Kuudra", "\u00a7e\u2b50 \u00a77[Lvl 100] \u00a76Kuudra", "\u2b50 [Lvl 100] Kuudra \u2726")) {
+            DropBoosts b = new DropBoosts();
+            reader.restart();
+            read("Pets", List.of(item("\u2b50 [Lvl 100] Bee"), item(BoostReader.plain(name), "Combat Pet", "", "Crimson", "Grants 20% extra Crimson Essence.")), b);
+            assertEquals(20, b.kuudraPetPct, name);
+        }
+        reader.restart();
+        read("Pets", List.of(item("\u2b50 [Lvl 100] Kuudra Follower", "Grants 20% extra Crimson Essence.")), boosts);
+        assertEquals(0, boosts.kuudraPetPct, "another pet");
     }
 
     @Test

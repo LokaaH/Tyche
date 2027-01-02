@@ -27,7 +27,8 @@ class KuudraVerdictTest {
     /** Every rolled drop is worth 1M, apart from the two that the chests here hold. */
     @BeforeEach
     void setPrices() {
-        s.bzTaxPct = s.ahTaxPct = 0;
+        s.bzTaxPct = 0;
+        s.auctionFees = false;
         for (KuudraTables.Tier tier : KuudraTables.all().values()) {
             for (List<KuudraTables.SlotItem> slot : List.of(tier.slot1(), tier.slot2())) {
                 for (KuudraTables.SlotItem it : slot) price(it.tag(), 1_000_000);
@@ -87,6 +88,19 @@ class KuudraVerdictTest {
         assertEquals(low.rerollEv(), high.rerollEv(), 1e-6, "what this chest holds says nothing about a fresh one");
         assertEquals(low.current() + 210_000, high.current(), 1e-6);
         assertEquals(low.delta() - 210_000, high.delta(), 1e-6);
+    }
+
+    /** A Wheel of Fate turned the Kraken Shard into another one, so this chest has none, and a fresh one still does. */
+    @Test
+    void aShardFromAWheelTakesThePlaceOfTheKrakenShard() {
+        price("SHARD_TAURUS", 900_000);
+        List<ChestReading.ChestItem> items = new ArrayList<>(poor().items());
+        items.set(4, item("ATTRIBUTE_SHARD", "Taurus Shard", 1));
+        Result before = look(poor(), null), after = look(new ChestReading(ChestDetector.PAID, items, null, false, true, false, false, poor().openLore()), null);
+        assertEquals(before.current() - 200_000 + 900_000, after.current(), 1e-6);
+        assertEquals(before.freshGuaranteed(), after.freshGuaranteed(), 1e-6);
+        assertEquals(before.rerollEv(), after.rerollEv(), 1e-6);
+        assertEquals(before.guaranteedShown(), after.guaranteedShown(), "Nothing of it is from the table");
     }
 
     /** With the pet bonus already in the number, a fresh chest has it as well. */

@@ -42,8 +42,8 @@ public final class KuudraProfits {
                 rows.add(new CroesusProfits.Row(name, c.slot(), CroesusProfits.State.OPENED, 0, false));
                 continue;
             }
-            if (claimed) {
-                rows.add(new CroesusProfits.Row(name, c.slot(), CroesusProfits.State.GONE, 0, false));
+            if (claimed || chest.tooLow()) {
+                rows.add(new CroesusProfits.Row(name, c.slot(), claimed ? CroesusProfits.State.GONE : CroesusProfits.State.LOCKED, 0, false));
                 continue;
             }
             Set<String> tags = tags(chest, s);
@@ -95,7 +95,7 @@ public final class KuudraProfits {
     public static Set<String> tags(Collection<CroesusProfits.Seen> chests, Settings s) {
         Set<String> out = new TreeSet<>();
         if (claimed(chests)) return out;
-        for (CroesusProfits.Seen c : chests) out.addAll(tags(c.reading(), s));
+        for (CroesusProfits.Seen c : chests) if (c.reading().canOpen()) out.addAll(tags(c.reading(), s));
         return out;
     }
 

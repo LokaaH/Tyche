@@ -31,7 +31,7 @@ final class AveragePrices {
     /** Bazaar drops on offer for less than this many coins count at that price, without a look at the week's median. */
     static final double CHECK_FROM = PriceBook.CHECK_FROM;
     /** A median that can move what a fresh chest is worth by less than this many coins isn't worth a place before others. */
-    private static final double MATTERS = 5_000;
+    static final double MATTERS = 5_000;
     /** A week's average hardly moves in this time. */
     static final long TTL_MS = 6 * 60 * 60_000L;
 
@@ -185,10 +185,11 @@ final class AveragePrices {
 
     /** Looks at sales of clean items first: chests don't drop ones with stars or enchantments, which sell for more. */
     private Sold sold(Settings s, String tag) throws Exception {
-        String rarity = Coflnet.rarity(tag);
-        String filter = rarity == null ? "" : "Rarity=" + rarity;
+        String filter = Coflnet.filter(tag);
         Supplier<Need> need = () -> queue.need(tag);
         String url = s.coflBaseUrl + "/item/price/" + Coflnet.id(tag) + "/analysis";
+        // A rune's level is the kind of thing that Coflnet's clean items don't have.
+        if (tag.startsWith("RUNE_")) return readSold(coflnet.ask(url + "?" + filter, need));
         Sold clean = readSold(coflnet.ask(url + "?" + (filter.isEmpty() ? "" : filter + "&") + "Clean=yes", need));
         if (clean.median() > 0 && !tooFew(tag, clean)) return clean;
         if (CostlyDrops.dye(tag)) {

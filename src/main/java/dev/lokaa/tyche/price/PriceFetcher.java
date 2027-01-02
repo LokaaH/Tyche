@@ -432,6 +432,19 @@ public final class PriceFetcher {
         averages.refreshNeeded(s, ah);
     }
 
+    /**
+     * The same for what the open list of runs shows a colour by. What can move that and has no price yet, or one too old, comes before what nobody
+     * waits for, as if a chest of those floors was open.
+     */
+    public void loadShown(Settings s, Collection<String> tags) {
+        loadAhead(s, List.of(), tags);
+        for (String tag : tags) {
+            PriceBook.Entry e = book.get(tag);
+            if ((e == null || !current(e)) && auctions.weight(tag) >= AveragePrices.MATTERS) auctions.queue.need(tag, Need.SOON);
+        }
+        averages.soon(tags);
+    }
+
     /** Looks up what somebody waits for now, before anything that {@link #loadAhead} still has in the queue. */
     private void wanted(Settings s, Set<String> ah, Set<String> bz, boolean force) {
         refresh(s, ah, bz, force, cacheMs(s));

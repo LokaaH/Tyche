@@ -1,6 +1,5 @@
 package dev.lokaa.tyche.core;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -41,7 +40,7 @@ public final class ProfitTracker {
     /** The run whose chests are open at Croesus, or null. */
     private Run visit = null;
     private String pickedFloor = null;
-    private final SeenChests chests = new SeenChests(ProfitTracker::showsCost, this::rerolled);
+    private final SeenChests chests = new SeenChests(ProfitTracker::showsCost);
     private boolean kuudra = false;
     private final StackedLines lines = new StackedLines();
     private final DoubleOrNothing helmet;
@@ -193,16 +192,6 @@ public final class ProfitTracker {
         if (chests.look(chest, reading, menu, this::here)) countRerolls(chests.current().run);
     }
 
-    /** Whether the run's menu can tell what a reroll changed. */
-    public boolean unjudged() {
-        return chests.unjudged();
-    }
-
-    /** The run's menu at Croesus lists this chest. */
-    public void listed(String chest, ChestReading reading) {
-        chests.listed(chest, reading);
-    }
-
     /** A second chest that is free otherwise shows only the key. */
     private static boolean showsCost(ChestReading r) {
         return r.shownCost() != null || r.needsChestKey();
@@ -249,26 +238,6 @@ public final class ProfitTracker {
         }
     }
 
-    /** A chest was seen before and after its reroll. */
-    private void rerolled(Chest c, ChestReading before, ChestReading after) {
-        if (!counts(c.run)) return;
-        TrackerStats.Side was = side(c, before), is = side(c, after);
-        if (was != null && is != null) counts.swap(key(c.run.floor), was, is, null);
-    }
-
-    /** What a chest held and cost, or null when something in it or its cost can't be told. */
-    private static TrackerStats.Side side(Chest c, ChestReading r) {
-        if (!showsCost(r)) return null;
-        List<TrackerStats.Part> parts = new ArrayList<>();
-        for (ChestReading.ChestItem i : r.items()) {
-            String tag = TrackerPrices.tag(i, c.run.floor, c.name);
-            if (tag == null) return null;
-            parts.add(new TrackerStats.Part(Kind.LOOT, tag, ChestEvaluator.count(i)));
-        }
-        if (r.needsChestKey()) parts.add(new TrackerStats.Part(Kind.KEY, TrackerPrices.CHEST_KEY, 1));
-        return new TrackerStats.Side(parts, r.shownCost() == null ? 0 : r.shownCost());
-    }
-
     private void buy(String name) {
         Chest c = chests.get(name);
         boolean open = c != null && !c.bought;
@@ -284,7 +253,6 @@ public final class ProfitTracker {
             }
         }
         run.bought.add(name);
-        if (open) chests.judge(c);
         // Without having seen a Croesus chest's cost, it could be either.
         boolean second = open && c.seen() ? c.lastSeen().needsChestKey() : run.croesus;
         counts.run(run, key(run.floor), !second);

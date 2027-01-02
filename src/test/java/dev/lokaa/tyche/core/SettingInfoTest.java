@@ -116,7 +116,7 @@ class SettingInfoTest {
             assertNull(i.idle(s), i.field() + " does nothing from the start");
         }
         s.enabled = false;
-        for (String f : List.of("blockRerolls", "kismetCount", "croesusProfits", "croesusRuns", "croesusKeys", "keyMinProfit", "bigProfitMin", "markOpen", "markProfit", "markDone")) {
+        for (String f : List.of("blockRerolls", "kismetCount", "croesusProfits", "croesusRuns", "croesusKeys", "keyMinProfit", "markOpen", "markDone")) {
             SettingInfo.Idle idle = SettingInfo.of(f).idle(s);
             assertEquals("enabled", idle.by(), f);
             assertTrue(idle.why().contains(SettingInfo.of("enabled").label()), idle.why());
@@ -125,13 +125,8 @@ class SettingInfoTest {
         for (String f : List.of("croesusCounter", "unclaimedShown", "rngMessages", "trackerShown")) assertNull(SettingInfo.of(f).idle(s), f);
         s.enabled = true;
         s.croesusRuns = false;
-        for (String f : List.of("bigProfitMin", "markProfit", "markDone")) assertEquals("croesusRuns", SettingInfo.of(f).idle(s).by(), f);
+        assertEquals("croesusRuns", SettingInfo.of("markDone").idle(s).by());
         assertNull(SettingInfo.of("markKey").idle(s));
-        s.croesusRuns = true;
-        s.bigProfitMin = 0;
-        assertEquals("bigProfitMin", SettingInfo.of("markProfit").idle(s).by());
-        for (String f : List.of("bigProfitMin", "markDone")) assertNull(SettingInfo.of(f).idle(s), f);
-        s.bigProfitMin = 10_000_000;
         s.croesusKeys = false;
         for (String f : List.of("markKey", "keyMinProfit")) assertEquals("croesusKeys", SettingInfo.of(f).idle(s).by(), f);
         s.croesusKeys = true;
@@ -164,6 +159,19 @@ class SettingInfoTest {
         assertEquals(MenuCategory.PRICES, SettingInfo.of("kuudraArmour").category());
         assertEquals("Loot", SettingInfo.of("kuudraArmour").section());
         assertTrue(SettingInfo.of("kuudraArmour").words().contains("loot value"));
+    }
+
+    /** Switches come before how large a thing is and where, and a setting after those that it is about. */
+    @Test
+    void theOrderOnThePages() {
+        assertEquals(List.of("blockRerolls", "kismetCount", "panelDetails", "croesusProfits", "overlayPosition", "overlayScale"), under(MenuCategory.CROESUS, "Reward chests"));
+        assertEquals(List.of("kismetMode", "kismetManualPrice"), under(MenuCategory.PRICES, "Kismet Feather"));
+        assertEquals(List.of("rngMessages", "rngDropAlert", "rngAlerts"), under(MenuCategory.RNG_METER, "Messages"));
+        assertEquals(List.of("priceCacheMinutes", "bazaarUrl", "electionUrl", "coflBaseUrl"), under(MenuCategory.ADVANCED, "Price sources"));
+    }
+
+    private static List<String> under(MenuCategory category, String section) {
+        return SettingInfo.list(ConfigIO.settableFields()).stream().filter(i -> i.category() == category && i.section().equals(section)).map(SettingInfo::field).toList();
     }
 
     @Test

@@ -129,12 +129,4 @@ public final class ChestQuality {
         t.setPriority(Thread.MIN_PRIORITY);
         t.start();
     }
-
-    /** What to multiply the table's "no bonuses" chance of an item with. */
-    static double multiplier(LootTables.Floor floor, LootItem item, int quality) {
-        Double plain = ChestRolls.chances(floor.table(), ChestRolls.floor(floor.table()).plainQuality()).get(item.key());
-        Double yours = ChestRolls.chances(floor.table(), quality).get(item.key());
-        // Dyes are rolled separately and don't depend on quality.
-        return plain == null || yours == null ? 1 : yours / plain;
-    }
 }

@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.ChestMenu;
 
@@ -134,22 +133,6 @@ public final class UnclaimedWidget {
         if (!AT.press(mx, my, button)) return false;
         AT.grab(mx, my, button);
         return true;
-    }
-
-    public static boolean onRelease(int button) {
-        return AT.release(button);
-    }
-
-    public static boolean onKeyPress(KeyEvent key) {
-        return AT.press(key);
-    }
-
-    public static boolean onKeyRelease(KeyEvent key) {
-        return AT.release(key);
-    }
-
-    public static boolean onScroll(double mx, double my, double amount) {
-        return AT.scroll(mx, my, amount);
     }
 
     /** The screen it took clicks on is gone. */

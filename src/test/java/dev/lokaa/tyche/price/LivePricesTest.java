@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @Tag("live")
 class LivePricesTest {
 
-    /** The ways the mod asks Coflnet: with and without a rarity, for sales, for a dye's month and for the Bazaar's week. */
+    /** The ways the mod asks Coflnet: with and without a rarity or a rune's level, for sales, for a dye's month and for the Bazaar's week. */
     @Test
     void understandsCoflnet() throws Exception {
         Settings s = new Settings();
@@ -26,7 +26,7 @@ class LivePricesTest {
         Coflnet coflnet = new Coflnet(new Site());
         AuctionPrices listings = new AuctionPrices(book, coflnet, (settings, tag) -> {}, problems::add);
         AveragePrices averages = new AveragePrices(book, coflnet, listings.queue, () -> 60_000, (settings, tag) -> {}, problems::add);
-        List<String> listed = List.of("NECRON_HANDLE", "PET_SPIRIT"), sold = List.of("NECRON_HANDLE", "DYE_NECRON", "RECOMBOBULATOR_3000");
+        List<String> listed = List.of("NECRON_HANDLE", "PET_SPIRIT", "RUNE_BITE"), sold = List.of("NECRON_HANDLE", "DYE_NECRON", "RUNE_ZOMBIE_SLAYER", "RUNE_SOULTWIST", "RECOMBOBULATOR_3000");
         for (String tag : listed) listings.queue.add(s, tag);
         for (String tag : sold) averages.refresh(s, tag, tag.equals("RECOMBOBULATOR_3000"), 0);
 

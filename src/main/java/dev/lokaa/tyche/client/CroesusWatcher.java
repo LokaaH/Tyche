@@ -7,14 +7,12 @@ import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.CroesusEntry;
 import dev.lokaa.tyche.core.CroesusProfits;
 import dev.lokaa.tyche.core.CroesusRuns;
+import dev.lokaa.tyche.core.Milestone;
 import dev.lokaa.tyche.core.TrackerText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.Identifier;
 
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -50,13 +48,7 @@ final class CroesusWatcher {
         Store saved = JsonFile.read(file, GSON, Store.class, CroesusWatcher::check);
         if (saved != null) store = saved;
 
-        // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "croesus");
-        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
-        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
-            if (!overlay) onChat(message.getString());
-            return true;
-        });
+        Chat.hear("croesus", message -> onChat(message.getString()));
         ClientTickEvents.END_CLIENT_TICK.register(CroesusWatcher::tick);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> save());
     }
@@ -112,11 +104,7 @@ final class CroesusWatcher {
             changed |= runs().saw(floor, c.reading());
             ChestLogger.see(c.reading());
         }
-    }
-
-    /** The chests that a Kuudra run's menu lists. */
-    static void sawKuudraChests(String tier, List<CroesusProfits.Seen> chests) {
-        for (CroesusProfits.Seen c : chests) changed |= runs().saw(tier, c.reading());
+        BoostWarning.look(runs().open(), floor, chests);
     }
 
     /** An open reward chest. Looked at several times a second, so also after a reroll. */
@@ -135,6 +123,8 @@ final class CroesusWatcher {
             String title = screen == null ? "" : screen.getTitle().getString();
             runs().rerolled(TrackerText.isKuudraChest(title) ? TrackerText.kuudraChest(title) : TrackerText.chest(title));
             changed = true;
+        } else if (Milestone.refused(line)) {
+            changed |= runs().refused();
         } else if (CroesusEntry.finishesKuudra(line)) {
             finished(CroesusEntry.kuudraTier(TycheClient.sidebar()), null, null);
         }

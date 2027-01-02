@@ -12,19 +12,21 @@ import java.util.regex.Pattern;
  * @param coins  coins to pay, or null when the lore names no price
  * @param key    it also takes a Dungeon Chest Key
  * @param opened it was opened already
+ * @param tooLow your class milestone is too low for it, see {@link Milestone}
  */
-public record OpenCost(Double coins, boolean key, boolean opened) {
+public record OpenCost(Double coins, boolean key, boolean opened, boolean tooLow) {
 
     private static final Pattern COINS = Pattern.compile("^([\\d,]+)\\s+Coins?$", Pattern.CASE_INSENSITIVE);
 
     /** @param lore plain lore lines */
     public static OpenCost read(List<String> lore) {
-        boolean afterCost = false, key = false, opened = false;
+        boolean afterCost = false, key = false, opened = false, tooLow = false;
         Double first = null, costed = null;
         for (String line : lore) {
             String l = line.trim();
             String ll = l.toLowerCase(Locale.ROOT);
             if (ll.contains("already opened") || ll.contains("already claimed")) opened = true;
+            if (Milestone.inLore(l)) tooLow = true;
             if (ll.contains("dungeon chest key")) key = true;
             if (ll.equals("cost") || ll.startsWith("cost:")) {
                 afterCost = true;
@@ -39,6 +41,6 @@ public record OpenCost(Double coins, boolean key, boolean opened) {
             if (first == null) first = v;
             if (afterCost && costed == null) costed = v;
         }
-        return new OpenCost(costed != null ? costed : first, key, opened);
+        return new OpenCost(costed != null ? costed : first, key, opened, tooLow);
     }
 }

@@ -3,11 +3,9 @@ package dev.lokaa.tyche.client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.lokaa.tyche.config.JsonFile;
-import dev.lokaa.tyche.core.ChestDetector;
 import dev.lokaa.tyche.core.ChestReading;
 import dev.lokaa.tyche.core.CroesusEntry;
-import dev.lokaa.tyche.core.CroesusProfits;
-import dev.lokaa.tyche.core.KuudraProfits;
+import dev.lokaa.tyche.core.KuudraKey;
 import dev.lokaa.tyche.core.KuudraTracker;
 import dev.lokaa.tyche.core.Place;
 import dev.lokaa.tyche.core.PricesAhead;
@@ -18,14 +16,11 @@ import dev.lokaa.tyche.core.TrackerStats;
 import dev.lokaa.tyche.core.TrackerSwitch;
 import dev.lokaa.tyche.core.TrackerText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 
@@ -70,13 +65,7 @@ public final class TrackerWatcher {
         kuudra = new KuudraTracker(savedKuudra == null ? new KuudraTracker.Store() : savedKuudra, RngMeterTracker::profileKey, TycheClient::settings,
                 TycheClient.book(), tag -> TycheClient.prices().medianLoading(offers(), tag), System::currentTimeMillis, TrackerWatcher::saveKuudra);
 
-        // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "tracker");
-        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
-        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
-            if (!overlay) onChat(message.getString());
-            return true;
-        });
+        Chat.hear("tracker", message -> onChat(message.getString()));
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof AbstractContainerScreen<?> container && container.getMenu() instanceof ChestMenu) opened(container);
         });
@@ -183,16 +172,8 @@ public final class TrackerWatcher {
             kuudra.list();
         } else if (TrackerText.kuudraRun(title) != null) {
             kuudra.runMenu(TrackerText.kuudraRun(title));
-            ScreenEvents.afterTick(screen).register(s -> {
-                if (!kuudra.unjudged()) return;
-                for (CroesusProfits.Seen c : CroesusScreen.kuudraChests(screen)) if (c.reading().title().equals(ChestDetector.PAID)) kuudra.listedPaid(c.reading());
-            });
         } else if (TrackerText.isCroesusRun(title)) {
             tracker.croesusRun(TrackerText.runFloor(title));
-            ScreenEvents.afterTick(screen).register(s -> {
-                if (!tracker.unjudged()) return;
-                for (CroesusProfits.Seen c : CroesusScreen.chests(screen)) tracker.listed(c.reading().title(), c.reading());
-            });
         } else if (isChest(title)) {
             kuudra.opened(TrackerText.isKuudraChest(title));
             if (TrackerText.isKuudraChest(title)) tracker.kuudraChest();
@@ -218,7 +199,6 @@ public final class TrackerWatcher {
             ChestReading reading = ChestScanner.read(container, which + " Chest");
             if (!reading.openLore().isEmpty()) rewardChest = screen;
             kuudra.look(which, reading, container.getMenu());
-            CroesusWatcher.sawChest(reading);
             ChestLogger.see(reading);
         }
         if (chest == null) return;
@@ -242,11 +222,10 @@ public final class TrackerWatcher {
             CroesusScreen.picked(screen, screen.getMenu().slots.get(slot));
         } else {
             look(screen); // what is in the chest when it is bought or rerolled
-            boolean kuudraRun = ChestScanner.isKuudraRun(screen);
-            if (kuudraRun) kuudra.freeChest(KuudraProfits.free(CroesusScreen.kuudraChests(screen)));
             CroesusScreen.clicked(screen);
-            if (kuudraRun || TrackerText.isCroesusRun(screen.getTitle().getString())) CroesusScreen.taking(screen, screen.getMenu().slots.get(slot));
+            if (ChestScanner.isKuudraRun(screen) || TrackerText.isCroesusRun(screen.getTitle().getString())) CroesusScreen.taking(screen, screen.getMenu().slots.get(slot));
             ChestLogger.close();
+            if (ChestScanner.isShardRerollSlot(screen, slot) && TrackerText.isKuudraChest(screen.getTitle().getString())) kuudra.wheelClicked();
             if (!ChestScanner.isRerollSlot(screen, slot)) return;
             if (TrackerText.isKuudraChest(screen.getTitle().getString())) kuudra.rerollClicked();
             else if (TrackerText.chest(screen.getTitle().getString()) != null) tracker.rerollClicked();
@@ -279,6 +258,7 @@ public final class TrackerWatcher {
         skull = skyBlock && TrackerText.inForgottenSkull(sidebar);
         place = PLACE.look(mc.level, sidebar, tabList, System.currentTimeMillis());
         CroesusWatcher.tabList(tabList);
+        if (skyBlock) ChestScanner.setMage(KuudraKey.mage(tabList));
         TrackerText.Area area = TrackerText.area(sidebar);
         if (SERVER.sidebar(area)) {
             tracker.worldChanged();

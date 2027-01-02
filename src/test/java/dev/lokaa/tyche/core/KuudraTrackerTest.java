@@ -39,7 +39,8 @@ class KuudraTrackerTest {
 
     @BeforeEach
     void setUp() {
-        settings.bzTaxPct = settings.ahTaxPct = 0;
+        settings.bzTaxPct = 0;
+        settings.auctionFees = false;
         price("ESSENCE_CRIMSON", 1_000);
         price("KUUDRA_TEETH", 10_000);
         price("SHARD_KRAKEN", 200_000);
@@ -152,6 +153,85 @@ class KuudraTrackerTest {
         for (String other : List.of("Kuudra - Infernal Keys", "Kuudra", "Kuudra - Tier", "Catacombs - Floor VII", "Vesuvius")) assertNull(TrackerText.kuudraRun(other), other);
         assertTrue(TrackerText.inForgottenSkull(List.of("Late Winter 3rd", " \u23e3 Forgotten Skull")));
         assertFalse(TrackerText.inForgottenSkull(List.of(" \u23e3 Kuudra's Hollow (T5)", " \u23e3 Dungeon Hub")));
+    }
+
+    // ---- the Wheel of Fate ----
+
+    private static ChestReading withShard(ChestReading r, String shard) {
+        List<ChestItem> items = new ArrayList<>(r.items());
+        items.set(items.size() - 1, item(shard, 1));
+        return new ChestReading(r.title(), items, null, false, r.rerollButton(), r.alreadyRerolled(), false, r.openLore());
+    }
+
+    @Test
+    void aWheelCountsOnceTheShardHasChanged() {
+        price("SHARD_TAURUS", 900_000);
+        price("WHEEL_OF_FATE", 400_000);
+        fight();
+        Object menu = new Object();
+        open("Paid", GOOD, menu);
+        tracker.wheelClicked();
+        for (int i = 0; i < 5; i++) tracker.look("Paid", GOOD, menu);
+        // The new shard comes after the old one is gone.
+        List<ChestItem> gone = GOOD.items().subList(0, GOOD.items().size() - 1);
+        tracker.look("Paid", new ChestReading(GOOD.title(), gone, null, false, true, false, false, GOOD.openLore()), menu);
+        assertEquals(0, session().wheels, "Hypixel may have refused it");
+        ChestReading better = withShard(GOOD, "SHARD_TAURUS");
+        // The menu may be opened anew for it.
+        Object next = new Object();
+        for (int i = 0; i < 5; i++) tracker.look("Paid", better, next);
+        assertEquals(400_000, session().wheels);
+        assertEquals(400_000, lifetime().wheels);
+        tracker.chat(PAID_LINE);
+        expect(1, 1, 0, GOOD_PROFIT - 200_000 + 900_000 - 400_000);
+        restart();
+        assertEquals(400_000, lifetime().wheels);
+    }
+
+    @Test
+    void onlyAClickOnTheButtonCountsAWheel() {
+        price("SHARD_TAURUS", 900_000);
+        price("WHEEL_OF_FATE", 400_000);
+        // Another run's chest holds another shard.
+        vesuvius("INFERNAL");
+        open("Paid", GOOD, new Object());
+        tracker.wheelClicked();
+        vesuvius("INFERNAL");
+        open("Paid", withShard(GOOD, "SHARD_TAURUS"), new Object());
+        assertEquals(0, session().wheels);
+        // A Kismet changes the shards as well.
+        vesuvius("INFERNAL");
+        Object menu = new Object();
+        open("Paid", GOOD, menu);
+        tracker.wheelClicked();
+        tracker.rerollClicked();
+        tracker.chat(KISMET_LINE);
+        tracker.look("Paid", withShard(REROLLED, "SHARD_TAURUS"), menu);
+        assertEquals(0, session().wheels);
+        assertEquals(1, session().rerolls);
+        // And one that was refused says nothing about what comes later.
+        vesuvius("INFERNAL");
+        open("Paid", GOOD, menu = new Object());
+        tracker.wheelClicked();
+        now += 11_000;
+        tracker.look("Paid", withShard(GOOD, "SHARD_TAURUS"), menu);
+        assertEquals(0, session().wheels);
+    }
+
+    @Test
+    void aWheelWithoutAPriceWaitsForOne() {
+        price("SHARD_TAURUS", 900_000);
+        fight();
+        Object menu = new Object();
+        open("Paid", GOOD, menu);
+        tracker.wheelClicked();
+        tracker.look("Paid", withShard(GOOD, "SHARD_TAURUS"), menu);
+        assertEquals(1, session().missing);
+        assertTrue(tracker.lootTags().contains("WHEEL_OF_FATE"));
+        price("WHEEL_OF_FATE", 400_000);
+        tracker.fillPrices();
+        assertEquals(0, session().missing);
+        assertEquals(400_000, session().wheels);
     }
 
     // ---- claiming ----
@@ -275,20 +355,6 @@ class KuudraTrackerTest {
         expect(0, 0, 1, -KISMET);
         tracker.chat(PAID_LINE);
         expect(1, 1, 1, REROLLED_PROFIT - KISMET);
-    }
-
-    /** Vesuvius goes back to the run's menu after a reroll. */
-    @Test
-    void theRunsMenuShowsWhatARerollGained() {
-        vesuvius("INFERNAL");
-        open("Paid", GOOD, new Object());
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        assertTrue(tracker.unjudged());
-        tracker.runMenu("INFERNAL");
-        tracker.listedPaid(REROLLED);
-        assertFalse(tracker.unjudged());
-        assertEquals(1, session().judged);
     }
 
     /** The feather changes and no line comes, or the line comes late. */
@@ -417,18 +483,10 @@ class KuudraTrackerTest {
         tracker.fillPrices();
         profile = "me/apple";
         expect(1, 1, 1, REROLLED_PROFIT - KISMET);
-        // The reroll waits for the last thing the chest held before it, and for the profile whose key it is.
-        assertEquals(0, session().judged);
-        assertTrue(tracker.waiting());
-        price("ENCHANTMENT_STRONG_MANA_5", 2_500_000);
-        tracker.fillPrices();
-        assertEquals(REROLLED_PROFIT - GOOD_PROFIT - KISMET, session().gained);
         // It stays as it was counted, whatever happens to the prices.
         price("AURORA_BOOTS", 9e9);
         tracker.fillPrices();
         expect(1, 1, 1, REROLLED_PROFIT - KISMET);
-        assertEquals(1, session().judged);
-        assertEquals(REROLLED_PROFIT - GOOD_PROFIT - KISMET, session().gained);
         assertFalse(tracker.waiting());
     }
 
@@ -512,7 +570,7 @@ class KuudraTrackerTest {
             String name = names[i++];
             for (int n = 0; n < 1000; n++) {
                 settings.bzTaxPct = random.nextInt(3) * 0.5;
-                settings.ahTaxPct = random.nextInt(4);
+                settings.auctionFees = random.nextBoolean();
                 settings.sellMode = random.nextBoolean() ? Settings.SellMode.SELL_OFFER : Settings.SellMode.INSTA_SELL;
                 settings.kuudraMandible = random.nextBoolean();
                 settings.boosts.kuudraPetPct = random.nextInt(21) * 1.0;
@@ -768,77 +826,6 @@ class KuudraTrackerTest {
         tracker.opened(true);
         tracker.chat(KISMET_LINE + " (x7)");
         assertEquals(6, tracker.view().rerolls);
-    }
-
-    @Test
-    void aRerollIsWorthWhatThePaidChestGained() {
-        vesuvius("Infernal");
-        Object menu = new Object();
-        open("Paid", GOOD, menu);
-        tracker.rerollClicked();
-        open("Paid", REROLLED, menu);
-        tracker.chat(KISMET_LINE);
-        for (int i = 0; i <= SeenChests.STILL; i++) open("Paid", REROLLED, menu);
-        assertEquals(1, tracker.view().judged);
-        assertEquals(REROLLED_PROFIT - GOOD_PROFIT - KISMET, tracker.view().gained);
-        tracker.chat(PAID_LINE);
-        assertEquals(1, tracker.view().judged);
-        restart();
-        settings.kuudraTrackerPeriod = Settings.TrackerPeriod.LIFETIME;
-        assertEquals(REROLLED_PROFIT - GOOD_PROFIT - KISMET, tracker.view().gained);
-    }
-
-    /** Rerolls an Infernal chest that loses 1M into {@link #GOOD}'s loot. */
-    private void rerollALosingChest() {
-        settings.kuudraKeyCost.put("INFERNAL", ALWAYS + 1_000_000);
-        ChestReading bad = paid("Infernal", false), good = paid("Infernal", true, item("AURORA_BOOTS", 1), item("ENCHANTMENT_STRONG_MANA_5", 1));
-        Object menu = new Object();
-        open("Paid", bad, menu);
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        for (int i = 0; i <= SeenChests.STILL; i++) open("Paid", good, menu);
-        assertEquals(1, tracker.view().judged);
-    }
-
-    @Test
-    void aRerollIsWorthOnlyWhatItMakesAboveTheFreeChest() {
-        // Opened, in the run's menu, and neither: then it is the tier's usual one.
-        vesuvius("Infernal");
-        open("Free", FREE, new Object());
-        rerollALosingChest();
-        assertEquals(3_000_000 - 1_000_000 - 200_000 - KISMET, tracker.view().gained);
-
-        tracker.resetSession();
-        vesuvius("Infernal");
-        tracker.freeChest(new ChestReading("Free Chest", List.of(essence(500)), 0.0, false, false, false, false, List.of("Contents")));
-        tracker.freeChest(null);
-        rerollALosingChest();
-        assertEquals(3_000_000 - 1_000_000 - 500_000 - KISMET, tracker.view().gained);
-
-        tracker.resetSession();
-        vesuvius("Infernal");
-        rerollALosingChest();
-        assertEquals(3_000_000 - 1_000_000 - KuudraTables.tier("INFERNAL").freeEssence() * 1_000 - KISMET, tracker.view().gained, 0.01);
-    }
-
-    @Test
-    void theFreeChestIsKeptWhileAPriceIsMissing() {
-        medianLoading.add("ENCHANTMENT_STRONG_MANA_5");
-        vesuvius("Infernal");
-        open("Free", FREE, new Object());
-        settings.kuudraKeyCost.put("INFERNAL", ALWAYS + 1_000_000);
-        Object menu = new Object();
-        open("Paid", paid("Infernal", false), menu);
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        for (int i = 0; i <= SeenChests.STILL; i++) open("Paid", paid("Infernal", true, item("AURORA_BOOTS", 1), item("ENCHANTMENT_STRONG_MANA_5", 1)), menu);
-        assertEquals(0, tracker.view().judged);
-        restart();
-        medianLoading.clear();
-        tracker.fillPrices();
-        settings.kuudraTrackerPeriod = Settings.TrackerPeriod.LIFETIME;
-        assertEquals(1, tracker.view().judged);
-        assertEquals(3_000_000 - 1_000_000 - 200_000 - KISMET, tracker.view().gained);
     }
 
     @Test

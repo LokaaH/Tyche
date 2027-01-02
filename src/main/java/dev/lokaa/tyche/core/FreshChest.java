@@ -11,9 +11,9 @@ import java.util.NoSuchElementException;
 import java.util.function.ToIntFunction;
 
 /**
- * Every chest a reroll can bring, with its profit. A chest costs what its dearest drop asks (or all of them, see
- * {@link ChestCosts}) and everything in it counts, so drops that
- * don't pay for the chest alone can do it together. Adding up what each drop makes on its own would underrate a fresh chest.
+ * Every chest a reroll can bring, with its profit. A chest costs what all of its drops ask (or the dearest alone, see {@link ChestCosts}) and
+ * everything in it counts, so drops that don't pay for the chest alone can do it together. Adding up what each drop makes on its own would
+ * underrate a fresh chest.
  *
  * <p>What it was asked is kept, because going through all of an M7 chest takes 0.05 milliseconds. Nobody may change the arrays it hands out.
  */

@@ -2,6 +2,7 @@ package dev.lokaa.tyche.client;
 
 import dev.lokaa.tyche.client.draw.Canvas;
 import dev.lokaa.tyche.client.menu.Theme;
+import dev.lokaa.tyche.core.Argb;
 import dev.lokaa.tyche.core.Breakdown;
 
 import java.util.ArrayList;
@@ -34,8 +35,10 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
     private static final float INSET = 4, HEAD_INDENT = 3;
     /** A row of the breakdown, the space above one of its headings and below its last row, and between a name and its note. */
     private static final float DETAIL = 10, GROUP = 5, NOTE = 4;
-    /** How high the bar of a meter is. */
-    private static final float BAR = 4;
+    /** How high the bar of the first meter is, and those of the others. */
+    private static final float BAR = 4, THIN = 1.5f;
+    /** A row of the other meters, and how much its bar adds to it. */
+    private static final float REST = 11, UNDER = 3;
     /** A line that ends in an amount, such as "Profit: +1.1M". */
     private static final Pattern AMOUNT = Pattern.compile("(.*[^\\s,:]):? ([+-]?\\d[\\d.,]*[KMBT]?)");
 
@@ -177,7 +180,7 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
             case LEAD -> 14;
             case BAR -> 8;
             case RULE -> 7;
-            case REST -> 11;
+            case REST -> line.meter().share() < 0 ? REST : REST + UNDER;
         };
         return new Row(List.of(line.text().getString()), lead ? Hud.TITLE : Hud.METERS, lead, false, line.color(), line.right() == null ? null : line.right().getString(),
                 line.rightColor(), 0, null, null, line.meter(), h, y, h);
@@ -191,13 +194,15 @@ record PanelLayout(List<Row> rows, int w, int h, float scale) {
         float middle = r.y() + r.h() / 2, across = w - Hud.PAD * 2;
         int color = Hud.ink(r.color());
         switch (r.meter().look()) {
-            case BAR -> {
-                c.fill(Hud.PAD, middle - BAR / 2, across, BAR, BAR / 2, Theme.TRACK);
-                // Shorter than it is high, its round ends would be cut off.
-                if (r.meter().share() > 0) c.fill(Hud.PAD, middle - BAR / 2, Math.max(BAR, across * r.meter().share()), BAR, BAR / 2, r.color() == Overlay.INDIGO ? Theme.accent() : color);
-            }
+            case BAR -> c.bar(Hud.PAD, middle - BAR / 2, across, BAR, r.meter().share(), Theme.TRACK, r.color() == Overlay.INDIGO ? Theme.accent() : color);
             case RULE -> c.fill(Hud.PAD, middle - 0.3f, across, 0.6f, 0, Theme.EDGE);
             default -> {
+                if (r.meter().look() == Overlay.Look.REST) {
+                    middle = r.y() + REST / 2;
+                    // Quieter than the first one's, unless it is full.
+                    int fill = r.rightColor() == Overlay.GREEN ? Overlay.GREEN : Argb.lerp(Theme.accent(), Theme.TRACK, 0.3f);
+                    if (r.meter().share() >= 0) c.bar(Hud.PAD, r.y() + REST - 0.4f, across, THIN, r.meter().share(), Theme.TRACK, fill);
+                }
                 c.text(r.text().getFirst(), Hud.PAD, middle, r.size(), r.bold(), color);
                 if (r.right() != null) c.right(r.right(), w - Hud.PAD, middle, rightSize(r), true, r.rightColor());
             }

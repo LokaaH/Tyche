@@ -44,6 +44,21 @@ public final class ChestScanner {
         return Math.min(rows(screen) * 9, screen.getMenu().slots.size());
     }
 
+    /** Those slots. */
+    static List<Slot> slots(AbstractContainerScreen<?> screen) {
+        return screen.getMenu().slots.subList(0, top(screen));
+    }
+
+    /** Where a chest's menu starts on the screen. */
+    static int menuLeft(AbstractContainerScreen<?> screen) {
+        return (screen.width - 176) / 2;
+    }
+
+    /** The same for its upper edge. */
+    static int menuTop(AbstractContainerScreen<?> screen) {
+        return (screen.height - (114 + rows(screen) * 18)) / 2;
+    }
+
     private static String name(ItemStack stack) {
         return ChestDetector.plain(stack.getHoverName().getString());
     }
@@ -64,7 +79,7 @@ public final class ChestScanner {
     private static ChestDetector.Result detectNow(AbstractContainerScreen<?> screen) {
         List<String> names = new ArrayList<>();
         ItemStack open = null;
-        for (Slot slot : screen.getMenu().slots.subList(0, top(screen))) {
+        for (Slot slot : slots(screen)) {
             if (slot.getItem().isEmpty()) continue;
             String name = name(slot.getItem());
             names.add(name);
@@ -77,7 +92,7 @@ public final class ChestScanner {
     /** Every item with a name in the chest part of the menu, for /tyche debug. */
     static List<ChestReading.ChestItem> namedItems(AbstractContainerScreen<?> screen) {
         List<ChestReading.ChestItem> out = new ArrayList<>();
-        for (Slot slot : screen.getMenu().slots.subList(0, top(screen))) {
+        for (Slot slot : slots(screen)) {
             ItemStack stack = slot.getItem();
             String name = stack.isEmpty() ? "" : name(stack);
             if (!name.isEmpty()) out.add(new ChestReading.ChestItem(skyblockId(stack), name, List.of(), stack.getCount()));
@@ -128,7 +143,7 @@ public final class ChestScanner {
      */
     private static Look look(AbstractContainerScreen<?> screen) {
         String title = screen.getTitle().getString();
-        List<Slot> slots = screen.getMenu().slots.subList(0, top(screen));
+        List<Slot> slots = slots(screen);
         if (last == null || !last.still(title, slots)) last = new Look(title, slots);
         return last;
     }
@@ -165,7 +180,7 @@ public final class ChestScanner {
         List<ChestReading.ChestItem> loot = new ArrayList<>();
         List<String> openLore = List.of();
         Double cost = null;
-        boolean key = false, reroll = false, rerolled = false, locked = false, opened = false;
+        boolean key = false, reroll = false, rerolled = false, locked = false, opened = false, tooLow = false;
 
         for (int i = 0; i < top; i++) {
             Slot slot = menu.slots.get(i);
@@ -182,8 +197,10 @@ public final class ChestScanner {
                 cost = says.coins();
                 key = says.key();
                 opened = says.opened();
+                tooLow = says.tooLow();
                 continue;
             }
+            if (ChestDetector.isShardReroll(name)) continue;
             String id = skyblockId(stack);
             if (isReroll(lower, lore, id)) {
                 reroll = true;
@@ -200,7 +217,7 @@ public final class ChestScanner {
             int stars = stars(stack);
             loot.add(stars > item.stars() ? new ChestReading.ChestItem(id, name, lore, stack.getCount(), stars) : item);
         }
-        return new ChestReading(chest, loot, cost, key, reroll, rerolled, opened, openLore, locked);
+        return new ChestReading(chest, loot, cost, key, reroll, rerolled, opened, openLore, locked, tooLow);
     }
 
     /** Loot has a SkyBlock id and is never the button, whatever its name or lore says. */
@@ -215,18 +232,39 @@ public final class ChestScanner {
         ItemStack stack = screen.getMenu().slots.get(slot).getItem();
         if (stack.isEmpty()) return false;
         String name = name(stack).toLowerCase(Locale.ROOT);
-        return !ChestDetector.isOpenButton(name) && isReroll(name, lore(stack), skyblockId(stack));
+        return !ChestDetector.isOpenButton(name) && !ChestDetector.isShardReroll(name) && isReroll(name, lore(stack), skyblockId(stack));
+    }
+
+    /** Whether this slot of a chest screen holds the button that rerolls its Attribute Shard with a Wheel of Fate. */
+    static boolean isShardRerollSlot(AbstractContainerScreen<?> screen, int slot) {
+        return slot >= 0 && slot < top(screen) && ChestDetector.isShardReroll(name(screen.getMenu().slots.get(slot).getItem()));
+    }
+
+    /** @param mage whether the player is with the Mages, or null when that wasn't seen */
+    static void setMage(Boolean mage) {
+        DropBoosts boosts = TycheClient.settings().boosts;
+        if (mage == null || mage.equals(boosts.mage)) return;
+        boosts.mage = mage;
+        TycheClient.saveSettings();
+    }
+
+    /** The slot of a chest screen with that button, or null. */
+    static Slot rerollSlot(AbstractContainerScreen<?> screen) {
+        for (int i = top(screen) - 1; i >= 0; i--) if (isRerollSlot(screen, i)) return screen.getMenu().slots.get(i);
+        return null;
     }
 
     /** Remembers what the Emissary asks for Kuudra Keys, if this menu is that shop. */
     static void readKeyShop(AbstractContainerScreen<?> screen) {
         boolean changed = false;
-        for (Slot slot : screen.getMenu().slots.subList(0, top(screen))) {
+        for (Slot slot : slots(screen)) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty() || stack.getCount() != 1) continue;
             KuudraTables.Tier tier = KuudraKey.tier(name(stack));
             if (tier == null) continue;
-            Double coins = tier.key().shopCoins(lore(stack).stream().map(ChestDetector::plain).toList());
+            List<String> lore = lore(stack).stream().map(ChestDetector::plain).toList();
+            Double coins = tier.key().shopCoins(lore);
+            if (coins != null) setMage(KuudraKey.mageShop(lore));
             if (coins != null && !coins.equals(TycheClient.settings().kuudraShopCoins.put(tier.id(), coins))) changed = true;
         }
         if (changed) TycheClient.saveSettings();

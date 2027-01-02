@@ -392,6 +392,15 @@ public class PriceBook {
         return e != null ? e.market() : table;
     }
 
+    /**
+     * Whether an item is one of the Auction House's, as far as the Bazaar's prices tell. Ask it once those are there. Only the Bazaar sells
+     * essence, shards and books.
+     */
+    public boolean soldAtAuction(String tag) {
+        Entry e = get(tag);
+        return e != null ? e.market() == LootItem.Market.AH : !tag.startsWith("ESSENCE_") && !tag.startsWith("SHARD_") && !tag.startsWith("ENCHANTMENT_");
+    }
+
     public Map<String, Entry> all() {
         return entries;
     }

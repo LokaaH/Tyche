@@ -513,17 +513,16 @@ final class Rows {
             boolean selected = t.selected() != null;
             c.text(c.fit(selected ? t.selected() : t.read() ? "Nothing selected" : "Selection not read yet", Theme.NAME, true, tw), tx, y + h / 2 - 5, Theme.NAME, true, selected ? Theme.TEXT : Theme.SOFT);
             String score = String.format(Locale.ROOT, "%,.0f", t.score()) + (t.estimate() ? (slayer ? " XP, about" : " score, about") : slayer ? " XP" : " score");
-            // The wrong drop's own progress would only mislead.
-            boolean own = selected && !t.wrong();
             c.text(c.fit(t.wrong() ? t.todo() : score + " \u2022 " + t.todo(), Theme.HELP, false, tw + 6), tx, y + h / 2 + 5.5f, Theme.HELP, false, t.urgent() ? Theme.WARN : Theme.MUTED);
-            int pct = own ? t.selectedPct() : t.bestPct();
+            // Of the drop that the row names. When that is the wrong one, its bar is grey.
+            int pct = selected ? t.selectedPct() : t.bestPct();
             if (pct < 0) return;
             float bx = x + w - PAD_X - BAR - 28, by = y + h / 2 - 2.2f;
-            int color = pct >= 100 ? Theme.GOOD : own ? Theme.accent() : Theme.FAINT;
+            int color = pct >= 100 ? Theme.GOOD : selected && !t.wrong() ? Theme.accent() : Theme.FAINT;
             c.fill(bx, by, BAR, 4.4f, 2.2f, Theme.TRACK);
             if (pct > 0) c.fill(bx, by, Math.max(4.4f, BAR * Math.min(pct, 100) / 100), 4.4f, 2.2f, color);
             c.right(pct + "%", x + w - PAD_X, y + h / 2, Theme.CONTROL, true, pct >= 100 ? Theme.GOOD : Theme.SOFT);
-            if (m.over(bx, y, BAR + 28, h)) m.tip(own ? "Progress for the selected drop" : "Progress for " + t.best());
+            if (m.over(bx, y, BAR + 28, h)) m.tip(selected ? "Progress for the selected drop" : "Progress for " + t.best());
         }
 
         /** The floor's name, which opens its RNG meter. It fills in and gets an edge under the mouse. */
@@ -576,7 +575,7 @@ final class Rows {
 
         @Override
         float height(float w) {
-            return 61 + (bucket().judged > 0 ? 11 : 0) + (bucket().missing > 0 ? 11 : 0);
+            return 61 + (bucket().missing > 0 ? 11 : 0);
         }
 
         @Override
@@ -592,23 +591,14 @@ final class Rows {
             c.text(c.fit(b.profitText(), 17, true, side - 6), x + PAD_X, y + 31, 17, true, profit < 0 ? Theme.BAD : Theme.GOOD);
             c.text(c.fit(covers(), Theme.HELP, false, side - 6), x + PAD_X, y + 47, Theme.HELP, false, Theme.FAINT);
             String[][] cells = {{"Runs", String.format(Locale.ROOT, "%,d", b.runs)}, chests(b), {"Rerolls", String.format(Locale.ROOT, "%,d", b.rerolls)},
-                    {"Loot after tax", fmtCoins(b.loot, false)}, {costs(), fmtCoins(b.costs, false)}, {"Kismet cost", fmtCoins(b.kismets, false)}};
+                    {"Loot after tax", fmtCoins(b.loot, false)}, {costs(), fmtCoins(b.costs, false)}, {b.wheels > 0 ? "Kismets, Wheels" : "Kismet cost", fmtCoins(b.kismets + b.wheels, false)}};
             for (int i = 0; i < cells.length; i++) {
                 float cx = x + PAD_X + side + i % 3 * step, cy = y + (i < 3 ? 0 : 24);
                 c.text(c.fit(cells[i][0], 7, false, step - 5), cx, cy + 13, 7, false, Theme.MUTED);
                 c.text(c.fit(cells[i][1], 8.8f, true, step - 5), cx, cy + 23, 8.8f, true, Theme.TEXT);
             }
-            if (b.judged > 0) {
-                String words = c.fit(b.judgedText() + (b.gained < 0 ? " lost " : " gained "), Theme.HELP, false, inner);
-                c.text(words, x + PAD_X, y + 62, Theme.HELP, false, Theme.MUTED);
-                float at = x + PAD_X + c.width(words, Theme.HELP, false);
-                String coins = fmtCoins(Math.abs(b.gained), false);
-                c.text(coins, at, y + 62, Theme.HELP, true, b.gained < 0 ? Theme.BAD : Theme.GOOD);
-                float rest = at + c.width(coins, Theme.HELP, true);
-                c.text(c.fit(" after paying for the Kismets", Theme.HELP, false, x + w - PAD_X - rest), rest, y + 62, Theme.HELP, false, Theme.MUTED);
-            }
             if (b.missing > 0) {
-                c.text(c.fit(b.leftOut(), Theme.HELP, false, inner), x + PAD_X, y + (b.judged > 0 ? 73 : 62), Theme.HELP, false, Theme.WARN);
+                c.text(c.fit(b.leftOut(), Theme.HELP, false, inner), x + PAD_X, y + 62, Theme.HELP, false, Theme.WARN);
             }
         }
 
@@ -846,11 +836,11 @@ final class Rows {
         @Override
         void control(float right, float middle) {
             Settings s = TycheClient.settings();
-            String[] colors = {s.markOpen, s.markProfit, s.markDone, s.markKey}, names = {"Open", "Profit", "Done", "Key"};
-            for (int i = 0; i < 4; i++) {
-                float x = right - 34 * (4 - i) + 8;
+            String[] colors = {s.markOpen, s.markDone, s.markKey}, names = {"Open", "Done", "Key"};
+            for (int i = 0; i < 3; i++) {
+                float x = right - 34 * (3 - i) + 8;
                 m.c.fill(x, middle - 13, 18, 18, 1, 0xFF8B8B8B);
-                m.c.fill(x + 1, middle - 12, 16, 16, 0, Argb.alpha(Argb.parse(colors[i]), i % 2 == 1 ? 0.75f : 0.565f));
+                m.c.fill(x + 1, middle - 12, 16, 16, 0, Argb.alpha(Argb.parse(colors[i]), i == 2 ? 0.75f : 0.565f));
                 m.c.centered(names[i], x - 8, 34, middle + 11, 7, false, Theme.MUTED);
             }
         }

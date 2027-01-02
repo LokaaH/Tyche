@@ -47,6 +47,12 @@ Your RNG meter is read from the game (see [RNG meter](#rng-meter)) and counted i
 
 Nothing in the panel is red on a chest that makes coins. The Profit line is green for a gain and red for a loss. This goes for Kuudra too.
 
+### The button to click
+
+While the panel says **KISMET**, the chest's reroll button has the same green box that the [boost check](#checking-your-boosts) puts on the
+item to click next. It is there with no Kismet left too, because the advice is the same. Any other verdict, or none, has no box, and it goes
+once the reroll is used or another chest of the run is the one to reroll. Hiding the panel hides it too. The mod never clicks the button itself.
+
 ### After a reroll
 
 Once a chest is rerolled, its panel says **ALREADY REROLLED** in white, and the run's other chests say **REROLL USED**. What is left to
@@ -150,6 +156,7 @@ You can't undo opening a chest, so one that makes coins says **DON'T KISMET** in
 - another chest could make more: `Your Emerald chest holds loot without a price`
 - boosts the mod hasn't read would make another chest worth the reroll: `With every loot boost: reroll Bedrock first. Run /tyche setup`
 - you already claimed two chests of the run
+- your class milestone was too low for it. The panel then says only **Can't open: class milestone too low**, see [below](#runs-you-cant-open)
 - prices it goes by are missing or old
 
 There is no verdict while the price of a drop in any of the run's chests is loading, and no **KISMET** while another chest of the run
@@ -202,30 +209,24 @@ and a reroll of it is blocked.
 
 ### In the list of runs
 
+<p align="center">
+  <img src="images/runs.png" alt="Croesus's list of runs. Most are green, three are light blue and two are red">
+</p>
+
 The colour behind a run says what is left to open:
 
 | Colour | Meaning |
 | :-- | :-- |
 | **Green** | No chest was opened. A Kuudra run is green until you open its chest, then red |
-| **Gold** | It has a chest that makes more than 10 million |
 | **Light blue** | One chest was opened, and another is worth a key |
-| **Red** | Done: there is nothing left to open, or no second chest is worth a key |
-| None | One chest was opened, and the mod can't tell yet whether another is worth a key. Open the run's menu once |
+| **Red** | Done: there is nothing left to open, no second chest is worth a key, or your class milestone was too low to open any |
+| None | One chest was opened, and the mod can't tell yet whether another is worth a key. Mostly it waits for prices, or it hasn't seen all the run's chests. Open the run's menu once then |
 
 A **feather** marks a run whose reroll is used. The colours can be changed under **Menu and Colours**. When you click a run, they stay as they are until its menu opens.
 
 All colours of a page show at once, as soon as its runs are there. A page with a filter takes about a tenth of a second longer, and so does one with fewer runs than the mod knows of.
-While newer prices load, each run keeps its colour, also when you open the list again. It changes once the new prices say something else. After half an hour without new prices it goes out.
-
-### Runs with a big profit
-
-These are gold instead of green or light blue, dungeon and Kuudra runs alike.
-
-- **Big profit above** (`bigProfitMin`) in the menu's settings is what one of the run's chests has to make more than, 10 million at first. At 0 no run turns gold, and each has its other colour.
-- It goes by the profit that the run's menu shows, at today's prices. Once you opened a chest, the others have the price of a Dungeon Chest Key taken off,
-  and have to be worth one. What a reroll could bring doesn't count.
-- The list doesn't say what is in the chests, so a run stays green until you opened its menu once, or looked at the chest at the end of the run.
-- With **Highlight runs worth a key** off, second chests don't count, and a run is red after its first chest.
+While newer prices load, each run keeps its colour, also when you open the list or the game again. It changes once the new prices say something else. After a day without new prices it goes out.
+A run that had no colour before gets it as soon as the prices that are still missing can't change it any more.
 
 ### Runs worth a key
 
@@ -238,8 +239,20 @@ chest it is.
 - The mod only knows chests it has seen, so open a run's menu at Croesus before you claim its first chest, or look at its chests at the end of the
   run. A claimed run without a colour is one whose other chests weren't all seen, or hold something whose price is missing or loads for the first time.
 - The profit uses today's prices, not those from when you looked.
+- With **Highlight runs worth a key** off, a run is red after its first chest.
 - Runs have no number, so the mod tells them apart by floor, party, time and place in the list. When two could be the same one, it
-  forgets their chests, and neither is gold or light blue. Opening the run's menu again brings the mark back.
+  forgets their chests, and neither has a colour. That mostly takes a run that you did without the mod, within about an hour of others of the same floor and party. Opening the run's menu again brings the colour back.
+
+### Runs you can't open
+
+With too low a class milestone at the end of a dungeon, the game shows you the run's chests and what is in them, but opens none. Their items in the run's menu then end with
+"Class milestone too low!", and a click on one is answered in the chat.
+
+- In the run's menu every such chest says **Can't open**, no slot is marked, and the panel says why: **Can't open: class milestone too low**.
+- Beside an open chest the panel says the same. There is no verdict, and its [reroll is blocked](#blocked-rerolls), because a Kismet would be wasted on it.
+- In the list of runs such a run is red, like one that is done. The list itself doesn't say it, so a run stays green until you opened its menu once, or tried to open a chest.
+- It still counts as unclaimed, as it does for Hypixel, and takes up one of the 60 places. But no warning is about it, because there is nothing in it to lose.
+- It only goes for that one run. Another of the same floor and party has its own colour.
 
 ### Unclaimed runs
 
@@ -287,18 +300,19 @@ goes away once the reroll is used.
 Until then the number has a plus, such as "3+": those are in your inventory, and the sack may hold more. After that the mod follows Hypixel's
 "[Sacks]" chat messages. A reroll takes one off the number at once, although Hypixel's message about it comes up to half a minute later. If
 you turned those messages off, open the sack again after you put Kismets in or take some out. Every SkyBlock profile has its own sack, so open
-it once on each.
+it once on each. A Kismet you get within half a minute of looking into the sack, other than on the Bazaar, such as in a trade, can make the number
+wrong until you open the sack again.
 
 The menu shows the same count at the top of **Prices**. The **Bazaar** button beside it sends `/bz Kismet Feather` for you, which opens the
 feather in the Bazaar, where you buy as many as you like. Hypixel needs an active Booster Cookie for that command.
 
-To hide it on the feather, turn off **Count your Kismets** in the menu's settings (`kismetCount`). Hiding the panel hides it too.
+To hide it on the feather, turn off **Count your Kismets** in the menu, under Croesus (`kismetCount`). Hiding the panel hides it too.
 
 ---
 
 ## Blocked rerolls
 
-While the panel says DON'T KISMET, OPEN, ALREADY REROLLED or REROLL USED, clicks on the reroll feather are held back and the panel says so.
+While the panel says DON'T KISMET, OPEN, ALREADY REROLLED, REROLL USED or that the chest can't be opened, clicks on the reroll feather are held back and the panel says so.
 
 Hold **left Ctrl** while clicking to reroll anyway. The key is **Reroll Anyway** under Tyche in Options > Controls > Key Binds. It can share a
 key with sprinting, because it only works in menus.
@@ -347,7 +361,8 @@ see it, and it goes away once her shop opens or the check ends. The mod never wa
 The check ends by itself when all five menus are read. **Stop** in the panel ends it and leaves the menu open. Closing the menu ends it
 too, and so does opening another of these menus yourself instead of the next one, or not getting to the next one within 2 minutes. From then on the
 menus show no panel and every click works as usual. **[Continue]** in chat or `/tyche setup continue` goes on where you were, and `/tyche setup`
-starts from the beginning.
+starts from the beginning. A click on any empty spot in the open chat presses **[Continue]** too, but only for 5 seconds and
+once per step: if you stop the check again before it has read another menu, you have to click the button itself.
 
 It works like the Magic Find guide in SkyblockOverhaul. Magic Find itself is not
 read, because reward chests don't use it.
@@ -356,7 +371,7 @@ read, because reward chests don't use it.
 
 | Menu | What it reads | What it changes |
 | --- | --- | --- |
-| `/accessories` | Treasure Talisman, Ring or Artifact | Dungeon chest quality +1%, +2% or +3% |
+| `/accessories` | Treasure Talisman, Ring or Artifact, in the bag or in your inventory | Dungeon chest quality +1%, +2% or +3% |
 | `/accessories` | Four-leaf Clover, Bucket of Dye | Dye odds +4% and +1% |
 | `/attributemenu` | Catacombs Box, Echo of Boxes, Echo of Echoes | Dungeon chest quality, up to +13 |
 | `/attributemenu` | Essence of Crimson, Echo of Essence, Kuudra's Box | Crimson Essence and extra Kuudra Teeth |
@@ -376,6 +391,13 @@ A Refractive Paint Palette adds another 1% to the dye odds for good once you use
 when it is done, with [Yes] and [No]. Without an answer it counts as not used. `/tyche setup palette yes` changes it, and so does its row in
 the menu. If you ran the check before the mod read dye boosts, everything it read stays, and **Run setup** in the menu says that they are
 missing.
+
+### A boost that was read wrong
+
+When you open a run's menu at Croesus, the mod checks whether its chests fit the boosts it has saved ([how](how-it-works.md#checking-your-boosts)).
+If they don't, it says so in the chat, such as **Boost read wrong: this run's chests fit a Treasure Artifact, but I have none saved. Open every page of
+your Accessory Bag.** It says that once for each wrong reading and never changes a boost by itself. The button at the end opens the bag. Only a click on
+the button itself does that, not one beside it.
 
 ### Unread boosts and profiles
 
@@ -482,10 +504,14 @@ opens them, and so does `/tyche rng open zombie`.
 
 **The list of slayers** shows how far all of them are:
 
+<p align="center">
+  <img src="images/slayers.png" alt="The panel beside the list of slayers, with the Enderman on top and the others below it">
+</p>
+
 - **On top** is the slayer whose quest is in your sidebar, else the one you did last, and before your first quest the one closest to done. It has the
   selected drop, a bar, the XP in the meter and about how much is left.
-- **The others** have a line each, the closest to done first. A full meter says **Ready**.
-- A meter with nothing selected, or with a new drop the mod doesn't know, shows its XP and comes last.
+- **The others** have a line each with a thin bar below it, the closest to done first. A full meter says **Ready** and its bar is green.
+- A meter with nothing selected, or with a new drop the mod doesn't know, shows its XP without a bar and comes last.
 
 In a slayer's own menu:
 
@@ -538,7 +564,7 @@ again afterwards.
 
 ## Chest log
 
-The chances of drops come from the wiki, and nobody has written down for sure how a chest's cost adds up when it holds several costly drops. If you want to
+The chances of drops come from the wiki, and so does what each drop adds to a chest's cost. If you want to
 help test both, turn on **Log your reward chests** in the menu under Advanced, or `/tyche set chestLog true`. It is off until you do, and while
 it is off nothing is noted and there is no file.
 
@@ -576,20 +602,22 @@ begins. `/tyche log` counts the chests of both and opens the newer one.
 - **Categories:** General, Reroll Verdict, Prices, Croesus, RNG Meter, Slayers, Profit Trackers, Menu and Colours and Advanced. Settings that belong to a switch show
   below it while it is on, and the arrow beside the switch folds them away without changing them. One that does nothing because of another setting is grey and says which; click it to go there.
 - **Back to a default:** the small arrow beside a changed setting that has more than two values, or right-click any setting. **Reset category** at the top and **Reset all settings** under Advanced
-  count down from 3 after the first click and take a second one only then. Both can be undone right after. **Reset category** on Reroll Verdict includes your taxes, and on
+  count down from 3 after the first click and take a second one only then. Both can be undone right after. **Reset category** on Reroll Verdict includes your Bazaar tax, and on
   Prices it leaves the item prices you fixed alone. Those have **Clear all** below them.
 
 ### What's on the pages
 
 | Page | What it has |
 | :-- | :-- |
-| **General** | The switch for all panels, the drag button, chat shortcuts and the list of every command |
-| **Reroll Verdict** | The loot boost setup and what it found, with your taxes and the Kuudra Mandible, what counts in a verdict, and the floor and Kuudra tier to assume |
+| **General** | The switch for all panels, the drag button, the chat shortcuts and buttons, and the list of every command |
+| **Reroll Verdict** | The loot boost setup and what it found, with your Bazaar tax and the Kuudra Mandible, what counts in a verdict, and the floor and Kuudra tier to assume |
 | **Prices** | How many Kismets you have and their price, live or the last one known with its age, how you buy Kismets and sell loot, what Kuudra armour counts at, what Kuudra's keys cost, and prices you fix for an item |
-| **Croesus** | The reroll block and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
-| **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, and below them how the tracker on screen looks |
+| **Croesus** | The reroll block, the Kismet count on the feather and the panel beside reward chests, the colours in the list of runs, and the unclaimed chests |
 | **RNG Meter** | The reminders, which dyes to go for and every floor's drop, progress and score |
 | **Slayers** | The switch for the advice on slayer meters, which dyes to go for, the one for the burger, and every slayer's drop, progress and XP |
+| **Profit Trackers** | The statistics, one page for **Dungeons** and one for **Kuudra**, below them how the tracker on screen looks, and at the end the resets |
+| **Menu and Colours** | The menu's size, opacity, accent colour and animations, and the colours of the marks on slots |
+| **Advanced** | The logs, how often prices are refreshed and where they come from, and copying, pasting or resetting all settings |
 
 ### Sharing and looks
 
@@ -634,10 +662,10 @@ Clicks on the panel never reach the chest screen, so they can't take an item or 
 ## Profit tracker
 
 <p align="center">
-  <img src="images/profit-tracker.png" alt="The profit tracker with the inventory open">
+  <img src="images/profit-tracker.png" alt="The profit tracker as it is with the inventory open">
 </p>
 
-A small panel on screen adds up what your dungeon chests made: net profit, runs, chests, rerolls and, once you used one, what your Kismets cost and what the rerolls gained, on
+A small panel on screen adds up what your dungeon chests made: net profit, runs, chests, rerolls and, once you used one, what your Kismets cost, on
 F1-F7 and M1-M7. It does the same for [Kuudra](#kuudra-tracker), whose statistics are apart from those of the dungeons.
 
 ### Dungeons or Kuudra
@@ -692,16 +720,10 @@ and in Croesus's menus it moves aside or shrinks so that it covers neither the m
 
 - **Profit** is the loot you kept, after tax, minus what the chests cost (with a Dungeon Chest Key where one was needed) and
   every Kismet used. It follows your [price settings](commands-and-settings.md#settings). Each price is taken at that moment and never changes later.
-  **How you sell loot** is the exception: the tracker notes what each drop from the Bazaar makes with a sell offer and with an insta-sell, so when you switch, the whole profit and what your
-  rerolls gained switch too. Loot from before the tracker noted both stays at the one price it was counted at.
+  **How you sell loot** is the exception: the tracker notes what each drop from the Bazaar makes with a sell offer and with an insta-sell, so when you switch, the whole profit
+  switches too. Loot from before the tracker noted both stays at the one price it was counted at.
   Kismets and keys count at the Bazaar price even if you got them another way.
-- **What your rerolls gained** has a line of its own once a chest was seen before and after its reroll, as in `Reroll profit +8.40M`. It is what the chest makes after
-  the reroll, less what it made before and the Kismet. A chest that loses coins counts as 0, because you can leave it closed. In Kuudra a
-  Paid Chest that makes less than the run's Free Chest counts as that one, because you could take it instead. A star after it means that some rerolls
-  aren't in it, and the menu's page says how many are, as in `9 of 12 rerolls`. Left out are those from before this was counted, those whose new items you never saw, those with something that has no price, and
-  those that gave the very same items while the feather didn't say that the chest was rerolled. It
-  only explains the profit and is already part of it, so don't add the two up.
-- **A High Class Archfiend Helmet** doubles or deletes items as you claim them. The tracker corrects the profit about a second later. What a reroll gained goes by what the chest showed. Dyes aren't corrected.
+- **A High Class Archfiend Helmet** doubles or deletes items as you claim them. The tracker corrects the profit about a second later. Dyes aren't corrected.
 - Something the Bazaar has no price for, such as a book nobody trades, counts as 0. If a price hasn't loaded, or is over half an hour
   old, the tracker leaves it out and adds it once it loads. It asks for it for half an hour, and takes it from a later load for up to a day.
 - **A star after the profit**, as in `+2.10M*`, means that something isn't in it: loot, a key or a Kismet without a price, or a chest whose
@@ -719,7 +741,7 @@ a `tyche-tracker-before-reset` file of its own first.
 
 ## Kuudra tracker
 
-The same for Kuudra's chests: net profit, runs, Paid Chests claimed, rerolls, what the keys and Kismets cost, and what the rerolls gained, on all five tiers. It is the
+The same for Kuudra's chests: net profit, runs, Paid Chests claimed, rerolls, and what the keys and Kismets cost, on all five tiers. It is the
 [profit tracker](#profit-tracker) with **Kuudra** picked, by you or [by itself](#dungeons-or-kuudra), and has statistics of its own. What isn't said here is as for the dungeons.
 
 ### Its choices
@@ -734,6 +756,8 @@ The same for Kuudra's chests: net profit, runs, Paid Chests claimed, rerolls, wh
 - **The key** counts with the Paid Chest, which is what it unlocks, and not when you join the fight. The Free Chest takes none. It costs what the
   panel says: your own cost, or [the calculated one](how-it-works.md#kuudra-keys) once its materials have live prices.
 - **A reroll** and its Kismet count when it is used, also if you then claim the Free Chest.
+- **A Wheel of Fate** that you use on the chest's **Reroll Shard** button counts once the shard has changed, at what one costs on the market. The
+  tracker then has a line for **Wheels**.
 - **Loot** counts just as in the panel beside the chest: after tax, essence always, with your pet's and attributes' bonus on top of what the
   chest shows. If the tier can't be told, the key is left out and the profit has a star.
 - **Armour pieces** count at their lowest BIN or at the essence they salvage into, by the setting of that name under Prices, Loot. The panel, its
@@ -757,6 +781,7 @@ only on the words that carry the news. An underlined word in brackets, such as *
 You don't have to aim at a button such as **[Deselect]** or **[Select]**: open the chat and click any empty spot, and the newest one is pressed.
 
 - It works once for each button, and for a minute after it came.
+- **[Continue]** after a stopped boost check gets only 5 seconds, and only one such click until the check has read another menu. Else it would keep coming back.
 - It does nothing while you have typed something.
 - Where a line has two buttons, such as Yes and No, or one that erases statistics, you have to click the button itself.
 

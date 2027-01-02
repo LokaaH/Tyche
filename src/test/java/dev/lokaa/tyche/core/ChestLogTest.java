@@ -45,7 +45,7 @@ class ChestLogTest {
     /** The cost the loot table gives for these drops. */
     private static double cost(String... tags) {
         LootTables.Floor bedrock = LootTables.chest("M7", "Bedrock");
-        return bedrock.cost(bedrock.items().stream().filter(i -> List.of(tags).contains(i.tag())).toList());
+        return bedrock.cost(bedrock.items().stream().filter(i -> List.of(tags).contains(i.tag())).toList(), false);
     }
 
     private boolean close() {
@@ -199,7 +199,7 @@ class ChestLogTest {
     @Test
     void theCostIsHeldAgainstEachRule() {
         LootTables.Floor bedrock = LootTables.chest("M7", "Bedrock");
-        double base = bedrock.cost(List.of());
+        double base = bedrock.baseCost();
         List<LootItem> dear = bedrock.items().stream().filter(i -> i.chestCost() > base && ChestEvaluator.identify(bedrock, item(i.tag(), i.name())) == i).limit(2).toList();
         ChestReading.ChestItem a = item(dear.get(0).tag(), dear.get(0).name()), b = item(dear.get(1).tag(), dear.get(1).name());
         double most = Math.max(dear.get(0).chestCost(), dear.get(1).chestCost()), sum = dear.get(0).chestCost() + dear.get(1).chestCost() - base;

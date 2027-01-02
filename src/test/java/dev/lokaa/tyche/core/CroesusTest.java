@@ -46,6 +46,26 @@ class CroesusTest {
         assertNull(CroesusReader.state("The Catacombs", List.of()));
     }
 
+    /** A run that was rerolled and had one chest opened, from Lokaa's screenshot of 2 January 2027. Its Kismet Feather is crossed out. */
+    @Test
+    void readsAnOpenedRunAsTheGameShowsIt() {
+        String name = "Master Mode The Catacombs";
+        List<String> lore = List.of("Floor I", "", "Players:", "Lokaa: Mage (50)", "", "Completed: 33 secs ago", "", "Opened Chest: Wood", "Chests expire in 2d 23h!", "",
+                "Available Modifiers:", "Kismet Feather", "Dungeon Chest Key", "", "Click to view chests!");
+        long now = 1_767_326_198_000L, hour = 3_600_000L;
+        CroesusEntry run = CroesusEntry.read(name, lore, true, now);
+        assertEquals("M1", run.floor());
+        assertEquals("Lokaa: Mage", run.players());
+        assertEquals(CroesusReader.RunState.OPENED, run.state());
+        assertEquals(List.of("Wood"), run.opened());
+        assertEquals(now + 72 * hour - 34_000, run.from(), "33 seconds ago, to the second");
+        assertEquals(now + 72 * hour - 33_000, run.to());
+
+        List<String> small = lore.stream().map(l -> l.replace("Opened Chest", "Opened chest")).toList();
+        assertEquals(run, CroesusEntry.read(name, small, true, now));
+        assertEquals(CroesusReader.RunState.DONE, CroesusReader.state("Kuudra's Hollow", List.of("Infernal Tier", "Opened chest: Paid")));
+    }
+
     @Test
     void aChestsLoreReadsLikeTheChest() {
         ChestReading r = chest(0, "Bedrock", "Contents", "Enchanted Book (Swarm I)", "Shiny Necron's Handle", "Wither Essence x40", "Thorn Shard x1",

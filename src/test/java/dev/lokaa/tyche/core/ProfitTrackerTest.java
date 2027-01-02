@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -36,7 +37,7 @@ class ProfitTrackerTest {
     @BeforeEach
     void setUp() {
         settings.bzTaxPct = 0;
-        settings.ahTaxPct = 0;
+        settings.auctionFees = false;
         price("RECOMBOBULATOR_3000", 10_000_000);
         price("HOT_POTATO_BOOK", 100_000);
         price("ESSENCE_WITHER", 1_000);
@@ -912,7 +913,6 @@ class ProfitTrackerTest {
         for (Settings.SellMode sell : Settings.SellMode.values()) {
             settings.sellMode = sell;
             expect(lifetime(), 3, 4, 1, 40_500_000);
-            expectGain(lifetime(), 1, 700_000);
         }
         visitCroesus("M7");
         buy("Bedrock", GOOD);
@@ -942,99 +942,12 @@ class ProfitTrackerTest {
         assertEquals(18_000_000, profit(Settings.SellMode.SELL_OFFER));
     }
 
-    /** A chest can be worth opening with sell offers only, so what a reroll gained is worked out for each. */
-    @Test
-    void whatARerollGainedFollowsIt() {
-        price("RECOMBOBULATOR_3000", 10_000_000, 9_000_000);
-        price("HOT_POTATO_BOOK", 2_500_000, 500_000);
-        visitCroesus("M7");
-        reroll("Bedrock", chest(2e6, false, item("HOT_POTATO_BOOK")), chest(2e6, true, item("RECOMBOBULATOR_3000")));
-        settings.sellMode = Settings.SellMode.SELL_OFFER;
-        expectGain(session(), 1, 8_000_000 - 500_000 - 1_500_000);
-        settings.sellMode = Settings.SellMode.INSTA_SELL;
-        expectGain(session(), 1, 7_000_000 - 1_500_000);
-        restart();
-        expectGain(lifetime(), 1, 5_500_000);
-    }
-
-    // ---- what the rerolls gained ----
+    // ---- what was open when it was rerolled ----
 
     private static final ChestReading BETTER = chest(2e6, true, item("RECOMBOBULATOR_3000"), item("HOT_POTATO_BOOK"));
 
-    /** Opens a chest, rerolls it and waits until its new items have settled. */
-    private void reroll(String chest, ChestReading before, ChestReading after) {
-        Object menu = new Object();
-        tracker.look(chest, before, menu);
-        tracker.rerollClicked();
-        tracker.look(chest, after, menu);
-        tracker.chat(KISMET_LINE);
-        look(chest, after, menu);
-    }
-
     private void look(String chest, ChestReading reading, Object menu) {
-        for (int i = 0; i <= SeenChests.STILL; i++) tracker.look(chest, reading, menu);
-    }
-
-    private static void expectGain(Bucket b, int judged, double gained) {
-        assertEquals(judged + " judged, " + gained, b.judged + " judged, " + b.gained);
-    }
-
-    /** At Croesus a reroll goes back to the run's menu, and the chest itself may stay closed from then on. */
-    @Test
-    void theRunsMenuShowsWhatARerollGained() {
-        visitCroesus("M7");
-        ChestReading before = chest(2e6, false, item("HOT_POTATO_BOOK"));
-        look("Bedrock", before, new Object());
-        assertFalse(tracker.unjudged());
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        assertTrue(tracker.unjudged());
-        tracker.croesusRun("M7");
-        tracker.listed("Obsidian", BETTER);
-        expectGain(session(), 0, 0);
-        tracker.listed("Bedrock", BETTER);
-        expectGain(session(), 1, 6_600_000);
-        assertFalse(tracker.unjudged());
-        // Once is enough, also when it is opened after all.
-        tracker.listed("Bedrock", BETTER);
-        look("Bedrock", BETTER, new Object());
-        buy("Bedrock", BETTER);
-        expectGain(session(), 1, 6_600_000);
-    }
-
-    /** The next run has a chest of the same name, which says nothing about the first one's reroll. */
-    @Test
-    void anotherRunsMenuJudgesNoReroll() {
-        visitCroesus("M7");
-        look("Bedrock", chest(2e6, false, item("HOT_POTATO_BOOK")), new Object());
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        visitCroesus("M7");
-        tracker.listed("Bedrock", BETTER);
-        expectGain(session(), 0, 0);
-    }
-
-    @Test
-    void aRerollIsWorthWhatTheChestGained() {
-        visitCroesus("M7");
-        reroll("Bedrock", chest(2e6, false, item("HOT_POTATO_BOOK")), BETTER);
-        // The old one would have lost coins, so it counts as left closed. The new one makes 8.1M, and the Kismet cost 1.5M.
-        expectGain(session(), 1, 6_600_000);
-        expectGain(lifetime(), 1, 6_600_000);
-        expectGain(view(Settings.TrackerPeriod.SESSION, "F7"), 0, 0);
-        assertEquals("1 reroll", session().judgedText());
-        assertEquals("+6.60M", session().gainedText());
-        // Buying it or looking again judges nothing twice.
-        buy("Bedrock", BETTER);
-        expectGain(session(), 1, 6_600_000);
-        expectGain(restart().stats().lifetime.view(null), 1, 6_600_000);
-    }
-
-    @Test
-    void aRerollCanLoseMoreThanItsKismet() {
-        visitCroesus("M7");
-        reroll("Bedrock", GOOD, BAD);
-        expectGain(session(), 1, -8_000_000 - 1_500_000);
+        for (int i = 0; i < 6; i++) tracker.look(chest, reading, menu);
     }
 
     @Test
@@ -1047,9 +960,9 @@ class ProfitTrackerTest {
         tracker.rerollClicked();
         tracker.chat(KISMET_LINE);
         look("Bedrock", before, menu);
-        expectGain(session(), 0, 0);
         look("Bedrock", BETTER, menu);
-        expectGain(session(), 1, 6_600_000);
+        tracker.chat("  BEDROCK CHEST REWARDS");
+        expect(session(), 1, 1, 1, 6_600_000);
         // The menu opens anew with the new items, before the chat tells of it, and the feather never says so.
         visitCroesus("M7");
         tracker.look("Bedrock", before, new Object());
@@ -1059,12 +972,8 @@ class ProfitTrackerTest {
         tracker.look("Bedrock", quiet, menu);
         tracker.chat(KISMET_LINE);
         look("Bedrock", quiet, menu);
-        expectGain(session(), 2, 13_200_000);
-        // Its loot counts too, though the menu isn't the one that was clicked.
-        double profit = session().profit();
         tracker.chat("  BEDROCK CHEST REWARDS");
-        assertEquals(profit + 8_100_000, session().profit());
-        assertEquals(0, session().missing);
+        expect(session(), 2, 2, 2, 13_200_000);
         // Bought at once, before anything has settled.
         visitCroesus("M7");
         menu = new Object();
@@ -1073,19 +982,19 @@ class ProfitTrackerTest {
         tracker.look("Bedrock", BETTER, menu);
         tracker.chat(KISMET_LINE);
         tracker.chat("  BEDROCK CHEST REWARDS");
-        expectGain(session(), 3, 19_800_000);
+        expect(session(), 3, 3, 3, 19_800_000);
         // No chat line at all.
         visitCroesus("M7");
         menu = new Object();
         tracker.look("Bedrock", before, menu);
         tracker.rerollClicked();
         look("Bedrock", BETTER, menu);
-        expectGain(session(), 4, 26_400_000);
-        assertEquals(4, session().rerolls);
+        tracker.chat("  BEDROCK CHEST REWARDS");
+        expect(session(), 4, 4, 4, 26_400_000);
     }
 
     @Test
-    void aClickWithoutARerollJudgesNothing() {
+    void aClickWithoutARerollCountsNothing() {
         visitCroesus("M7");
         Object menu = new Object();
         tracker.look("Bedrock", GOOD, menu);
@@ -1093,39 +1002,7 @@ class ProfitTrackerTest {
         look("Bedrock", GOOD, menu);
         tracker.look("Obsidian", chest(1e6, false, item("HOT_POTATO_BOOK")), new Object());
         visitCroesus("M7");
-        expectGain(session(), 0, 0);
-        // A reroll whose new items were never seen isn't judged either, and the count says so.
-        tracker.look("Bedrock", GOOD, menu = new Object());
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        visitCroesus("M7");
-        reroll("Bedrock", GOOD, BAD);
-        assertEquals(2, session().rerolls);
-        assertEquals("1 of 2 rerolls", session().judgedText());
-        assertEquals("-9.50M*", session().gainedText());
-    }
-
-    @Test
-    void theSameItemsAgainLoseTheKismet() {
-        visitCroesus("M7");
-        ChestReading one = chest(1e6, false, item("HOT_POTATO_BOOK")), again = chest(1e6, true, item("HOT_POTATO_BOOK"));
-        Object menu = new Object();
-        tracker.look("Bedrock", one, menu);
-        tracker.rerollClicked();
-        tracker.look("Bedrock", again, menu);
-        tracker.chat(KISMET_LINE);
-        // They could still be the old ones.
-        expectGain(session(), 0, 0);
-        look("Bedrock", again, menu);
-        expectGain(session(), 1, -1_500_000);
-        // Nothing tells while the feather doesn't say so.
-        visitCroesus("M7");
-        tracker.look("Bedrock", one, menu = new Object());
-        tracker.rerollClicked();
-        tracker.chat(KISMET_LINE);
-        look("Bedrock", one, menu);
-        expectGain(session(), 1, -1_500_000);
-        assertEquals(2, session().rerolls);
+        expect(session(), 0, 0, 0, 0);
     }
 
     @Test
@@ -1139,10 +1016,10 @@ class ProfitTrackerTest {
         tracker.rerollClicked();
         tracker.chat(KISMET_LINE);
         look("Obsidian", chest(1e6, true, item("HOT_POTATO_BOOK")), new Object());
-        expectGain(session(), 0, 0);
+        tracker.chat("  OBSIDIAN CHEST REWARDS");
         look("Bedrock", BAD, new Object());
-        expectGain(session(), 1, -9_500_000);
-        assertEquals(1, session().rerolls);
+        tracker.chat("  BEDROCK CHEST REWARDS");
+        expect(session(), 1, 2, 1, -900_000 - 900_000 - 1_500_000);
     }
 
     @Test
@@ -1166,39 +1043,32 @@ class ProfitTrackerTest {
         expect(session(), 2, 2, 0, 16_000_000);
     }
 
+    /** Until now the file also had what the rerolls gained. Nothing else of it may get lost, nor may it count as damaged. */
     @Test
-    void aRerollIsJudgedOnceEverythingHasAPrice() {
-        visitCroesus("M7");
-        ChestReading odd = chest(1e6, true, item("NEW_THING"));
-        reroll("Bedrock", GOOD, odd);
-        expectGain(session(), 0, 0);
-        assertTrue(tracker.waiting());
-        assertTrue(tracker.auctionTags(true).contains("NEW_THING"));
-        // Through a restart, after which it is in the lifetime statistics alone.
+    void aFileWithWhatRerollsGainedStillLoads() throws Exception {
+        Files.writeString(file(), """
+                {"version": 1, "lifetime": {"floors": {"M7": {"runs": 3, "chests": 4, "rerolls": 5, "loot": 5.0E7, "costs": 8000000.0, "kismets": 7500000.0,
+                "instaLoot": -1000000.0, "instaGained": -250000.0, "missing": 1, "judged": 1, "gained": -1460000.0}}},
+                "pending": [{"at": 900000, "floor": "M7", "kind": "LOOT", "tag": "NEW_THING", "count": 2.0, "sessionOnly": false}],
+                "swaps": [{"at": 900000, "floor": "M7", "before": {"parts": [{"kind": "LOOT", "tag": "HOT_POTATO_BOOK", "count": 1.0}], "coins": 2000000.0},
+                "after": {"parts": [{"kind": "LOOT", "tag": "NEW_THING", "count": 2.0}], "coins": 2000000.0}, "sessionOnly": false}],
+                "run": {"floor": "M7", "server": "m1A", "ended": true, "counted": true, "bought": ["Bedrock"], "chatRerolls": 1, "sawFeather": true, "sawRerolled": true, "countedRerolls": 1}}""");
         restart();
-        price("NEW_THING", 20_000_000);
+        assertEquals(1, lifetime().missing);
+        price("NEW_THING", 3_000_000);
         tracker.fillPrices();
-        expectGain(lifetime(), 1, 19_000_000 - 8_000_000 - 1_500_000);
-        expectGain(session(), 0, 0);
-        assertFalse(tracker.waiting());
-        // One that never gets a price is given up.
-        visitCroesus("M7");
-        reroll("Bedrock", GOOD, chest(1e6, true, item("NOBODY_SELLS_IT")));
-        now += TrackerCounts.PRICE_WAIT_MS + 1;
-        price("NOBODY_SELLS_IT", 1);
-        tracker.fillPrices();
-        expectGain(lifetime(), 1, 9_500_000);
-    }
-
-    @Test
-    void aResetLeavesOutRerollsThatStillWait() {
-        visitCroesus("M7");
-        reroll("Bedrock", GOOD, chest(1e6, true, item("NEW_THING")));
-        tracker.resetSession();
-        price("NEW_THING", 20_000_000);
-        tracker.fillPrices();
-        expectGain(session(), 0, 0);
-        expectGain(lifetime(), 1, 9_500_000);
+        expect(lifetime(), 3, 4, 5, 34_500_000 + 6_000_000);
+        settings.sellMode = Settings.SellMode.INSTA_SELL;
+        expect(lifetime(), 3, 4, 5, 39_500_000);
+        settings.sellMode = Settings.SellMode.SELL_OFFER;
+        assertTrue(tracker.stats().run.bought.contains("Bedrock"));
+        try (Stream<Path> files = Files.list(dir)) {
+            assertEquals(List.of(file()), files.toList(), "It was kept aside");
+        }
+        String saved = Files.readString(file());
+        for (String old : List.of("judged", "ained", "swaps")) assertFalse(saved.contains(old), saved);
+        restart();
+        expect(lifetime(), 3, 4, 5, 40_500_000);
     }
 
     // ---- the High Class Archfiend Helmet ----

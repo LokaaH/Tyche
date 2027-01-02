@@ -38,11 +38,6 @@ public final class DragBind {
         return bound().getDisplayName().getString();
     }
 
-    /** How to move something, for the screens that are there for it. */
-    public static String hint() {
-        return (isButton(InputConstants.MOUSE_BUTTON_LEFT) ? "Drag" : "Hold " + shown()) + " to move, scroll to resize";
-    }
-
     /** Where the mouse is, which a key press doesn't say, in GUI pixels. */
     public static double mouseX() {
         Minecraft mc = Minecraft.getInstance();
