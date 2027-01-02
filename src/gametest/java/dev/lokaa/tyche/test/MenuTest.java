@@ -137,7 +137,7 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** What is about Kuudra is on the page of what it does, and the warnings about it lead there. */
     private static void kuudraRows(ClientGameTestContext context) {
-        for (String[] row : new String[][]{{"kuudraMandible", "VERDICT"}, {"kuudraTier", "VERDICT"}, {"forcedTier", "VERDICT"}, {"boost:PETS", "VERDICT"}, {"ahTaxPct", "VERDICT"},
+        for (String[] row : new String[][]{{"kuudraMandible", "VERDICT"}, {"kuudraTier", "VERDICT"}, {"forcedTier", "VERDICT"}, {"boost:PETS", "VERDICT"}, {"bzTaxPct", "VERDICT"},
                 {"key:BASIC", "PRICES"}, {"key:INFERNAL", "PRICES"}, {"resetKuudraSession", "TRACKER"}, {"resetKuudraLifetime", "TRACKER"}, {"kuudraArmour", "PRICES"}}) {
             // Going to one of Kuudra's turns the page of the trackers to Kuudra.
             context.runOnClient(mc -> mc.gui.setScreen(TycheMenu.tracker(null, false)));
@@ -280,7 +280,6 @@ public final class MenuTest implements FabricClientGameTest {
         away(context);
         shot(context, "menu-search");
         need(context, "bzTaxPct");
-        need(context, "ahTaxPct");
         expectGone(context, "kismetMode");
         // A result's heading goes to where it is on its page.
         click(context, "heading:Reroll Verdict  \u203a  Your boosts");
@@ -879,12 +878,9 @@ public final class MenuTest implements FabricClientGameTest {
 
     /** The page for how the menu looks: a colour changes it at once, and a search leads there like to any other page. */
     private static void look(ClientGameTestContext context) {
-        open(context, "markProfit");
+        open(context, "markDone");
         away(context);
         shot(context, "menu-marks");
-        open(context, "bigProfitMin");
-        away(context);
-        shot(context, "menu-big-profit");
         open(context, MenuCategory.GENERAL);
         find(context, "animations");
         click(context, "heading:Menu and Colours  \u203a  Menu");
@@ -1121,7 +1117,7 @@ public final class MenuTest implements FabricClientGameTest {
         open(context, "preferNecronDye");
         context.waitTicks(10);
         shot(context, "menu-meters-dyes");
-        boolean below = need(context, "preferNecronDye")[1] > need(context, "rngDropAlert")[1];
+        boolean below = need(context, "preferNecronDye")[1] > need(context, "rngAlerts")[1];
         open(context, "meter:F1");
         context.waitTicks(10);
         shot(context, "menu-meters-dyes-last");
@@ -1190,8 +1186,6 @@ public final class MenuTest implements FabricClientGameTest {
             b.loot = 21_400_000;
             b.costs = 5_600_000;
             b.kismets = 3_400_000;
-            b.judged = 2;
-            b.gained = 4_700_000;
             period.floors.put("M7", b);
         }
         // Kuudra's are counted, because nothing outside the tracker can fill them in.

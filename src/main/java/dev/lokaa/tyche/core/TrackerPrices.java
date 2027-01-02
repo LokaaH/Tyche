@@ -10,7 +10,7 @@ import java.util.function.Predicate;
  */
 final class TrackerPrices {
 
-    static final String CHEST_KEY = "DUNGEON_CHEST_KEY", KISMET = "KISMET_FEATHER";
+    static final String CHEST_KEY = "DUNGEON_CHEST_KEY", KISMET = "KISMET_FEATHER", WHEEL = "WHEEL_OF_FATE";
 
     /** A price older than this says too little about now. The mod's own refreshes are far more frequent. */
     static final long MAX_AGE_MS = 30 * 60_000L;
@@ -56,6 +56,7 @@ final class TrackerPrices {
                 double v = s.kismetMode == Settings.KismetMode.INSTA_BUY ? e.sellOffer() : e.instaSell();
                 yield v > 0 ? Coins.of(v) : null;
             }
+            case WHEEL -> bought(tag, s, book, now);
             case LOOT -> GuaranteedLoot.isEssence(tag) && !s.countEssence ? Coins.of(0.0) : loot(tag, s, book, medianLoading, now);
         };
     }
@@ -67,7 +68,7 @@ final class TrackerPrices {
      */
     static Coins kuudraUnit(TrackerStats.Kind kind, String tag, Settings s, PriceBook book, Predicate<String> medianLoading, long now) {
         return switch (kind) {
-            case KISMET -> unit(kind, tag, s, book, medianLoading, now);
+            case KISMET, WHEEL -> unit(kind, tag, s, book, medianLoading, now);
             case KEY -> {
                 Double own = s.kuudraKeyCost.get(tag);
                 if (own != null) yield Coins.of(own);
@@ -80,6 +81,14 @@ final class TrackerPrices {
             }
             case LOOT -> loot(tag, s, book, medianLoading, now);
         };
+    }
+
+    /** What one costs on the market, at once and without tax. */
+    private static Coins bought(String tag, Settings s, PriceBook book, long now) {
+        Double manual = s.manualPrices.get(tag);
+        if (manual != null) return Coins.of(manual);
+        PriceBook.Entry e = book.get(tag);
+        return current(e, s, now) && e.sellOffer() > 0 ? Coins.of(e.sellOffer()) : null;
     }
 
     private static Coins loot(String tag, Settings s, PriceBook book, Predicate<String> medianLoading, long now) {
@@ -101,12 +110,7 @@ final class TrackerPrices {
     static TreeSet<String> onlyAuctions(Collection<String> tags, PriceBook book, boolean bazaarLoaded) {
         if (!bazaarLoaded) return new TreeSet<>();
         TreeSet<String> out = new TreeSet<>(tags);
-        out.removeIf(tag -> {
-            PriceBook.Entry e = book.get(tag);
-            // Only the Bazaar sells essence, shards and books.
-            return e != null ? e.market() == LootItem.Market.BZ
-                    : tag.startsWith("ESSENCE_") || tag.startsWith("SHARD_") || tag.startsWith("ENCHANTMENT_");
-        });
+        out.removeIf(tag -> !book.soldAtAuction(tag));
         return out;
     }
 

@@ -67,7 +67,7 @@ public final class TrackerHud {
         /** The counts, as "14 runs". */
         List<Part> counts(TrackerStats.Bucket b);
 
-        /** What coins were spent on, and what the rerolls gained, that the profit alone doesn't tell. What there was none of has no line. */
+        /** What coins were spent on, which the profit alone doesn't tell. What there was none of has no line. */
         List<Line> spent(TrackerStats.Bucket b);
 
         /** The rows of buttons. */
@@ -128,12 +128,6 @@ public final class TrackerHud {
     /** With a minus, because it is what the profit has lost. */
     static Line spent(String name, double coins) {
         return new Line(Kind.SPENT, false, List.of(new Part(name, TrackerBox.WORDS), new Part(fmtCoins(coins > 0 ? -coins : 0, false), TrackerBox.LOSS)));
-    }
-
-    /** What the rerolls gained with their Kismets taken off, as "Reroll profit +8.40M". Nothing until one could be judged. */
-    private static List<Line> gained(TrackerStats.Bucket b) {
-        return b.judged == 0 ? List.of() : List.of(new Line(Kind.SPENT, false, List.of(new Part("Reroll profit", TrackerBox.WORDS),
-                new Part(b.gainedText(), b.gained < 0 ? TrackerBox.LOSS : TrackerBox.PROFIT))));
     }
 
     private static Part count(int n, String one, String more) {
@@ -237,7 +231,6 @@ public final class TrackerHud {
         public List<Line> spent(TrackerStats.Bucket b) {
             List<Line> out = new ArrayList<>();
             if (b.usedKismets()) out.add(TrackerHud.spent("Kismets", b.kismets));
-            out.addAll(gained(b));
             return out;
         }
 
@@ -281,7 +274,7 @@ public final class TrackerHud {
             List<Line> out = new ArrayList<>();
             if (b.costs > 0) out.add(TrackerHud.spent("Keys", b.costs));
             if (b.usedKismets()) out.add(TrackerHud.spent("Kismets", b.kismets));
-            out.addAll(gained(b));
+            if (b.wheels > 0) out.add(TrackerHud.spent("Wheels", b.wheels));
             return out;
         }
 

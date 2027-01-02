@@ -45,8 +45,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             "trackerBackground", OPACITY, "unclaimedBackground", OPACITY, "priceCacheMinutes", new Slider(1, 30, 1),
             "menuScale", new Slider(0.8, 1.6, 0.05), "menuOpacity", new Slider(50, 100, 1));
 
-    private static final Set<String> COLORS = Set.of("menuAccent", "markOpen", "markProfit", "markDone", "markKey");
-    private static final Set<String> COINS = Set.of("kismetManualPrice", "keyMinProfit", "bigProfitMin");
+    private static final Set<String> COLORS = Set.of("menuAccent", "markOpen", "markDone", "markKey");
 
     /** Words the search finds a setting by that its texts don't have. */
     private static final Map<String, String> WORDS = Map.ofEntries(
@@ -58,9 +57,9 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             Map.entry("unclaimedInHub", "unclaimed chests"), Map.entry("unclaimedInDungeons", "unclaimed chests"), Map.entry("unclaimedInKuudra", "unclaimed chests"),
             Map.entry("unclaimedElsewhere", "unclaimed chests"), Map.entry("bedrockDefaultFloor", "doesn't say"),
             Map.entry("kuudraTier", "doesn't say"), Map.entry("kismetMode", "decides"), Map.entry("kismetManualPrice", "counts instead"),
-            Map.entry("bzTaxPct", "once read prices"), Map.entry("panelDetails", "chest panel reroll verdict"), Map.entry("ahTaxPct", "auction house prices"), Map.entry("kismetCount", "your kismets"), Map.entry("priceCacheMinutes", "update"),
+            Map.entry("bzTaxPct", "once read prices"), Map.entry("panelDetails", "chest panel reroll verdict"), Map.entry("kismetCount", "your kismets"), Map.entry("priceCacheMinutes", "update"),
             Map.entry("croesusProfits", "slot marked colour chests run's menu"), Map.entry("croesusRuns", "whether chests"),
-            Map.entry("keyMinProfit", "chest make"), Map.entry("bigProfitMin", "gold highlight million minimum"), Map.entry("rngAlerts", "audio noise notification"), Map.entry("trackerPeriod", "screen"), Map.entry("kuudraTrackerPeriod", "screen session lifetime"),
+            Map.entry("keyMinProfit", "chest make"), Map.entry("rngAlerts", "audio noise notification"), Map.entry("trackerPeriod", "screen"), Map.entry("kuudraTrackerPeriod", "screen session lifetime"),
             Map.entry("kuudraTrackerShown", "hide profit counts either way"), Map.entry("kuudraArmour", "loot value reroll verdict armor sell salvage auction essence stars tracker"), Map.entry("kuudraMandible", "kuudra rerolls"), Map.entry("countTentacleDye", "kuudra infernal rerolls"), Map.entry("trackerShown", "counts either way kuudra vesuvius forgotten skull"),
             Map.entry("recordRunSounds", "correct"), Map.entry("chestLog", "record csv spreadsheet odds statistics"), Map.entry("sellMode", "price insta-sell instasell"), Map.entry("menuAccent", "chosen"), Map.entry("markOpen", "best run's"));
 
@@ -95,11 +94,10 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Chat", "clickAnywhere", "Click anywhere for a chat button", "Open the chat and click any empty spot", "It presses the last button Tyche put in the chat, such as Deselect or Select, for up to a minute.");
 
         c = MenuCategory.VERDICT;
-        // These three fold out of the row of the loot boosts, see TycheMenu.
+        // These two fold out of the row of the loot boosts, see TycheMenu.
         add(c, "Your boosts", "kuudraMandible", "Kuudra Mandible unlocked", "Counts it in fresh Infernal chests",
                 "You unlock it with the Kuudra Follower Relic and a maxed Kuudra Teeth Plaque. It is kept for each SkyBlock profile.");
         add(c, "Your boosts", "bzTaxPct", "Bazaar tax", "The boost check sets it for you", "It follows your Bazaar Flipper level. While Mayor Derpy is in office it counts 4 times.");
-        add(c, "Your boosts", "ahTaxPct", "Auction tax", "For items from 1M to 10M", "Set it by hand, the boost check doesn't read it. The tax on cheaper and dearer items follows from it. 0% means none. Mayor Derpy makes collecting a sale cost more, which counts by itself.");
         add(c, "What counts", "paulDiscount", "Mayor Paul's discount", "20% off opening chests", "",
                 choice("AUTO", "Auto", "Read from the chest or the election"), choice("ON", "On", "Always count it"), choice("OFF", "Off", "Never count it"));
         add(c, "What counts", "countEssence", "Count Essence", "In dungeon chests, Kuudra always counts it", "Both in this chest and in the average fresh one.");
@@ -110,7 +108,6 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Floor overrides", "kuudraTier", "Unknown Kuudra tier", "Used for its profit, never for a verdict", "When neither the chest nor its key shows the tier.", plain(KuudraTables.all().keySet()));
 
         c = MenuCategory.PRICES;
-        add(c, "Kismet Feather", "kismetCount", "Count your Kismets", "Shown on the reroll feather", "Open your Dungeon Sack once so that those count too.");
         add(c, "Kismet Feather", "kismetMode", "How you buy Kismets", "Sets what a reroll costs you", "",
                 choice("INSTA_BUY", "Insta-buy", "Pay the lowest sell offer"), choice("BUY_ORDER", "Buy order", "Wait for a buy order to fill"));
         add(c, "Kismet Feather", "kismetManualPrice", "Fixed Kismet price", "Replaces the Bazaar price, such as 1.6m", "Leave it empty to use the Bazaar.");
@@ -123,13 +120,13 @@ public record SettingInfo(String field, MenuCategory category, String section, S
 
         c = MenuCategory.CROESUS;
         add(c, "Reward chests", "blockRerolls", "Block bad rerolls", "Stops your click on DON'T KISMET and OPEN", "On the reroll feather. The key that lets a click through is in Controls.");
+        add(c, "Reward chests", "kismetCount", "Count your Kismets", "Shown on the reroll feather", "Open your Dungeon Sack once so that those count too.");
         add(c, "Reward chests", "panelDetails", "Show the breakdown", "Every price and cost behind the verdict", "Also the floor and each drop.");
+        add(c, "Reward chests", "croesusProfits", "Show every chest's profit", "Also marks the best chest to open", "The best chest comes first in the list. A gold slot is the one to reroll first.");
         add(c, "Reward chests", "overlayPosition", "Panel position", "", "",
                 choice("LEFT", "Left", "Left of the chest"), choice("RIGHT", "Right", "Right of the chest"), choice("CUSTOM", "Custom", "Where you last dragged it"));
         add(c, "Reward chests", "overlayScale", "Panel size", "Or scroll on the panel", "");
-        add(c, "Reward chests", "croesusProfits", "Show every chest's profit", "Also marks the best chest to open", "The best chest comes first in the list. A gold slot is the one to reroll first.");
         add(c, "List of runs", "croesusRuns", "Colour the runs", "Shows which are unopened or done", "One without a colour has an opened chest, and the mod can't tell yet whether a second one is worth a key: open its menu once. A feather marks a used reroll.");
-        under("croesusRuns", "bigProfitMin", "Big profit above", "Turns its run gold, 0 for off", "Such as 10m. It goes by the profit that the run's menu shows, so a second chest has its Dungeon Chest Key taken off. The mod knows a run's chests once you opened its menu.");
         add(c, "List of runs", "croesusKeys", "Highlight runs worth a key", "When a second chest pays for its key", "Light blue, when that chest makes more than its Dungeon Chest Key costs.");
         under("croesusKeys", "keyMinProfit", "Profit needed for a key", "On top of the key's price", "Such as 500k. At 0, any profit will do.");
         add(c, "Unclaimed runs", "croesusCounter", "Warn about unclaimed runs", "Before Croesus throws one out", "Beside the list and in chat.");
@@ -143,8 +140,8 @@ public record SettingInfo(String field, MenuCategory category, String section, S
 
         c = MenuCategory.RNG_METER;
         add(c, "Messages", "rngMessages", "Send chat reminders", "When a meter needs something from you", "Such as when to select or deselect a drop, or to claim a full meter.");
-        add(c, "Messages", "rngAlerts", "Play a sound and show a title", "For urgent reminders and your selected drop", "Urgent ones are those to act on now.");
         add(c, "Messages", "rngDropAlert", "Announce your selected drop", "As soon as the run ends", "It goes by the sound that Hypixel plays for the drop.");
+        add(c, "Messages", "rngAlerts", "Play a sound and show a title", "For urgent reminders and your selected drop", "Urgent ones are those to act on now.");
         add(c, "Best drop", "preferLividDye", "Prefer Livid Dye", "On M5, even if another drop earns more", "The advice for M5's meter then always goes for it.");
         add(c, "Best drop", "preferNecronDye", "Prefer Necron Dye", "On M7, even if another drop earns more", "The advice for M7's meter then always goes for it.");
         add(c, "Best drop", "keepDyeSelected", "Keep dyes selected", "Dungeon and slayer dyes, while the meter fills",
@@ -173,10 +170,10 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Logs and debugging", "recordRunSounds", "Record run-end sounds", "Helps to fix a wrong drop alert", "The alert for your selected drop goes by them. /tyche sounds copies them.");
         add(c, "Logs and debugging", "chestLog", "Log your reward chests", "To a file on your computer, never sent",
                 "Each chest's loot, cost, score and boosts, in config/tyche-chests.csv. /tyche log opens it.");
+        add(c, "Price sources", "priceCacheMinutes", "Refresh prices after", "", "How old a price gets before it is fetched again.");
         add(c, "Price sources", "bazaarUrl", "Bazaar address", "For Bazaar prices", "");
         add(c, "Price sources", "electionUrl", "Election address", "For the mayor's perks", "");
         add(c, "Price sources", "coflBaseUrl", "Coflnet address", "For auction prices", "");
-        add(c, "Price sources", "priceCacheMinutes", "Refresh prices after", "", "How old a price gets before it is fetched again.");
 
         c = MenuCategory.LOOK;
         add(c, "Menu", "menuScale", "Menu size", "", "Its text and window, as far as your screen has room.");
@@ -185,7 +182,6 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         add(c, "Menu", "menuMotion", "Animations", "", "",
                 choice("FULL", "Full", "Everything slides and fades"), choice("REDUCED", "Reduced", "Only short fades"), choice("OFF", "Off", "Nothing moves"));
         add(c, "Marks on slots", "markOpen", "Open it", "Chests to open and unopened runs", "Also the RNG meter drop to select.");
-        add(c, "Marks on slots", "markProfit", "Big profit", "Runs with a chest that makes a lot", "How much that is, you set at Croesus, under Colour the runs.");
         add(c, "Marks on slots", "markDone", "Done", "Runs with nothing left worth opening", "");
         add(c, "Marks on slots", "markKey", "Worth a key", "Runs and chests worth a Dungeon Chest Key", "");
     }
@@ -245,11 +241,6 @@ public record SettingInfo(String field, MenuCategory category, String section, S
         return field.equals("preferSlayerDyes");
     }
 
-    /** Whether it is an amount of coins, which is shown and typed as "1.6m". */
-    public boolean coins() {
-        return COINS.contains(field);
-    }
-
     /** Whether it says something about the player's profile, as opposed to how they like things. Resets and copies leave it alone. */
     public static boolean fact(String field) {
         return field.equals("kuudraMandible");
@@ -258,7 +249,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
     /** What stands behind its number. */
     public String unit() {
         return switch (field) {
-            case "trackerBackground", "unclaimedBackground", "menuOpacity", "bzTaxPct", "ahTaxPct" -> "%";
+            case "trackerBackground", "unclaimedBackground", "menuOpacity", "bzTaxPct" -> "%";
             case "overlayScale", "trackerScale", "unclaimedScale", "menuScale" -> "x";
             case "priceCacheMinutes" -> " min";
             default -> extra() != null ? extra().unit : "";
@@ -284,8 +275,7 @@ public record SettingInfo(String field, MenuCategory category, String section, S
             case "kismetMode" -> s.kismetManualPrice == null ? null : new Idle("kismetManualPrice", "Not used with a fixed Kismet price");
             case "rngAlerts" -> s.rngMessages || s.rngDropAlert ? null : new Idle("rngMessages", "Turn on the reminders or the announcement");
             case "preferSlayerDyes", "preferBurger" -> s.slayerMeters ? null : off("slayerMeters");
-            case "bigProfitMin", "markProfit", "markDone" -> !s.enabled ? off("enabled") : !s.croesusRuns ? off("croesusRuns")
-                    : field.equals("markProfit") && s.bigProfitMin <= 0 ? new Idle("bigProfitMin", quoted("bigProfitMin") + " is at 0, which is off") : null;
+            case "markDone" -> !s.enabled ? off("enabled") : s.croesusRuns ? null : off("croesusRuns");
             case "keyMinProfit", "markKey" -> !s.enabled ? off("enabled") : s.croesusKeys ? null : off("croesusKeys");
             case "markOpen" -> s.enabled ? null : off("enabled");
             default -> {

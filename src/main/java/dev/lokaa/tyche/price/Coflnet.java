@@ -116,4 +116,15 @@ final class Coflnet {
     static String rarity(String tag) {
         return RARITY.get(tag);
     }
+
+    /**
+     * What to ask for besides the id, as a part of the address, or "" when the id says it all. Runes have one id for all their levels, and only
+     * level I drops. Two merged ones make the next level, so an average of all came out at twice that of a Bite Rune I. Coflnet takes a rune's own
+     * id as the name of a filter for its level.
+     */
+    static String filter(String tag) {
+        if (tag.startsWith("RUNE_")) return Site.encode(tag) + "=1";
+        String rarity = rarity(tag);
+        return rarity == null ? "" : "Rarity=" + rarity;
+    }
 }

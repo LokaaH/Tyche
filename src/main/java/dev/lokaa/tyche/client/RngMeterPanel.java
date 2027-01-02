@@ -198,7 +198,7 @@ final class RngMeterPanel {
         if (meters.isEmpty()) add(out, "RNG meters", INDIGO);
         for (MeterOverview.Meter m : meters) {
             if (m != meters.getFirst()) {
-                meter(out, m.slayer(), GREY, m.inShort(), m.ready() ? GREEN : m.pct() < 0 ? GREY : Theme.SOFT, Look.REST, 0);
+                meter(out, m.slayer(), GREY, m.inShort(), m.ready() ? GREEN : m.pct() < 0 ? GREY : Theme.SOFT, Look.REST, m.pct() < 0 ? -1 : m.share());
                 continue;
             }
             meter(out, m.slayer(), INDIGO, m.progress(), m.ready() ? GREEN : WHITE, Look.LEAD, 0);
@@ -251,8 +251,7 @@ final class RngMeterPanel {
     /** Outlines the drops the advice is about, and the button to deselect one. Drawing only. */
     static void drawMark(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         if (MARKS.isEmpty() || screen != markedScreen || !TycheClient.settings().enabled) return;
-        int left = (screen.width - 176) / 2;
-        int top = (screen.height - (114 + ChestScanner.rows(screen) * 18)) / 2;
+        int left = ChestScanner.menuLeft(screen), top = ChestScanner.menuTop(screen);
         Canvas c = new Canvas(g);
         for (Mark m : MARKS) {
             int color = m.color() == GREEN ? Marks.open(Marks.OUTLINE) : m.color();

@@ -24,14 +24,9 @@ public final class KismetStock {
     public static final String ID = "KISMET_FEATHER";
 
     private static final Pattern SACK = Pattern.compile("(?:.* )?Dungeon Sack");
-    private static final Pattern STORED = Pattern.compile("Stored: ([\\d,]{1,10}) ?/.*");
-    /** "[Sacks] +3 items, -1 item. (Last 30s.)" */
-    private static final Pattern CHAT = Pattern.compile("\\[Sacks] .*?(?:\\(Last (\\d{1,4})s\\.?\\).*)?");
-    /** "+3 Kismet Feather (Dungeon Sack)", a line of what that message shows when hovered. */
-    private static final Pattern CHANGE = Pattern.compile("([+-])([\\d,]{1,10}) " + NAME + "(?: \\(.*\\))?");
-    private static final int DEFAULT_WINDOW_S = 30;
-    /** A message's seconds are rounded, and it takes a moment to arrive. */
-    private static final int SLACK_S = 2;
+    private static final SackLines SACKS = new SackLines(NAME);
+    /** "[Bazaar] Bought 2x Kismet Feather for 2,900,000 coins!" and "[Bazaar] Claimed 2x Kismet Feather worth 2.9M coins bought for 1.45M each!", as SkyHanni knows them. */
+    private static final Pattern BAZAAR = Pattern.compile("\\[Bazaar] (?:Bought ([\\d,]{1,10})x " + NAME + " for .*|Claimed ([\\d,]{1,10})x " + NAME + " worth .* bought for .*)");
 
     private final Supplier<Settings> settings;
     private final Supplier<String> profile;
@@ -68,8 +63,8 @@ public final class KismetStock {
         int stored, inventory;
         /** What the sack holds by the messages alone, without what the menu said. Null when it was never looked into before. */
         Integer byMessages;
-        /** Kismets used since. */
-        int used = 0;
+        /** Kismets used since, and bought on the Bazaar. */
+        int used = 0, bought = 0;
     }
 
     /** @param profile names the account and SkyBlock profile being played. Each has its own sack. */
@@ -90,23 +85,19 @@ public final class KismetStock {
      * @param inInventory Kismets in the inventory at that moment
      */
     public void sackItem(String name, List<String> lore, int inInventory) {
-        if (!name.equals(NAME)) return;
-        for (String line : lore) {
-            Matcher m = STORED.matcher(line);
-            if (!m.matches()) continue;
-            Look now = new Look();
-            now.at = clock.getAsLong();
-            now.profile = profile.get();
-            now.stored = number(m.group(1));
-            now.inventory = inInventory;
-            // After a look just before this one, a message can still bring what that one saw.
-            now.byMessages = recent(DEFAULT_WINDOW_S) ? look.byMessages : withEarly();
-            look = now;
-            // The menu shows them taken out.
-            early.removeIf(e -> e.profile.equals(now.profile));
-            set(now.stored);
-            return;
-        }
+        Integer stored = SACKS.stored(name, lore);
+        if (stored == null) return;
+        Look now = new Look();
+        now.at = clock.getAsLong();
+        now.profile = profile.get();
+        now.stored = stored;
+        now.inventory = inInventory;
+        // After a look just before this one, a message can still bring what that one saw.
+        now.byMessages = recent(SackLines.DEFAULT_WINDOW_S) ? look.byMessages : withEarly();
+        look = now;
+        // The menu shows them taken out.
+        early.removeIf(e -> e.profile.equals(now.profile));
+        set(now.stored);
     }
 
     /**
@@ -116,22 +107,13 @@ public final class KismetStock {
      * @param inInventory Kismets in the inventory now
      */
     public void chat(String line, Collection<String> hovers, int inInventory) {
-        Matcher m = CHAT.matcher(ChestDetector.plain(line));
         Integer before = withEarly();
-        if (!m.matches() || before == null) return;
-        int in = 0, out = 0;
-        for (String hover : hovers) {
-            for (String l : hover.split("\n")) {
-                Matcher c = CHANGE.matcher(ChestDetector.plain(l));
-                if (!c.matches()) continue;
-                if (c.group(1).equals("-")) out += number(c.group(2));
-                else in += number(c.group(2));
-            }
-        }
-        if (in == 0 && out == 0) return;
+        SackLines.Change change = before == null ? null : SACKS.change(line, hovers);
+        if (change == null || change.in() == 0 && change.out() == 0) return;
+        int in = change.in(), out = change.out();
         boolean agreed = look != null && look.byMessages != null && look.byMessages.equals(before);
         if (look != null && look.byMessages != null && look.profile.equals(profile.get())) look.byMessages = Math.max(0, look.byMessages + in - out);
-        int now = recent(m.group(1) == null ? DEFAULT_WINDOW_S : Integer.parseInt(m.group(1))) ? afterLook(before, in, out, inInventory, agreed) : Math.max(0, before + in - out);
+        int now = recent(change.seconds()) ? afterLook(before, in, out, inInventory, agreed) : Math.max(0, before + in - out);
         // It tells of the oldest ones first. Any others are still to come.
         List<Early> mine = mine();
         early.removeAll(mine.subList(0, Math.min(out, mine.size())));
@@ -152,20 +134,20 @@ public final class KismetStock {
 
     /** Whether the menu was read within this many seconds, so that a message about them may tell of changes it had in it. */
     private boolean recent(long seconds) {
-        return look != null && look.profile.equals(profile.get()) && clock.getAsLong() - look.at <= (seconds + SLACK_S) * 1000;
+        return look != null && look.profile.equals(profile.get()) && clock.getAsLong() - look.at <= (seconds + SackLines.SLACK_S) * 1000;
     }
 
     /**
      * What the sack holds after a message that covers the moment the menu was read. Two things tell, each without the other:
      * what the messages add up to from before the look, and what the menu said less what was used or went into the inventory
-     * since. The first is wrong when a change was once missed, the second when you got a Kismet some other way meanwhile, and
-     * then it is too low.
+     * since. The first is wrong when a change was once missed, the second when you got a Kismet meanwhile other than on the
+     * Bazaar, such as in a trade, and then it is too low.
      *
      * @param agreed whether the messages before this one added up to what the count was
      */
     private int afterLook(int before, int in, int out, int inInventory, boolean agreed) {
         Integer messages = look.byMessages;
-        int menu = look.stored + look.inventory - inInventory - look.used;
+        int menu = look.stored + look.inventory + look.bought - inInventory - look.used;
         // The message can't have changed the count by more than this.
         int least = Math.max(0, before - out), most = before + in;
         boolean messagesFit = messages != null && messages >= least && messages <= most;
@@ -173,6 +155,13 @@ public final class KismetStock {
         if (menu >= least && menu <= most) return menu;
         if (messagesFit) return messages;
         return Math.max(0, before - Math.min(out, look.used));
+    }
+
+    /** A line of the Bazaar's in the chat. What you buy there goes into the inventory. */
+    public void bazaar(String line) {
+        if (look == null || !look.profile.equals(profile.get())) return;
+        Matcher m = BAZAAR.matcher(ChestDetector.plain(line));
+        if (m.matches()) look.bought += SackLines.number(m.group(1) != null ? m.group(1) : m.group(2));
     }
 
     /** The player clicked on a reroll. Hypixel may still refuse it. */
@@ -261,11 +250,6 @@ public final class KismetStock {
         if (before != null && before == stored) return;
         settings.get().sackKismets.put(profile.get(), stored);
         save.run();
-    }
-
-    private static int number(String digits) {
-        String plain = digits.replace(",", "");
-        return plain.isEmpty() ? 0 : (int) Math.min(1_000_000, Long.parseLong(plain));
     }
 
     /** @param sack what this profile's Dungeon Sack holds, or null while it was never looked into */

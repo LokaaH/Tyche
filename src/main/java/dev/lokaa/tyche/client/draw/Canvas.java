@@ -40,10 +40,6 @@ public final class Canvas {
 
     // ---- Where things are drawn
 
-    public GuiGraphicsExtractor graphics() {
-        return g;
-    }
-
     /** Moves and scales what is drawn until {@link #pop}, and has it that see-through on top of what already applies. */
     public void push(float x, float y, float scale, float opacity) {
         g.pose().pushMatrix();
@@ -174,6 +170,15 @@ public final class Canvas {
         together(() -> {
             fill(x, y, w, h, radius, color);
             outline(x, y, w, h, radius, width, edge);
+        });
+    }
+
+    /** A bar with round ends, filled from the left up to {@code share}, from 0 to 1. */
+    public void bar(float x, float y, float w, float h, float share, int track, int color) {
+        together(() -> {
+            fill(x, y, w, h, h / 2, track);
+            // Shorter than it is high, its round ends would be cut off.
+            if (share > 0) fill(x, y, Math.max(h, w * share), h, h / 2, color);
         });
     }
 

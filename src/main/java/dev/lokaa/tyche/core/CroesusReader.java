@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /**
  * Reads the items of Croesus's menus: the runs in his list, and the chests of one run, whose lore lists what is in them.
- * The wording comes from other mods (SkyHanni, Odin, NoammAddons and Skyblocker agree on it).
+ * The wording comes from other mods (SkyHanni, Odin, NoammAddons and Skyblocker agree on it). Lokaa's screenshots show the same.
  */
 public final class CroesusReader {
 
@@ -22,6 +22,9 @@ public final class CroesusReader {
     private static final Pattern BOOK = Pattern.compile("Enchanted Book \\((.+)\\)");
     /** A shiny drop has the id of the plain one. */
     private static final Pattern SHINY = Pattern.compile("^Shiny ");
+
+    /** "Opened Chest: Wood". SkyHanni knows it with a small c too. */
+    static final Pattern OPENED = Pattern.compile("Opened [Cc]hest:(.*)");
 
     private static final Pattern AMOUNT = Pattern.compile("^\\d+x ");
 
@@ -57,13 +60,13 @@ public final class CroesusReader {
     public static RunState state(String name, List<String> lore) {
         if (name.startsWith("Kuudra")) {
             // It has no line for a run without an opened chest.
-            boolean done = lore.stream().anyMatch(l -> l.startsWith("Opened Chest:") || l.equals("No more chests to open!"));
+            boolean done = lore.stream().anyMatch(l -> OPENED.matcher(l).matches() || l.equals("No more chests to open!"));
             return done ? RunState.DONE : RunState.UNOPENED;
         }
         RunState state = null;
         for (String line : lore) {
             if (line.equals("No more chests to open!")) return RunState.DONE;
-            if (line.startsWith("Opened Chest:")) state = RunState.OPENED;
+            if (OPENED.matcher(line).matches()) state = RunState.OPENED;
             else if (state == null && line.equals("No chests opened yet!")) state = RunState.UNOPENED;
         }
         return state;
@@ -99,7 +102,7 @@ public final class CroesusReader {
             }
         }
         if (items.isEmpty() && !cost.opened()) return null;
-        return new ChestReading(chest, items, cost.coins(), cost.key(), false, false, cost.opened(), lore);
+        return new ChestReading(chest, items, cost.coins(), cost.key(), false, false, cost.opened(), lore, false, cost.tooLow());
     }
 
     /** An item as the chest itself would show it, from its line in the lore. */

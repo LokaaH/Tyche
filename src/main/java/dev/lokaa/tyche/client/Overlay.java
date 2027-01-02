@@ -21,6 +21,7 @@ import dev.lokaa.tyche.core.KuudraSalvage;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
+import dev.lokaa.tyche.core.Milestone;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.PriceRange;
 import dev.lokaa.tyche.core.PriceState;
@@ -37,6 +38,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.Slot;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -81,10 +83,10 @@ public final class Overlay {
         }
     }
 
-    /** How a part of the slayers' meters looks: the name and progress of the first one, its bar, the line below it and a row for each of the others. */
+    /** How a part of the slayers' meters looks: the name and progress of the first one, its bar, the line below it and a row with a thin bar for each of the others. */
     enum Look {LEAD, BAR, RULE, REST}
 
-    /** @param share how much of a bar is full, from 0 to 1 */
+    /** @param share how much of a bar is full, from 0 to 1, or negative for a row without one */
     record Meter(Look look, float share) {}
 
     /** Result cached between frames so the chest is re-read a few times a second, not every frame. */
@@ -115,6 +117,9 @@ public final class Overlay {
 
     /** What the panel says about the open chest, or null while it waits for prices or for the chest. */
     private static ChestVerdict verdict = null;
+
+    /** The reroll button of the open chest while the panel says KISMET, else null. It changes only together with the panel. */
+    private static Slot toReroll = null;
 
     /** Reads the menu again and returns what the panel says about it now, or null when that isn't a verdict yet. */
     static ChestVerdict judgeNow(AbstractContainerScreen<?> screen) {
@@ -174,6 +179,19 @@ public final class Overlay {
         lastW = sw;
         lastH = sh;
         lastVisible = true;
+    }
+
+    /**
+     * Marks the reroll button while the panel says KISMET, as the boost check marks what to click next. Called every frame before the number
+     * on the feather is drawn, so that it stays readable.
+     */
+    static void drawReroll(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
+        if (marksReroll(screen)) BoostGuide.outline(screen, g, toReroll);
+    }
+
+    /** Whether this chest's reroll button has the green box. */
+    static boolean marksReroll(AbstractContainerScreen<?> screen) {
+        return toReroll != null && screen == lastScreen && TycheClient.settings().enabled;
     }
 
     /** Where the panel is, or null when it isn't shown. */
@@ -297,6 +315,7 @@ public final class Overlay {
         blockedUntil = 0;
         lastVisible = false;
         lastScreen = null;
+        toReroll = null;
         cached = List.of();
     }
 
@@ -331,8 +350,10 @@ public final class Overlay {
         List<Line> out = new ArrayList<>();
         try {
             build(out, screen, s);
+            toReroll = verdict != null && verdict.kismet() ? ChestScanner.rerollSlot(screen) : null;
             cached = out;
         } catch (RuntimeException e) {
+            toReroll = null;
             firmNo = false;
             verdict = null;
             CroesusScreen.forgetPlan();
@@ -376,13 +397,28 @@ public final class Overlay {
             return;
         }
         ChestReading chest = ChestScanner.read(screen, found.chest());
-        if (chest.title().equals(ChestDetector.PAID)) {
+        RunChests run = TycheClient.runReroll().chests();
+        boolean paid = chest.title().equals(ChestDetector.PAID);
+        if (!chest.alreadyOpened() && (chest.tooLow() || !paid && run.isTooLow(chest.title()))) {
+            if (chest.tooLow() && !paid) run.tooLow(chest.title());
+            lastChest = chest.title() + ": " + Milestone.TOO_LOW;
+            cantOpen(out, Milestone.TOO_LOW);
+            return;
+        }
+        if (paid) {
             buildKuudra(out, chest, s);
             return;
         }
         FloorPicker.Pick pick = TycheClient.pickFloor(chest);
         if (pick.floor() == null) noFloor(out);
         else buildDungeon(out, pick, chest, s);
+    }
+
+    /** For a chest that the game won't open. That is certain without any price, and a Kismet would be lost on it. */
+    private static void cantOpen(List<Line> out, String why) {
+        add(out, why, AMBER);
+        verdict = ChestVerdict.cantOpen(why);
+        settle(out, true, true);
     }
 
     private static void noFloor(List<Line> out) {
@@ -735,11 +771,8 @@ public final class Overlay {
         KuudraTables.Tier tier = pick.tier();
         lastChest = "Kuudra " + tier.name() + " " + chest.title() + " (" + pick.how() + ")";
         ChestReading free = TycheClient.runReroll().freeChest();
-        // Certain without any price, and a Kismet would be lost on it.
         if (TycheClient.runReroll().tookFree() && !chest.alreadyOpened()) {
-            add(out, ChestVerdict.TOOK_FREE, AMBER);
-            verdict = new ChestVerdict(Answer.NONE, false, ChestVerdict.TOOK_FREE);
-            settle(out, true, true);
+            cantOpen(out, ChestVerdict.TOOK_FREE);
             return;
         }
         PriceFetcher prices = TycheClient.prices();

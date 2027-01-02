@@ -2,6 +2,7 @@ package dev.lokaa.tyche.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -174,7 +175,6 @@ class FreshChestTest {
                 drawn[i] = true;
                 left -= rolls.get(i).quality();
                 profit += values[i];
-                cost = Math.max(cost, floor.item(first).chestCost());
             }
             while (true) {
                 int total = left >= ChestRolls.ESSENCE_QUALITY ? f.essenceWeight() : 0;
@@ -189,8 +189,8 @@ class FreshChestTest {
                 if (item >= 0) drawn[item] = true;
                 left -= item < 0 ? ChestRolls.ESSENCE_QUALITY : rolls.get(item).quality();
                 profit += item < 0 ? wither : values[item];
-                if (item >= 0) cost = Math.max(cost, floor.item(rolls.get(item).key()).chestCost());
             }
+            for (int i = 0; i < values.length; i++) if (drawn[i]) cost += floor.item(rolls.get(i).key()).chestCost() - base;
             profit += left * undead;
             for (LootItem dye : dyes) if (random.nextDouble() * 100 < dye.baseWeight()) profit += KismetCalculator.afterTax(dye, s, prices);
             if (!sure.shards().isEmpty()) {
@@ -204,14 +204,32 @@ class FreshChestTest {
         return new double[]{mean, Math.sqrt((squares / n - mean * mean) / n)};
     }
 
-    /** Lokaa (28 December 2026): a chest costs what its dearest drop asks, and the others add nothing. */
+    /** An M5 Obsidian chest of Lokaa's (1 January 2027) asked for both of its costly drops. */
     @Test
-    void onlyTheDearestDropSetsTheCost() {
+    void everyDropAddsToTheCost() {
+        LootTables.Floor m7 = LootTables.floor("M7");
+        boolean rule = s.chestCosts.addUp();
+        assertEquals(6_500_000, m7.cost(List.of(m7.item("RECOMBOBULATOR_3000"), m7.item("WITHER_BOOTS"), m7.item("HOT_POTATO_BOOK")), rule));
+        // The same in every chest that a reroll can bring, with loot that makes nothing.
+        s.countEssence = false;
+        for (LootItem it : m7.items()) s.manualPrices.put(it.tag(), 0.0);
+        for (String tag : GuaranteedLoot.floor("M7").shards()) s.manualPrices.put(tag, 0.0);
+        FreshChest fresh = KismetCalculator.compute(m7, s, this.book).fresh();
+        for (int i = 0; i < fresh.sets().length; i++) {
+            List<LootItem> drops = new ArrayList<>();
+            for (int k = 0; k < fresh.keys().size(); k++) if ((fresh.sets()[i] >> k & 1) != 0) drops.add(m7.item(fresh.keys().get(k)));
+            assertEquals(-m7.cost(drops, rule), fresh.profits()[i], 1e-3, () -> drops.toString());
+        }
+    }
+
+    @Test
+    void onlyTheDearestDropSetsTheCostWhenThePlayersChestsSaySo() {
+        s.chestCosts.dearestOnly = 2;
         LootTables.Floor m7 = LootTables.floor("M7");
         LootItem recomb = m7.item("RECOMBOBULATOR_3000"), boots = m7.item("WITHER_BOOTS"), book = m7.item("HOT_POTATO_BOOK");
-        assertEquals(6_000_000, m7.cost(List.of(boots, recomb, book)));
-        assertEquals(2_500_000, m7.cost(List.of(book, boots)));
-        assertEquals(2_000_000, m7.cost(List.of()));
+        assertEquals(6_000_000, m7.cost(List.of(boots, recomb, book), s.chestCosts.addUp()));
+        assertEquals(2_500_000, m7.cost(List.of(book, boots), s.chestCosts.addUp()));
+        assertEquals(2_000_000, m7.baseCost());
         // By hand: the most any chest can cost is the dearest drop's, however many others are with it.
         s.countEssence = false;
         for (LootItem it : m7.items()) s.manualPrices.put(it.tag(), 0.0);
@@ -230,7 +248,7 @@ class FreshChestTest {
         for (LootTables.Floor f : LootTables.tables()) {
             for (LootItem it : f.items()) {
                 if (ChestRolls.floor(f.table()).items().stream().noneMatch(r -> r.key().equals(it.key()))) {
-                    assertEquals(f.cost(List.of()), it.chestCost(), f.table() + " " + it.key());
+                    assertEquals(f.baseCost(), it.chestCost(), f.table() + " " + it.key());
                 }
             }
         }
@@ -260,7 +278,7 @@ class FreshChestTest {
         none.manualPrices.put("SHARD_APEX_DRAGON", 2_500_000.0);
         none.manualPrices.put("SHARD_POWER_DRAGON", 0.0);
         none.bzTaxPct = 0;
-        none.ahTaxPct = 0;
+        none.auctionFees = false;
         FreshChest f = KismetCalculator.compute(m7, none, book).fresh();
         // Half the chests hold the shard that pays for a 2M chest, and dear items eat into it.
         assertTrue(f.gainOver(0) > 0 && f.gainOver(0) <= 250_000 + 1e-6, f.gainOver(0) + "");

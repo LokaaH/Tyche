@@ -1,6 +1,7 @@
 package dev.lokaa.tyche.core;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -91,6 +92,17 @@ public class DropBoosts {
      */
     public Boolean mandible;
 
+    /**
+     * Whether the player is with the Mages on the Crimson Isle, and not with the Barbarians. It only says what a Kuudra Key takes, see
+     * {@link KuudraKey}. Null while that wasn't seen.
+     */
+    public Boolean mage;
+
+    /** When something that changes dungeon chest quality last turned out to be another than what was saved, in milliseconds. 0 when that was never noticed. */
+    public long qualitySince;
+    /** Whether the player was told that it doesn't fit the chests, see {@link BoostDoubt}. Once is enough until it is read as something else. */
+    public boolean qualityDoubted;
+
     public boolean checked(Source s) {
         return switch (s) {
             case ACCESSORIES -> treasurePct != null;
@@ -112,6 +124,11 @@ public class DropBoosts {
     public boolean qualityKnown() {
         return checked(Source.ACCESSORIES) && checked(Source.BOSS_LUCK)
                 && catacombsBox != null && echoOfBoxes != null && echoOfEchoes != null;
+    }
+
+    /** Everything that changes dungeon chest quality, to tell whether it is still the same. */
+    List<Integer> qualityParts() {
+        return Arrays.asList(treasurePct, bossLuckTier, catacombsBox, echoOfBoxes, echoOfEchoes);
     }
 
     /** True once everything that changes Crimson Essence was read. */
@@ -178,6 +195,7 @@ public class DropBoosts {
         b.bucketOfDye = bucketOfDye == null || bucketOfDye;
         b.paintPalette = paintPalette;
         b.mandible = mandible;
+        b.mage = mage;
         b.bazaarFlipper = bazaarFlipper;
         b.cooledForges = or(cooledForges, KuudraSalvage.MAX_FORGES);
         return b;

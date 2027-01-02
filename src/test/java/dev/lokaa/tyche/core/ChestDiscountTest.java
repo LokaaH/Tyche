@@ -26,9 +26,12 @@ class ChestDiscountTest {
         assertEquals(true, ChestDiscount.seen(F6, chest(1.6e6, "ENCHANTMENT_REJUVENATE_3"), false));
         assertEquals(false, ChestDiscount.seen(F6, chest(6e6, "RECOMBOBULATOR_3000", "ENCHANTMENT_REJUVENATE_3"), false));
         assertEquals(true, ChestDiscount.seen(F6, chest(4.8e6, "RECOMBOBULATOR_3000", "ENCHANTMENT_REJUVENATE_3"), false));
-        // Only the dearest of these two sets the cost.
+        // Only the dearer of these two sets the cost, or both do.
         assertEquals(false, ChestDiscount.seen(F6, chest(6e6, "RECOMBOBULATOR_3000", "NECROMANCER_LORD_BOOTS"), false));
         assertEquals(true, ChestDiscount.seen(F6, chest(4.8e6, "RECOMBOBULATOR_3000", "NECROMANCER_LORD_BOOTS"), false));
+        double both = F6.cost(Stream.of("RECOMBOBULATOR_3000", "NECROMANCER_LORD_BOOTS").map(F6::item).toList(), true);
+        assertEquals(false, ChestDiscount.seen(F6, chest(both, "RECOMBOBULATOR_3000", "NECROMANCER_LORD_BOOTS"), true));
+        assertEquals(true, ChestDiscount.seen(F6, chest(both * 0.8, "RECOMBOBULATOR_3000", "NECROMANCER_LORD_BOOTS"), true));
         assertNull(ChestDiscount.seen(F6, chest(3e6, "ENCHANTMENT_REJUVENATE_3"), false), "Fits neither");
         assertNull(ChestDiscount.seen(F6, chest(null, "RECOMBOBULATOR_3000"), false));
         assertNull(ChestDiscount.seen(LootTables.chest("F6", "Wood"), chest(0.0), false), "A free chest");

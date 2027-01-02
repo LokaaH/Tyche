@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,10 +54,6 @@ class CroesusRunsTest {
 
     private CroesusRuns.Second second(CroesusRuns.Run run) {
         return CroesusRuns.second(run, s, prices, t -> false, t -> false, t -> false);
-    }
-
-    private boolean bigProfit(CroesusRuns.Run run) {
-        return CroesusRuns.bigProfit(run, s, prices, t -> false, t -> false, t -> false);
     }
 
     // ---- reading ----
@@ -167,6 +164,27 @@ class CroesusRunsTest {
         }
     }
 
+    /** A run that the mod missed moves the others down a place. The last one of the first page is then on the second, which was read before that. */
+    @Test
+    void aMissedRunThatAQuickClickShowsPushesNoOtherOut() {
+        List<CroesusEntry> all = new ArrayList<>();
+        for (int i = 0; i < 36; i++) all.add(run(2 * i, NOW));
+        List<CroesusRuns.Run> known = new ArrayList<>(runs.see(all.subList(0, 28), 1, 2, false, NOW));
+        known.addAll(runs.see(all.subList(28, 36), 2, 2, false, NOW));
+        runs.open(known.get(27));
+        runs.saw("M7", recomb("Bedrock", "2,000,000 Coins"));
+
+        long later = NOW + 4 * 60_000;
+        all.add(0, run("Floor VI", 0, later));
+        runs.seeEarly(all.subList(0, 28), 1, 2, false, false, later);
+        runs.see(all.subList(0, 28), 1, 2, false, later);
+        assertTrue(runs.runs().contains(known.get(27)));
+        assertSame(known.get(27), runs.see(all.subList(28, 37), 2, 2, false, later).get(0));
+        assertEquals(1, known.get(27).chests.size());
+        assertEquals(37, runs.unclaimed());
+        assertTrue(runs.complete());
+    }
+
     /** Its item may have no feather to cross out, and then doesn't say that its reroll is used. */
     @Test
     void aRerolledKuudraRunIsTheSameInTheList() {
@@ -195,7 +213,7 @@ class CroesusRunsTest {
         runs.saw(null, recomb("Obsidian", "FREE"));
         assertEquals(1, third.chests.size());
 
-        assertSame(known.get(1), runs.seeEarly(all.subList(0, 2), 1, 1, false, NOW).get(1), "the clicked run is known");
+        assertSame(known.get(1), runs.seeEarly(all.subList(0, 2), 1, 1, false, false, NOW).get(1), "the clicked run is known");
         assertEquals(4, runs.unclaimed());
 
         assertSame(third, runs.see(all, 1, 1, false, NOW).get(2));
@@ -526,6 +544,157 @@ class CroesusRunsTest {
         assertEquals(3, runs.unclaimed());
     }
 
+    /** Runs of one party a few minutes apart look the same. The next page can be turned to, or a run clicked, before the first page counts as read. */
+    @Test
+    void aQuickTurnOfThePageMixesUpNoRuns() {
+        int total = 40;
+        List<CroesusRuns.Run> mine = new ArrayList<>();
+        long now = NOW;
+        for (int i = 0; i < total; i++) {
+            now += 6 * 60_000;
+            runs.finished("M7", 300, "S+", now);
+            runs.saw("M7", recomb("Bedrock", i + 1 + ",000,000 Coins"));
+            mine.add(0, runs.open());
+        }
+        List<Long> ends = mine.stream().map(r -> r.to).toList();
+        now += 10 * 60_000;
+        runs.tab(total, now);
+        runs.see(alike(ends.subList(0, 28), now), 1, 2, false, now);
+        runs.see(alike(ends.subList(28, total), now), 2, 2, false, now);
+        assertEquals(mine, runs.runs());
+
+        for (boolean clicked : new boolean[]{false, true}) {
+            now += HOUR / 4; // another visit
+            runs.serverChanged();
+            runs.tab(total, now);
+            List<CroesusEntry> first = alike(ends.subList(0, 28), now), second = alike(ends.subList(28, total), now);
+            if (clicked) assertEquals(mine.subList(0, 28), runs.seeEarly(first, 1, 2, false, false, now));
+            assertEquals(mine.subList(28, total), runs.guess(second, 2, 2, false, false, now));
+            assertEquals(mine.subList(28, total), runs.see(second, 2, 2, false, now));
+            assertEquals(mine, runs.runs());
+            for (int i = 0; i < total; i++) assertEquals((total - i) * 1e6, mine.get(i).chests.get("Bedrock").shownCost());
+            assertTrue(runs.complete());
+        }
+
+        // With one that the mod missed they can't be told apart, and then none keeps what may be another's.
+        now += HOUR / 4;
+        runs.serverChanged();
+        runs.tab(total + 1, now);
+        List<Long> more = new ArrayList<>(ends);
+        more.add(0, now + 72 * HOUR);
+        assertTrue(runs.see(alike(more.subList(28, total + 1), now), 2, 2, false, now).stream().allMatch(r -> r.chests.isEmpty()));
+    }
+
+    /** What left a few blank ones at the end of the first page: a run was clicked before the page counted as read, and the tab list hadn't said how many there are. */
+    @Test
+    void aQuickClickForgetsNothingOfTheRunsAfterIt() {
+        int total = 60;
+        List<CroesusRuns.Run> mine = new ArrayList<>();
+        long now = NOW;
+        for (int i = 0; i < total; i++) {
+            now += 6 * 60_000;
+            runs.finished("M5", 300, "S+", now);
+            runs.saw("M5", recomb("Bedrock", i + 1 + ",000,000 Coins"));
+            mine.add(0, runs.open());
+        }
+        List<CroesusEntry> page = new ArrayList<>();
+        now += HOUR / 4;
+        for (CroesusRuns.Run r : mine.subList(0, 28)) page.add(run("Floor V", (int) (71 - (r.to - now) / HOUR), now));
+        assertEquals(mine.subList(0, 28), runs.seeEarly(page, 1, 3, false, false, now));
+        assertTrue(mine.stream().allMatch(r -> r.chests.size() == 1));
+        // With a filter the last one can be any of several. It gets nobody else's chests, and the known ones keep theirs.
+        assertTrue(runs.seeEarly(page, 1, 3, true, false, now).get(27).chests.isEmpty());
+        assertEquals(mine, runs.runs());
+        assertTrue(mine.stream().allMatch(r -> r.chests.size() == 1));
+        // Whoever looks again gets the same one, and only once a chest of it is opened none of those around it keeps its own.
+        CroesusRuns.Run either = runs.seeEarly(page, 1, 3, true, false, now).get(27);
+        assertSame(either, runs.seeEarly(page, 1, 3, true, false, now).get(27));
+        runs.open(either);
+        runs.bought("Bedrock");
+        assertEquals(1, mine.stream().filter(r -> r.opened.equals(List.of("Bedrock"))).count());
+        assertEquals(1, mine.get(0).chests.size());
+        assertTrue(mine.get(27).chests.isEmpty());
+        assertEquals(1, mine.get(59).chests.size());
+    }
+
+    /** Of runs that look the same the page's gets nothing that may be another's, neither chests nor a time that would mislead later. */
+    @Test
+    void aRunThatCouldBeEitherOfTwoStartsAnew() {
+        runs.finished("M7", 300, "S+", NOW);
+        runs.saw("M7", recomb("Bedrock", "2,000,000 Coins"));
+        long now = NOW + 10 * 60_000;
+        // One of them was done without the mod, and nothing says which.
+        List<CroesusRuns.Run> seen = see(now, run(0, now), run(0, now));
+        assertEquals(2, runs.unclaimed());
+        for (CroesusRuns.Run r : seen) {
+            assertTrue(r.chests.isEmpty());
+            assertEquals(HOUR, r.to - r.from);
+            assertNull(r.grade);
+        }
+    }
+
+    /** After a reroll only the loot of that one chest is unknown, and not for long. */
+    @Test
+    void aRerollLeavesTheOtherChestsKnown() {
+        CroesusRuns.Run run = see(NOW, run(5, NOW)).get(0);
+        runs.open(run);
+        for (String chest : List.of("Bedrock", "Obsidian", "Emerald")) runs.saw("M7", recomb(chest, "2,000,000 Coins"));
+        runs.saw(null, recomb("Bedrock", "2,000,000 Coins"));
+        // Closed before the chat said that it is rerolled.
+        runs.rerolled(null);
+        assertEquals(Set.of("Obsidian", "Emerald"), run.chests.keySet());
+        assertFalse(run.allSeen());
+        ChestReading before = recomb("Bedrock", "2,000,000 Coins");
+        runs.saw(null, before);
+        assertFalse(run.allSeen(), "It can still be the old loot");
+        runs.saw(null, new ChestReading(before.title(), before.items(), before.shownCost(), false, true, true, false, List.of()));
+        assertTrue(run.allSeen());
+
+        // Or it is claimed right away.
+        runs.rerolled("Bedrock");
+        runs.bought("Bedrock");
+        assertTrue(run.allSeen());
+        assertEquals(Set.of("Obsidian", "Emerald"), run.chests.keySet());
+    }
+
+    /** At the end of a run its chests are looked at one by one. */
+    @Test
+    void allChestsOneByOneAreAsGoodAsTheMenu() {
+        runs.finished("M7", 300, "S+", NOW);
+        CroesusRuns.Run run = runs.open();
+        for (String chest : List.of("Wood", "Gold", "Diamond", "Emerald", "Obsidian")) {
+            runs.saw(null, recomb(chest, "1,000,000 Coins"));
+            assertFalse(run.allSeen());
+        }
+        runs.saw(null, recomb("Bedrock", "2,000,000 Coins"));
+        assertTrue(run.allSeen());
+    }
+
+    /** One run that the mod missed moves all others down by one. Where the hours show that, they are still the same runs. */
+    @Test
+    void oneMissedRunDoesNotMakeAllOthersUnknown() {
+        List<CroesusRuns.Run> mine = new ArrayList<>();
+        long now = NOW;
+        for (int i = 0; i < 40; i++) {
+            now += HOUR;
+            runs.finished("M5", 300, "S+", now);
+            runs.saw("M5", recomb("Bedrock", i + 1 + ",000,000 Coins"));
+            mine.add(0, runs.open());
+        }
+        now += HOUR + HOUR / 2;
+        List<CroesusEntry> page = new ArrayList<>(List.of(run("Floor V", 0, now)));
+        for (CroesusRuns.Run r : mine.subList(0, 27)) page.add(run("Floor V", (int) (71 - (r.to - now) / HOUR), now));
+        List<CroesusRuns.Run> seen = runs.see(page, 1, 2, false, now);
+        assertEquals(mine.subList(0, 27), seen.subList(1, 28));
+        assertTrue(mine.stream().allMatch(r -> r.chests.size() == 1));
+        assertTrue(seen.get(0).chests.isEmpty());
+    }
+
+    /** What the list shows of runs of one floor and party that expire then. */
+    private static List<CroesusEntry> alike(List<Long> ends, long now) {
+        return ends.stream().map(end -> run((int) (71 - (end - now) / HOUR), now)).toList();
+    }
+
     /** The first of two pages can hide that every run moved down a place, when they are all alike. */
     @Test
     void aFirstPageOfLikeRunsCanBeShifted() {
@@ -767,93 +936,6 @@ class CroesusRunsTest {
         runs.finished("INFERNAL", null, null, NOW);
         assertFalse(runs.listsAll(1, 1, 1, true, NOW));
         assertTrue(runs.listsAll(2, 1, 1, true, NOW));
-    }
-
-    // ---- a big profit ----
-
-    @Test
-    void aRunWithAChestOverTheLimitHasABigProfit() {
-        assertEquals(10_000_000, s.bigProfitMin);
-        s.countEssence = false;
-        s.manualPrices.put("RECOMBOBULATOR_3000", 30_000_000.0);
-        s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
-        CroesusRuns.Run run = see(NOW, run(5, NOW)).get(0);
-        assertFalse(bigProfit(run)); // its chests weren't seen
-        runs.open(run);
-        runs.saw("M7", recomb("Bedrock", "2,000,000 Coins"));
-        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
-        assertTrue(CroesusRuns.contents(run, s).contains("RECOMBOBULATOR_3000"));
-        List<CroesusProfits.Seen> both = List.of(new CroesusProfits.Seen(0, recomb("Bedrock", "2,000,000 Coins")), new CroesusProfits.Seen(1, recomb("Obsidian", "4,000,000 Coins")));
-        double first = CroesusProfits.of("M7", both, s, prices, t -> false, t -> false, t -> false).best().profit();
-        assertTrue(bigProfit(run));
-        s.bigProfitMin = first;
-        assertFalse(bigProfit(run));
-        s.bigProfitMin = first - 1;
-        assertTrue(bigProfit(run));
-        assertFalse(CroesusRuns.bigProfit(run, s, prices, t -> false, t -> false, t -> true)); // still being checked
-        s.bigProfitMin = 0; // off
-        assertFalse(bigProfit(run));
-        assertTrue(CroesusRuns.contents(run, s).isEmpty());
-        s.bigProfitMin = 1;
-        assertTrue(bigProfit(run));
-        s.bigProfitMin = first - 1;
-
-        // The next one costs 2 million more, and its key.
-        runs.bought("Bedrock");
-        assertFalse(bigProfit(run));
-        s.bigProfitMin = first - 3_000_000;
-        assertFalse(bigProfit(run));
-        s.bigProfitMin = first - 3_000_001;
-        assertTrue(bigProfit(run));
-        // One that isn't worth a key is no profit to point out.
-        s.keyMinProfit = first;
-        assertFalse(bigProfit(run));
-        s.keyMinProfit = 0;
-        s.manualPrices.remove("DUNGEON_CHEST_KEY");
-        assertFalse(bigProfit(run));
-        s.manualPrices.put("DUNGEON_CHEST_KEY", 1_000_000.0);
-        runs.bought("Obsidian");
-        assertFalse(bigProfit(run));
-        assertTrue(CroesusRuns.contents(run, s).isEmpty());
-    }
-
-    /** One chest is enough, whatever the price of another's loot turns out to be. */
-    @Test
-    void aMissingPriceElsewhereDoesNotHideABigProfit() {
-        s.countEssence = false;
-        s.manualPrices.put("RECOMBOBULATOR_3000", 30_000_000.0);
-        CroesusRuns.Run run = see(NOW, run(5, NOW)).get(0);
-        runs.open(run);
-        runs.saw("M7", CroesusReader.chest("Bedrock", List.of("Contents", "Necron's Handle", "", "Cost", "2,000,000 Coins")));
-        assertFalse(CroesusRuns.bigProfit(run, s, prices, "NECRON_HANDLE"::equals, t -> false, t -> false));
-        runs.saw("M7", recomb("Obsidian", "4,000,000 Coins"));
-        assertTrue(CroesusRuns.bigProfit(run, s, prices, "NECRON_HANDLE"::equals, t -> false, t -> false));
-    }
-
-    @Test
-    void aKuudraRunCanHaveABigProfit() {
-        s.manualPrices.put("WHEEL_OF_FATE", 50_000_000.0);
-        ChestReading paid = CroesusReader.kuudraChest("Paid Chest", List.of("Contents", "Wheel of Fate", "", "Cost", "Infernal Kuudra Key"));
-        runs.finished(CroesusEntry.KUUDRA, null, null, NOW);
-        CroesusRuns.Run run = runs.runs().get(0);
-        assertFalse(bigProfit(run));
-        assertTrue(runs.saw("INFERNAL", paid));
-        assertEquals("INFERNAL", run.floor); // the list may not name it
-        assertTrue(CroesusRuns.contents(run, s).contains("WHEEL_OF_FATE"));
-        assertTrue(bigProfit(run));
-        assertEquals(CroesusRuns.Second.NOT_WORTH_KEY, second(run));
-        s.bigProfitMin = 60_000_000;
-        assertFalse(bigProfit(run));
-        s.bigProfitMin = 10_000_000;
-        runs.rerolled("Paid");
-        assertFalse(bigProfit(run));
-        runs.saw(null, paid);
-        assertTrue(bigProfit(run));
-        runs.bought("Paid");
-        assertFalse(bigProfit(run));
-        // It is no chest of a dungeon run.
-        runs.finished("M7", 300, "S+", NOW);
-        assertFalse(runs.saw(null, paid));
     }
 
     @Test

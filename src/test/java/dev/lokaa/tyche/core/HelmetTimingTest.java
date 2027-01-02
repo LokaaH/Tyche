@@ -18,7 +18,8 @@ class HelmetTimingTest {
 
     @BeforeEach
     void setUp() {
-        settings.bzTaxPct = settings.ahTaxPct = 0;
+        settings.bzTaxPct = 0;
+        settings.auctionFees = false;
         for (String tag : List.of("RECOMBOBULATOR_3000", "HOT_POTATO_BOOK")) book.put(tag, new PriceBook.Entry(1e6, 1e6, 0, LootItem.Market.BZ, "Live", now));
         tracker = new ProfitTracker(new TrackerStats(), () -> settings, book, t -> false, () -> now, () -> {});
     }

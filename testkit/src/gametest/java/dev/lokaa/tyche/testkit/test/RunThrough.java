@@ -21,13 +21,12 @@ import dev.lokaa.tyche.core.MenuCategory;
 import dev.lokaa.tyche.core.DropBoosts;
 import dev.lokaa.tyche.core.GuaranteedLoot;
 import dev.lokaa.tyche.core.KuudraCalculator;
+import dev.lokaa.tyche.core.KuudraKey;
 import dev.lokaa.tyche.core.KuudraTables;
-import dev.lokaa.tyche.core.KuudraTracker;
 import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.LootTables;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.PricesAhead;
-import dev.lokaa.tyche.core.ProfitTracker;
 import dev.lokaa.tyche.core.RngMeterAdvisor;
 import dev.lokaa.tyche.core.RngMeterState;
 import dev.lokaa.tyche.core.RngMeterTable;
@@ -66,6 +65,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
@@ -79,7 +79,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -129,11 +128,14 @@ public final class RunThrough implements FabricClientGameTest {
                 scoreAndLog(context);
                 croesus(context);
                 croesusList(context);
+                tooLowMilestone(context);
                 kuudraRun(context);
             });
             kismetCount(context);
+            rerollMark(context);
             buyButtons(context);
             boosts(context);
+            wrongBoost(context);
             dyes(context);
             chatLook(context);
             commandsPage(context);
@@ -581,7 +583,15 @@ public final class RunThrough implements FabricClientGameTest {
         // At Croesus the run's menu says it, and the chests it lists count without being opened.
         command(context, "mock croesus");
         click(context, "The Catacombs - Floor VI");
-        String first = rerollFirst(context), other = first.equals("Wood") ? "Gold" : "Wood";
+        // A run whose best chests no fresh one can beat gains nothing from any reroll at this price. Then the chests are all alike and each
+        // may say KISMET. Wood is the first of them in the menu, so it is only named when that could be so, and another run is looked at.
+        for (int i = 0; i < 30 && rerollFirst(context).equals("Wood"); i++) {
+            command(context, "mock run F6");
+            command(context, "mock croesus");
+            click(context, "The Catacombs - Floor VI");
+        }
+        String first = rerollFirst(context), other = "Wood";
+        if (first.equals(other)) throw new AssertionError("30 runs in a row say to reroll the Wood chest first");
         if (!marks(context).contains(first + " REROLL false")) throw new AssertionError(first + " isn't gold: " + marks(context));
         shot(context, "croesus-reroll-first");
         click(context, other);
@@ -1200,6 +1210,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(10);
         List<String> lines = panel(context);
         if (!lines.get(0).equals(text)) throw new AssertionError("The headline is " + lines.get(0) + ", not " + text);
+        expectRerollMark(context);
     }
 
     /** Neither OPEN nor DON'T KISMET rerolls the chest. A chest that makes coins says OPEN, or else why not. */
@@ -1835,8 +1846,20 @@ public final class RunThrough implements FabricClientGameTest {
         context.runOnClient(mc -> mc.options.guiScale().set(3));
         context.waitTicks(10);
         expectPanel(context, "Packmaster Shard");
+        expectBesideChest(context);
+        expectOnScreen(context);
         shot(context, "rng-slayers-big");
         context.runOnClient(mc -> mc.options.guiScale().set(2));
+        // Nor does it grow over the menu or out of the screen for who made it as big as it gets.
+        command(context, "tyche set overlayScale 3");
+        command(context, "rng slayer");
+        expectScreen(context, "Slayer RNG Meter");
+        context.waitTicks(10);
+        expectPanel(context, "Packmaster Shard");
+        expectBesideChest(context);
+        expectOnScreen(context);
+        shot(context, "rng-slayers-largest");
+        command(context, "tyche set overlayScale 1");
         context.waitTicks(10);
         close(context);
         command(context, "mock sidebar off");
@@ -1848,7 +1871,14 @@ public final class RunThrough implements FabricClientGameTest {
             List<String> out = new ArrayList<>();
             for (Object line : (List<?>) hidden(Overlay.class, null, "cached")) {
                 String text = ((Component) hidden(line.getClass(), line, "text")).getString();
-                out.add(hidden(line.getClass(), line, "right") instanceof Component right ? text + ": " + right.getString() : text);
+                String right = hidden(line.getClass(), line, "right") instanceof Component c ? c.getString() : null;
+                out.add(right == null ? text : text + ": " + right);
+                // Each of the others has a bar as full as its percentage says, and none without one.
+                Object meter = hidden(line.getClass(), line, "meter");
+                if (meter == null || !hidden(meter.getClass(), meter, "look").toString().equals("REST")) continue;
+                float share = (float) hidden(meter.getClass(), meter, "share");
+                int pct = right.equals("Ready") ? 100 : right.endsWith("%") ? Integer.parseInt(right.replace("%", "")) : -1;
+                if (pct < 0 ? share >= 0 : Math.floor(share * 100 + 1e-4) != pct) throw new AssertionError("The bar of " + text + " at " + right + ": " + share);
             }
             return out;
         });
@@ -2136,6 +2166,62 @@ public final class RunThrough implements FabricClientGameTest {
         }
         close(context);
         pity(context);
+    }
+
+    /** The chests of a run say when a boost was read wrong, once for each reading. An accessory in the inventory counts like one in the bag. */
+    private static void wrongBoost(ClientGameTestContext context) {
+        String wrong = "Boost read wrong: ";
+        int luck = context.computeOnClient(mc -> TycheClient.settings().boosts.bossLuckTier);
+        command(context, "mock boosts none");
+        expectTreasure(context, 0);
+        context.runOnClient(mc -> TycheClient.settings().boosts.bossLuckTier = 4);
+        CHAT.clear();
+        exactRun(context, "M5 3", "V");
+        if (CHAT.stream().anyMatch(l -> l.contains(wrong))) throw new AssertionError("The bag was read after this run, or just before its end: " + CHAT);
+        context.runOnClient(mc -> TycheClient.settings().boosts.qualitySince = 0);
+        exactRun(context, "M5 3", "V");
+        expectChat(wrong + "this run's chests fit a Treasure Artifact, but I have none saved. Open every page of your Accessory Bag. [Open it]");
+        shot(context, "boost-read-wrong-croesus");
+        close(context);
+        shot(context, "boost-read-wrong");
+        CHAT.clear();
+        exactRun(context, "M7 3", "VII");
+        if (CHAT.stream().anyMatch(l -> l.contains(wrong))) throw new AssertionError("Said again for the same reading: " + CHAT);
+        // The bag still has none, but the inventory does.
+        command(context, "mock carry");
+        expectTreasure(context, 3);
+        context.runOnClient(mc -> TycheClient.settings().boosts.qualitySince = 0);
+        exactRun(context, "M7 3", "VII");
+        if (CHAT.stream().anyMatch(l -> l.contains(wrong))) throw new AssertionError("A right boost is doubted: " + CHAT);
+        exactRun(context, "M7 1", "VII");
+        expectChat(wrong + "this run's chests fit a Treasure Talisman, but I have a Treasure Artifact saved.");
+        // As it was, and with nothing in the inventory.
+        command(context, "mock kismets 0");
+        command(context, "mock boosts max");
+        expectTreasure(context, 3);
+        context.runOnClient(mc -> TycheClient.settings().boosts.bossLuckTier = luck);
+    }
+
+    /** Finishes a run with {@code /mock exact} and opens its menu at Croesus. */
+    private static void exactRun(ClientGameTestContext context, String exact, String floor) {
+        close(context);
+        command(context, "mock exact " + exact);
+        command(context, "mock croesus");
+        context.waitTicks(8);
+        click(context, "Master Mode The Catacombs - Floor " + floor);
+        context.waitTicks(10);
+    }
+
+    /** Opens both pages of the Accessory Bag and expects this Treasure accessory. */
+    private static void expectTreasure(ClientGameTestContext context, int percent) {
+        close(context);
+        command(context, "accessories");
+        context.waitTicks(20);
+        click(context, "Next Page");
+        context.waitTicks(20);
+        int read = context.computeOnClient(mc -> TycheClient.settings().boosts.treasurePct);
+        if (read != percent) throw new AssertionError("The Treasure accessory was read as " + read + "%, not " + percent + "%");
+        close(context);
     }
 
     /** Vincent's dyes are worked out, his menu wins over that, and they show where a chest's odds are explained. */
@@ -2503,6 +2589,64 @@ public final class RunThrough implements FabricClientGameTest {
         context.getInput().pressKey(InputConstants.KEY_ESCAPE);
         context.waitTicks(5);
         expectStopped(context);
+        continueAnywhere(context);
+    }
+
+    /**
+     * After the check was stopped, a click anywhere in the chat goes on with it, but only once per step and for 5 seconds. Else every stray click
+     * would open it again, since stopping it puts a new button in the chat.
+     */
+    private static void continueAnywhere(ClientGameTestContext context) {
+        for (int round = 0; round < 2; round++) {
+            startBoosts(context);
+            stopWithEscape(context);
+            clickBesideChat(context);
+            expectScreen(context, "Boost Check");
+            stopWithEscape(context);
+            expectNothingBesideChat(context);
+            // The button itself always works, and doesn't bring the click anywhere back.
+            clickChat(context, "[Continue]");
+            expectScreen(context, "Boost Check");
+            stopWithEscape(context);
+            expectNothingBesideChat(context);
+        }
+        // Once another menu is read, one click anywhere works again.
+        clickChat(context, "[Continue]");
+        expectScreen(context, "Boost Check");
+        boostButton(context, "[Open]", 0);
+        expectScreen(context, "(1/2) Accessory Bag");
+        nextPage(context);
+        waitBoosts(context, null);
+        stopWithEscape(context);
+        expectChat("Boost check stopped at 1/5.");
+        clickBesideChat(context);
+        expectScreen(context, "Boost Check");
+        stopWithEscape(context);
+        expectNothingBesideChat(context);
+        // Nor does it work once the time is up.
+        startBoosts(context);
+        stopWithEscape(context);
+        context.waitTicks(5 * 20 + 5);
+        expectNothingBesideChat(context);
+        clickChat(context, "[Continue]");
+        expectScreen(context, "Boost Check");
+        stopWithEscape(context);
+    }
+
+    private static void stopWithEscape(ClientGameTestContext context) {
+        CHAT.clear();
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(5);
+        expectScreen(context, "nothing");
+        expectStopped(context);
+    }
+
+    /** A click on an empty spot presses no button, so the chat stays open until it is closed here. */
+    private static void expectNothingBesideChat(ClientGameTestContext context) {
+        clickBesideChat(context);
+        if (!context.computeOnClient(mc -> mc.gui.screen() instanceof ChatScreen)) throw new AssertionError("A click beside the chat opened " + title(context));
+        context.getInput().pressKey(InputConstants.KEY_ESCAPE);
+        context.waitTicks(3);
     }
 
     /** One of the menus before the perks, with the item that leads there marked and named in the panel. */
@@ -2867,13 +3011,9 @@ public final class RunThrough implements FabricClientGameTest {
         rerollAnyway(context);
         expectTracker(context, "the second chest was rerolled", 1, 1, 1);
         if (tracked(context).kismets != 1_000_000) throw new AssertionError("The Kismet counted at " + tracked(context).kismets);
-        // What it gained shows once the prices of what was in the chest before and after are there. The same items again lose the Kismet.
-        for (int i = 0; i < 60 && tracked(context).judged == 0; i++) context.waitTicks(10);
-        if (tracked(context).judged != 1) throw new AssertionError("The reroll wasn't judged");
-        double gained = tracked(context).gained;
         context.waitTicks(10);
-        expectTrackerSays(context, "after a reroll it", "Reroll profit" + KismetCalculator.fmtCoins(gained, true), true);
-        shot(context, "tracker-reroll-gained");
+        expectTrackerSays(context, "after a reroll it", "Kismets", true);
+        shot(context, "tracker-reroll");
         // Its price was fixed when it was used.
         kismetPrice(context, 5_000_000.0);
         // It is the run's second chest, so it takes a key.
@@ -2887,7 +3027,6 @@ public final class RunThrough implements FabricClientGameTest {
         TrackerStats.Bucket two = tracked(context);
         if (two.kismets != 1_000_000) throw new AssertionError("The Kismet became " + two.kismets);
         if (Math.abs(two.profit() - (two.loot - two.costs - two.kismets)) > 1) throw new AssertionError("Profit is " + two.profit());
-        if (two.judged != 1 || two.gained != gained) throw new AssertionError("The reroll was judged again: " + two.judged + ", " + two.gained);
 
         // What was counted follows how loot is sold, there and back.
         command(context, "tyche set sellMode INSTA_SELL");
@@ -3010,7 +3149,6 @@ public final class RunThrough implements FabricClientGameTest {
         trackerButton(context, "6");
         expectTracker(context, "F6 alone", 2, 3, 1);
         String places = buttonPlaces(context);
-        expectStillWithLongAmount(context, "F6");
         expectTrackerSays(context, "F6 alone", "Kismets", true);
         trackerButton(context, "M");
         expectTracker(context, "M6 alone", 0, 0, 0);
@@ -3274,6 +3412,48 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche price RECOMBOBULATOR_3000 clear");
     }
 
+    /** The button that takes a Wheel of Fate is no loot, and the tracker counts the wheel once it has changed the shard. */
+    private static void wheelOfFate(ClientGameTestContext context) {
+        command(context, "tyche price WHEEL_OF_FATE 400k");
+        // The chest from Lokaa's screenshot, without a wheel in the inventory. The mod once counted the button as a second drop there.
+        command(context, "mock nowheel on");
+        command(context, "mock kuudradown");
+        command(context, "mock kuudra HOT SHARD_MAGMA_SLUG ENCHANTMENT_MANA_VAMPIRE_2");
+        waitForPrices(context);
+        String hot = context.computeOnClient(mc -> {
+            KuudraCalculator.Result r = inKuudraChest(mc);
+            return r.slot1().item().tag() + " " + r.slot2().item().tag() + " " + r.extras() + " " + r.unknown();
+        });
+        if (!hot.equals("SHARD_MAGMA_SLUG ENCHANTMENT_MANA_VAMPIRE_2 [] []")) throw new AssertionError("The Hot chest was read as " + hot);
+        shot(context, "kuudra-hot-reroll-shard");
+        double none = tracked(context).wheels, loot = tracked(context).loot, profit = kuudraProfit(context);
+        click(context, "Reroll Shard");
+        context.waitTicks(10);
+        if (tracked(context).wheels != none) throw new AssertionError("A wheel that the player doesn't have was counted");
+        click(context, "Open Reward Chest");
+        context.waitTicks(10);
+        double key = context.computeOnClient(mc -> KuudraKey.cost(KuudraTables.tier("HOT"), TycheClient.settings(), TycheClient.book()));
+        double added = tracked(context).loot - loot;
+        if (Math.abs(added - key - profit) > 1) throw new AssertionError("The tracker counted " + added + " of loot, and the panel said " + (profit + key));
+        close(context);
+        command(context, "mock nowheel off");
+        command(context, "mock kuudradown");
+        command(context, "mock kuudra INFERNAL AURORA_BOOTS KUUDRA_TENTACLE");
+        waitForPrices(context);
+        String extras = context.computeOnClient(mc -> inKuudraChest(mc).extras().toString());
+        if (extras.contains("WHEEL_OF_FATE")) throw new AssertionError("The button counts as loot: " + extras);
+        double before = tracked(context).wheels;
+        shot(context, "kuudra-reroll-shard-before");
+        click(context, "Reroll Shard");
+        context.waitTicks(10);
+        double wheels = tracked(context).wheels - before;
+        if (wheels != 400_000) throw new AssertionError("The wheel counted as " + wheels);
+        waitForPrices(context);
+        shot(context, "kuudra-reroll-shard-after");
+        close(context);
+        command(context, "tyche price WHEEL_OF_FATE clear");
+    }
+
     private static void kuudraTracker(ClientGameTestContext context) {
         archfiendHelmet(context);
         TrackerStats.Bucket dungeons = tracked(context);
@@ -3426,7 +3606,6 @@ public final class RunThrough implements FabricClientGameTest {
         trackerButton(context, "T5");
         expectTracker(context, "Infernal alone", 1, 1, 1);
         String places = buttonPlaces(context);
-        expectStillWithLongAmount(context, "INFERNAL");
         trackerButton(context, "T5");
         trackerButton(context, "T1");
         context.waitTicks(6);
@@ -3469,6 +3648,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectTracker(context, "Kuudra's lifetime reset", 0, 0, 0);
         command(context, "ty kuudra tracker session");
         expectTracker(context, "the session after that", 3, 3, 1);
+        wheelOfFate(context);
 
         hud = Settings.TrackerGame.DUNGEONS;
         dungeons = tracked(context);
@@ -3907,29 +4087,6 @@ public final class RunThrough implements FabricClientGameTest {
         return context.computeOnClient(mc -> trackerInt("y") + " " + trackerInt("h") + " " + tracker("buttons").toString().replaceAll(", click=[^\\]]*", ""));
     }
 
-    /** A long amount in the line about rerolls must not widen the tracker, or its buttons would move from one floor to the next. */
-    private static void expectStillWithLongAmount(ClientGameTestContext context, String id) {
-        String places = buttonPlaces(context);
-        TrackerStats.Bucket b = context.computeOnClient(mc -> {
-            Collection<?> all = hud == Settings.TrackerGame.KUUDRA ? ((Map<?, ?>) hidden(KuudraTracker.class, TrackerWatcher.kuudra(), "counts")).values()
-                    : List.of(hidden(ProfitTracker.class, TrackerWatcher.tracker(), "counts"));
-            return all.stream().map(c -> ((TrackerStats.Totals) hidden(c.getClass(), c, "session")).floors.get(id)).filter(Objects::nonNull).findFirst().orElseThrow();
-        });
-        int judged = b.judged, rerolls = b.rerolls;
-        double gained = b.gained;
-        b.judged = 123;
-        b.rerolls = 456;
-        b.gained = -888_880_000;
-        context.waitTicks(10);
-        expectTrackerSays(context, id + " with a long amount", "-888.9M*", true);
-        expectStill(context, "for a long amount", places);
-        shot(context, (hud == Settings.TrackerGame.KUUDRA ? "kuudra-" : "") + "tracker-long-amount");
-        b.judged = judged;
-        b.rerolls = rerolls;
-        b.gained = gained;
-        context.waitTicks(10);
-    }
-
     /** The button at the top goes from Kuudra to the dungeons and back, stays under the mouse, and the choice lasts. */
     private static void expectSwitch(ClientGameTestContext context) {
         double[] place = trackerPlace(context, "Switch");
@@ -4038,8 +4195,6 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "mock reset");
         // Whether a run is worth a key depends on its random loot. croesusList has that.
         command(context, "tyche set croesusKeys false");
-        // So does whether one of its chests makes a lot.
-        command(context, "tyche set bigProfitMin 100b");
         // Nor is any chest worth a reroll, whose colour would hide the ones looked for here. oneRerollPerRun has that.
         kismetPrice(context, 1e12);
         String run = "The Catacombs - Floor VI";
@@ -4131,7 +4286,6 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "tyche set croesusRuns true");
         command(context, "tyche set croesusProfits true");
         command(context, "tyche set croesusKeys true");
-        command(context, "tyche set bigProfitMin 10m");
         kismetPrice(context, null);
         close(context);
         command(context, "mock reset");
@@ -4327,7 +4481,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectGreen(context, profits(context));
     }
 
-    /** Beside Croesus's list: the unclaimed runs, over several pages too, and the colours of those with a big profit and of the claimed ones worth a key. */
+    /** Beside Croesus's list: the unclaimed runs, over several pages too, and the colour of the claimed ones worth a key. */
     private static void croesusList(ClientGameTestContext context) {
         command(context, "mock croesus");
         context.waitTicks(20);
@@ -4343,24 +4497,9 @@ public final class RunThrough implements FabricClientGameTest {
         expectRun(context, run, "UNOPENED", false);
         click(context, run);
         profits(context);
-        // The Handle alone makes far more than 10 million.
-        command(context, "mock croesus");
-        expectRunSoon(context, run, "PROFIT");
-        shot(context, "croesus-big-profit");
-        List<String> atOnce = expectTogether(context, "with a big profit", () -> command(context, "mock croesus"));
-        // One item a tick, which Hypixel does faster. A page with some runs still to come has no colours yet.
-        command(context, "mock gap 1");
-        List<String> oneByOne = expectTogether(context, "item by item", () -> command(context, "mock croesus"));
-        command(context, "mock gap 0");
-        if (!oneByOne.equals(atOnce)) throw new AssertionError("With its items one by one the list marks " + oneByOne + ", not " + atOnce);
-        listStaysWhileClicked(context, run);
-        // At 0 it is off.
-        command(context, "tyche set bigProfitMin 0");
-        expectRunSoon(context, run, "UNOPENED");
-        command(context, "tyche set bigProfitMin 10m");
-        expectRunSoon(context, run, "PROFIT");
-        command(context, "tyche set bigProfitMin 100b");
-        expectRunSoon(context, run, "UNOPENED");
+        // Whatever its chests make, it stays green until one is opened.
+        expectTogether(context, "with a run that was looked into", () -> command(context, "mock croesus"));
+        expectRun(context, run, "UNOPENED", false);
         click(context, run);
         profits(context);
         click(context, "Wood");
@@ -4371,7 +4510,12 @@ public final class RunThrough implements FabricClientGameTest {
         // The colour says it alone.
         if (!panel(context).isEmpty()) throw new AssertionError("A panel beside the list: " + panel(context));
         shot(context, "croesus-worth-key");
-        expectTogether(context, "with a run worth a key", () -> command(context, "mock croesus"));
+        List<String> atOnce = expectTogether(context, "with a run worth a key", () -> command(context, "mock croesus"));
+        // One item a tick, which Hypixel does faster. A page with some runs still to come has no colours yet.
+        command(context, "mock gap 1");
+        List<String> oneByOne = expectTogether(context, "item by item", () -> command(context, "mock croesus"));
+        command(context, "mock gap 0");
+        if (!oneByOne.equals(atOnce)) throw new AssertionError("With its items one by one the list marks " + oneByOne + ", not " + atOnce);
         listStaysWhileClicked(context, run);
         // The profit it needs on top of the key.
         command(context, "tyche set keyMinProfit 100b");
@@ -4380,25 +4524,19 @@ public final class RunThrough implements FabricClientGameTest {
         coloursStayWhilePricesLoad(context);
         command(context, "tyche set keyMinProfit 500k");
         expectRunSoon(context, run, "WORTH_KEY");
-        // A big profit says more than that it takes a key.
-        command(context, "tyche set bigProfitMin 10m");
-        expectRunSoon(context, run, "PROFIT");
-        command(context, "tyche set bigProfitMin 0");
-        expectRunSoon(context, run, "WORTH_KEY");
-        command(context, "tyche set bigProfitMin 10m");
-        expectRunSoon(context, run, "PROFIT");
         command(context, "tyche set croesusKeys false");
         expectRunSoon(context, run, "DONE");
         command(context, "tyche set croesusKeys true");
         command(context, "tyche set keyMinProfit 0");
+        expectRunSoon(context, run, "WORTH_KEY");
 
-        // The gold one is only on the first of these pages, and no run on the next one has its colour for a moment.
+        // The light blue one is only on the first of these pages, and no run on the next one has its colour for a moment.
         List<String> firstPage = expectTogether(context, "page 1 of 3", () -> command(context, "mock croesus 40"));
         expectTogether(context, "page 2 of 3", () -> click(context, "Next Page"));
         expectScreen(context, "(2/3) Croesus");
         List<String> back = expectTogether(context, "back on page 1", () -> click(context, "Previous Page"));
         if (!back.equals(firstPage)) throw new AssertionError("Back on the first page it marks " + back + ", not " + firstPage);
-        if (!marks(context).contains(run + " PROFIT false")) throw new AssertionError("No gold run on the first page: " + marks(context));
+        if (!marks(context).contains(run + " WORTH_KEY false")) throw new AssertionError("No run worth a key on the first page: " + marks(context));
         expectTogether(context, "Vesuvius", () -> command(context, "mock vesuvius"));
 
         // Nearly full, on three pages.
@@ -4439,6 +4577,111 @@ public final class RunThrough implements FabricClientGameTest {
     }
 
     /** The unclaimed chests on screen: the count of Croesus's list and of the tab list, and moving and resizing it. */
+    private static final String TOO_LOW = "Can't open: class milestone too low";
+
+    /** Neither in a run's menu nor beside its chests is one suggested that the class milestone is too low for, and the list shows that nothing is left in that run. */
+    private static void tooLowMilestone(ClientGameTestContext context) {
+        command(context, "mock reset");
+        // Every chest would be worth a reroll, and the Handle worth opening.
+        kismetPrice(context, -1e12);
+        String run = "Master Mode The Catacombs - Floor VII";
+        command(context, "mock chest M7 NECRON_HANDLE");
+        command(context, "mock milestone M7");
+        command(context, "mock croesus");
+        context.waitTicks(12);
+        expectRun(context, run, "UNOPENED", false); // its item says nothing
+        click(context, run);
+        expectNoneOpens(context);
+        shot(context, "milestone-run");
+        click(context, "Bedrock");
+        expectPanel(context, TOO_LOW);
+        expectPanelWithout(context, "KISMET");
+        expectPanelWithout(context, "Profit");
+        expectRerollBox(context, "milestone-no-mark", false);
+        shot(context, "milestone-chest");
+        CHAT.clear();
+        clickFeather(context);
+        expectPanel(context, "Reroll blocked. Hold Left Control to reroll anyway.");
+        shot(context, "milestone-blocked");
+        click(context, "Open Reward Chest");
+        expectChat("too low to be qualified for rewards!");
+        if (CHAT.stream().anyMatch(l -> l.contains("Kismet Feather") || l.contains(" CHEST REWARDS"))) throw new AssertionError("Rerolled or opened: " + CHAT);
+        // By the same setting as any other blocked reroll.
+        context.runOnClient(mc -> TycheClient.settings().blockRerolls = false);
+        clickFeather(context);
+        expectChat("You used a Kismet Feather!");
+        context.runOnClient(mc -> TycheClient.settings().blockRerolls = true);
+        expectPanel(context, TOO_LOW);
+
+        // Where only the chat says it, that is enough for the whole run.
+        String second = "Master Mode The Catacombs - Floor VI";
+        command(context, "mock chest M6 RECOMBOBULATOR_3000");
+        command(context, "mock milestone M6 chat");
+        command(context, "mock croesus");
+        context.waitTicks(12);
+        expectOnlyDone(context, List.of(run + " DONE true"));
+        click(context, second);
+        profits(context);
+        if (marks(context).isEmpty()) throw new AssertionError("Nothing marked before the chat said anything");
+        click(context, "Bedrock");
+        waitForPrices(context);
+        expectPanelWithout(context, TOO_LOW);
+        click(context, "Open Reward Chest");
+        expectPanel(context, TOO_LOW);
+        click(context, "Go Back");
+        expectNoneOpens(context);
+        command(context, "mock croesus");
+        context.waitTicks(12);
+        expectOnlyDone(context, List.of(run + " DONE true", second + " DONE false"));
+        // They still take up their places.
+        expectWidget(context, "19/60");
+        shot(context, "milestone-list");
+
+        // At the end of a run.
+        close(context);
+        command(context, "mock run M5");
+        command(context, "mock milestone here");
+        command(context, "mock reward M5");
+        waitForPrices(context);
+        expectPanelWithout(context, TOO_LOW);
+        click(context, "Open Reward Chest");
+        expectPanel(context, TOO_LOW);
+        clickFeather(context);
+        expectPanel(context, "Reroll blocked. Hold Left Control to reroll anyway.");
+        command(context, "mock reward M5 OBSIDIAN");
+        expectPanel(context, TOO_LOW);
+        kismetPrice(context, null);
+        forgetRuns(context);
+    }
+
+    /** Starts Croesus over and has the mod forget his runs. His new ones look like those before, and it would take them for the same. */
+    static void forgetRuns(ClientGameTestContext context) {
+        close(context);
+        command(context, "mock reset");
+        context.runOnClient(mc -> {
+            try {
+                Object store = hidden(Class.forName("dev.lokaa.tyche.client.CroesusWatcher"), null, "store");
+                ((Map<?, ?>) hidden(store.getClass(), store, "profiles")).clear();
+            } catch (ClassNotFoundException e) {
+                throw new AssertionError(e);
+            }
+        });
+    }
+
+    private static void expectNoneOpens(ClientGameTestContext context) {
+        expectPanel(context, TOO_LOW);
+        List<String> rows = rows(context);
+        if (rows.size() != 6 || !rows.stream().allMatch(r -> r.endsWith(" Chest Can't open"))) throw new AssertionError("Some can be opened: " + rows);
+        if (!marks(context).isEmpty()) throw new AssertionError("Marked although nothing opens: " + marks(context));
+        expectPanelWithout(context, "Reroll");
+    }
+
+    /** All other runs in the list have something left, those of the same floor too. */
+    private static void expectOnlyDone(ClientGameTestContext context, List<String> done) {
+        List<String> found = marks(context).stream().filter(m -> m.contains(" DONE ")).toList();
+        if (!found.containsAll(done) || found.size() != done.size()) throw new AssertionError("Done are " + found + ", not " + done);
+    }
+
     private static void unclaimedWidget(ClientGameTestContext context) {
         command(context, "mock reset");
         command(context, "mock croesus 0");
@@ -4673,7 +4916,11 @@ public final class RunThrough implements FabricClientGameTest {
         expectWidgetAt(context, 4, 20, 1);
         expectScreen(context, "Kuudra - Infernal");
         command(context, "tyche set croesusProfits true");
-        rerollAboveFreeChest(context);
+        command(context, "tyche kuudra key INFERNAL 0");
+        click(context, "Paid Chest");
+        waitForPrices(context);
+        rerollAnyway(context);
+        waitForPrices(context);
         command(context, "tyche kuudra key INFERNAL default");
         click(context, "Open Reward Chest");
         command(context, "mock croesus");
@@ -4688,39 +4935,9 @@ public final class RunThrough implements FabricClientGameTest {
             throw new AssertionError("After opening it: " + profits(context) + ", green " + marks(context));
         }
         expectPanelWithout(context, "/tyche setup");
-        // In the list they have the same colours. The first of the five is Basic's, whose Free Chest makes something.
-        command(context, "tyche set bigProfitMin 1");
-        command(context, "mock croesus");
-        context.waitTicks(20);
-        click(context, "Kuudra's Hollow");
-        expectScreen(context, "Kuudra - Basic");
-        profits(context);
-        command(context, "mock croesus");
-        expectRunSoon(context, "Kuudra's Hollow", "PROFIT");
-        command(context, "tyche set bigProfitMin 10m");
         kismetPrice(context, null);
         close(context);
         command(context, "mock reset");
-    }
-
-    /** From a run's menu: the reroll of a Paid Chest that makes half as much as the Free Chest listed there only counts for what it makes above that one. */
-    private static void rerollAboveFreeChest(ClientGameTestContext context) {
-        command(context, "tyche kuudra key INFERNAL 0");
-        double free = ConfigIO.parseCoins(profits(context).stream().filter(r -> r.startsWith("Free Chest +")).findFirst().orElseThrow().substring("Free Chest +".length()));
-        click(context, "Paid Chest");
-        waitForPrices(context);
-        command(context, "tyche kuudra key INFERNAL " + (long) (kuudraProfit(context) - free / 2));
-        TrackerStats.Bucket before = context.computeOnClient(mc -> TrackerWatcher.kuudra().view());
-        int judged = before.judged;
-        double gained = before.gained;
-        rerollAnyway(context);
-        waitForPrices(context);
-        for (int i = 0; i < 60 && context.computeOnClient(mc -> TrackerWatcher.kuudra().view().judged) == judged; i++) context.waitTicks(10);
-        TrackerStats.Bucket after = context.computeOnClient(mc -> TrackerWatcher.kuudra().view());
-        double paid = kuudraProfit(context), is = after.gained - gained, expected = Math.max(free, paid) - free - 1e12;
-        LOG.info("REROLL above a Free Chest of {}: Paid makes {}, counted {}", free, paid, is);
-        // The Free Chest is read off the panel, which rounds it.
-        if (after.judged != judged + 1 || Math.abs(is - expected) > 10_000) throw new AssertionError("The reroll counts as " + is + ", not " + expected);
     }
 
     /** Waits for a row of the panel, such as "Oldest unclaimed is number 59 of 60", that starts like this. */
@@ -4819,6 +5036,106 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "mock reset");
     }
 
+    /** The green box on the reroll button: only beside KISMET, for as long as that stands, in dungeons and at Vesuvius. */
+    private static void rerollMark(ClientGameTestContext context) {
+        command(context, "mock sack 12");
+        close(context);
+        kismetPrice(context, -1e12);
+        command(context, "mock run M7");
+        command(context, "mock reward M7 NECRON_HANDLE");
+        waitForPrices(context);
+        expectHeadline(context, "KISMET");
+        expectRerollBox(context, "reroll-marked", true);
+        // A price that is known and only looked up again doesn't take it away.
+        setLookingUp(context, "NECRON_HANDLE", true);
+        try {
+            for (int i = 0; i < 30; i++) {
+                context.waitTicks(1);
+                if (!marksReroll(context)) throw new AssertionError("The mark went out while a price is looked up again: " + panel(context));
+            }
+        } finally {
+            setLookingUp(context, "NECRON_HANDLE", false);
+        }
+        // It goes with the verdict, and with the panel.
+        kismetPrice(context, 1e12);
+        expectPanel(context, "Profit: +");
+        if (panel(context).contains("KISMET")) throw new AssertionError("KISMET at a price that nothing is worth: " + panel(context));
+        expectRerollBox(context, "reroll-not-marked", false);
+        kismetPrice(context, -1e12);
+        expectHeadline(context, "KISMET");
+        context.runOnClient(mc -> TycheClient.settings().enabled = false);
+        expectRerollBox(context, "reroll-mark-off", false);
+        context.runOnClient(mc -> TycheClient.settings().enabled = true);
+        expectHeadline(context, "KISMET");
+        // Without a Kismet the advice is the same, and a click on the button is what brings the one to buy it.
+        command(context, "mock kismets 0");
+        command(context, "mock sack 0");
+        close(context);
+        command(context, "mock reward M7 NECRON_HANDLE");
+        expectCount(context, "0");
+        waitForPrices(context);
+        expectHeadline(context, "KISMET");
+        expectRerollBox(context, "reroll-marked-no-kismet", true);
+        clickFeather(context);
+        expectNoSecondReroll(context);
+        expectRerollBox(context, "reroll-mark-used", false);
+
+        withSetPrices(context, () -> {
+            command(context, "mock vesuvius");
+            context.waitTicks(10);
+            context.runOnClient(mc -> pickSlot(mc, 13));
+            context.waitTicks(6);
+            click(context, "Paid Chest");
+            expectScreen(context, "Paid Chest");
+            waitForPrices(context);
+            expectHeadline(context, "KISMET");
+            expectRerollBox(context, "reroll-marked-kuudra", true);
+            clickFeather(context);
+                expectNoSecondReroll(context);
+            expectRerollBox(context, "reroll-mark-used-kuudra", false);
+        });
+        kismetPrice(context, null);
+        close(context);
+        command(context, "mock reset");
+    }
+
+    /** Whether the open chest's reroll button is the one marked. */
+    private static boolean marksReroll(ClientGameTestContext context) {
+        return context.computeOnClient(mc -> {
+            Slot slot = (Slot) hidden(Overlay.class, null, "toReroll");
+            if (slot == null) return false;
+            String name = slot.getItem().getHoverName().getString();
+            if (!name.equals("Reroll Chest")) throw new AssertionError(name + " is marked in place of the reroll button");
+            return true;
+        });
+    }
+
+    /** The reroll button is marked beside KISMET, and beside nothing else. */
+    private static void expectRerollMark(ClientGameTestContext context) {
+        boolean kismet = panel(context).contains("KISMET");
+        if (marksReroll(context) != kismet) throw new AssertionError("The reroll button is " + (kismet ? "not " : "") + "marked beside " + panel(context));
+    }
+
+    /** The same on the screen itself: the edge of the button's slot has the boost check's green on all four sides, or on none. Looks away from the number on it. */
+    private static void expectRerollBox(ClientGameTestContext context, String name, boolean expected) {
+        // Opening a menu puts the mouse in its middle, where the tooltip of what it is on covers the button.
+        context.getInput().setCursorPos(2, 2);
+        context.waitTicks(8);
+        double[] at = slot(context, "Reroll Chest");
+        try {
+            BufferedImage picture = ImageIO.read(context.takeScreenshot("kit-" + name).toFile());
+            int green = overlayInt("GREEN");
+            for (double[] side : new double[][]{{-8.5, -5}, {8.5, -5}, {-5, -8.5}, {-5, 8.5}}) {
+                int pixel = picture.getRGB((int) ((at[0] + side[0]) * 2), (int) ((at[1] + side[1]) * 2));
+                boolean is = true;
+                for (int shift = 0; shift <= 16; shift += 8) is &= Math.abs((pixel >> shift & 0xFF) - (green >> shift & 0xFF)) < 16;
+                if (is != expected) throw new AssertionError(name + ": the button's edge is " + Integer.toHexString(pixel));
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** What is written on the feather, null for nothing. */
     private static void expectCount(ClientGameTestContext context, String text) {
         context.waitTicks(8);
@@ -4859,9 +5176,7 @@ public final class RunThrough implements FabricClientGameTest {
                 Slot slot = (Slot) hidden(mark.getClass(), mark, "slot");
                 Object color = hidden(mark.getClass(), mark, "color");
                 String name = "another color";
-                // The chest to reroll in a run's menu and the run with a big profit in the list start with the same gold.
-                String gold = TrackerText.isCroesus(mc.gui.screen().getTitle().getString()) ? "PROFIT" : "REROLL";
-                for (String c : List.of("BEST", gold, "UNOPENED", "DONE", "WORTH_KEY", "NONE")) if (color.equals(markColor(c))) name = c;
+                for (String c : List.of("BEST", "REROLL", "UNOPENED", "DONE", "WORTH_KEY", "NONE")) if (color.equals(markColor(c))) name = c;
                 out.add(slot.getItem().getHoverName().getString() + " " + name + " " + hidden(mark.getClass(), mark, "feather"));
             }
             return out;
@@ -4872,7 +5187,7 @@ public final class RunThrough implements FabricClientGameTest {
     private static int markColor(String mark) {
         return switch (mark) {
             case "BEST" -> 0xC022C55E;
-            case "REROLL", "PROFIT" -> 0xC0FFAA00;
+            case "REROLL" -> 0xC0FFAA00;
             case "REROLL_ROW" -> 0x50FFAA00;
             case "BEST_ROW" -> 0x5022C55E;
             case "UNOPENED" -> 0x9022C55E;
@@ -5176,6 +5491,7 @@ public final class RunThrough implements FabricClientGameTest {
         if (lines.stream().noneMatch(l -> l.contains(text))) throw new AssertionError("No \"" + text + "\" in the panel: " + lines);
         expectBesideChest(context);
         expectColors(context);
+        expectRerollMark(context);
     }
 
     /** KISMET is gold. A chest that makes coins has nothing red, whatever the verdict. One that loses some has a red Profit. */
@@ -5208,6 +5524,14 @@ public final class RunThrough implements FabricClientGameTest {
             int x = overlayInt("lastX"), right = x + overlayInt("lastW");
             LOG.info("PLACE panel {} to {}, chest {} to {}", x, right, left, left + 176);
             if (x < left + 176 && right > left) throw new AssertionError("The panel covers the chest");
+        });
+    }
+
+    private static void expectOnScreen(ClientGameTestContext context) {
+        context.runOnClient(mc -> {
+            int x = overlayInt("lastX"), y = overlayInt("lastY"), right = x + overlayInt("lastW"), bottom = y + overlayInt("lastH");
+            LOG.info("PLACE panel {} to {}, {} to {} of {}x{}", x, right, y, bottom, mc.gui.screen().width, mc.gui.screen().height);
+            if (x < 0 || y < 0 || right > mc.gui.screen().width || bottom > mc.gui.screen().height) throw new AssertionError("The panel leaves the screen");
         });
     }
 

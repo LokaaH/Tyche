@@ -62,7 +62,7 @@ every frame but rebuilds the panel only every 250 ms:
    `RunReroll` tracks which run it is and whether the reroll is used, and holds the run's `RunChests`. The run's grade
    goes there too, from the end of the run or from `CroesusRuns`, because only S+ gives a chest its bonus (`Settings.forGrade`). Without one it counts as S+ and the panel says so.
 5. `ChestVerdict` turns the numbers into what the panel says: KISMET, OPEN (a profit, and the best of the run's chests seen), DON'T KISMET or none and why, and whether it is firm enough to block a
-   reroll. Every reason to hold a verdict back belongs there, for dungeons and Kuudra alike, and not in `Overlay`.
+   reroll. Every reason to hold a verdict back belongs there, for dungeons and Kuudra alike, and not in `Overlay`. On KISMET `Overlay.drawReroll` marks the reroll button with `BoostGuide.outline`.
 
 Kuudra's Paid Chest branches off after detection to `KuudraCalculator` and `KuudraTables`. `RunReroll` keeps the Free Chest that the run's menu
 showed, because you claim one of the two.
@@ -70,10 +70,9 @@ showed, because you claim one of the two.
 **Croesus's menus** have their own path. In a run's menu, `Overlay` hands over to `CroesusScreen`, which lists every chest's profit in the panel
 and marks the ones to open. `CroesusReader` reads each chest from the lore of its item there, and `CroesusProfits` values and ranks them with the
 same `ChestEvaluator`. The chests also go into the run's `RunChests`, which says which one to reroll first there and beside each open chest.
-In the list of runs `CroesusScreen` colours the slots by what `CroesusRuns` knows of a run's chests: one to open, one with a big profit (`bigProfit`), a second one worth a key (`second`) or nothing left. An opened run without all it takes to tell gets no colour, never the one for done.
-The colours have two rules of their own, so that they come at once and stay: `CroesusRuns.guess` finds a page's runs before it counts as read, and `RunVerdicts` keeps what a run was while newer prices load. Nothing but the colours
+In the list of runs `CroesusScreen` colours the slots by what `CroesusRuns` knows of a run's chests: one to open, a second one worth a key (`second`) or nothing left. An opened run without all it takes to tell gets no colour, never the one for done.
+The colours have two rules of their own, so that they come at once and stay: `CroesusRuns.guess` finds a page's runs before it counts as read, and `RunVerdicts` keeps what a run was while newer prices load, in `tyche-croesus.json` too. Nothing but the colours
 goes by either.
-After a reroll there the trackers read the new loot from the run's menu (`SeenChests.listed`), because the chest may never be opened again.
 
 **Loot data** is one JSON file per chest in `src/main/resources/tyche/loot`, copied from the Hypixel SkyBlock Wiki. `docs/loot-data.md` has
 the fields and how to check a file against the wiki. Nothing in the repo regenerates them, but `tools/check-loot.py` names what differs from the wiki. `LootData` loads and checks them, and
@@ -85,7 +84,9 @@ Lokaa's original calculator page covered (top chests of M4, M6, M7, and Infernal
 **Slayers** have only RNG meter advice. `loot/slayer` has a file for each, which `Slayers` hands out. A slayer's meter is a `LootTables.Floor` of its own (`RngMeterTable.meter`, id `ZOMBIE`), so that the
 menus, the advice and the messages treat it like a floor's. It isn't among `LootTables.all()`. A drop that can't be sold but crafts something that can (`crafts` in `items.json`) has its price, so ask for the price of `Slayers.sold`. `SlayerMeter` ranks its drops, `MeterOverview` is what the panel beside the list of slayers says, with the one you are on first, and `SlayerWatch` reads finished quests, the tier and Magic Find.
 
-`ChestCosts` learns from the player's own chests whether every costly drop adds to a chest's cost or only the dearest, and `LootTables.Floor.cost` and `FreshChest` go by it.
+`Milestone` has what the game says when the class milestone is too low for a run's chests. A chest's `ChestReading.tooLow` is that of its own lore, `RunChests` keeps it for the run that is open, with what the chat said, and `CroesusRuns.Run.tooLow` for the list of runs.
+
+Every costly drop adds to a chest's cost, unless the player's own chests show that only the dearest does, which `ChestCosts` learns. `LootTables.Floor.cost` and `FreshChest` go by it.
 
 **Prices.** `PriceFetcher` fills the shared `PriceBook` in the background, with one class for each source: `BazaarPrices` (one request to
 Hypixel for everything), `AuctionPrices` (lowest BIN) and `AveragePrices` (7-day medians), both one item at a time from Coflnet through
@@ -104,8 +105,8 @@ a chest's shown cost or else Hypixel's election API, unless the player set it. `
 `TrackerWatcher` about the clicks that go through.
 
 **Watchers** follow chat, menus and the sidebar whether or not their display is on: `TrackerWatcher` feeds `ProfitTracker` and `KuudraTracker`
-(both count with `TrackerCounts`, know a chest again by `SeenChests`, which also tells what a reroll changed, correct what the Archfiend Helmet did with `DoubleOrNothing` and read a chat mod's "(x3)" with `StackedLines`; `ServerWatch` tells when the player left; Kuudra's keeps a sum for each SkyBlock profile, the dungeons' one for all, and `KuudraSalvage` has what armor counts at, there and in `KuudraCalculator`, when the player salvages it),
-`RngMeterTracker` feeds `RngMeterAdvisor`, `BoostGuide` feeds `BoostReader`, `BazaarTax` reads the tax off any item in the Bazaar, and `SoundWatcher` feeds `DropSound`, which
+(both count with `TrackerCounts`, know a chest again by `SeenChests`, correct what the Archfiend Helmet did with `DoubleOrNothing` and read a chat mod's "(x3)" with `StackedLines`; `ServerWatch` tells when the player left; Kuudra's keeps a sum for each SkyBlock profile, the dungeons' one for all, and `KuudraSalvage` has what armor counts at, there and in `KuudraCalculator`, when the player salvages it),
+`RngMeterTracker` feeds `RngMeterAdvisor`, `BoostGuide` feeds `BoostReader`, `BoostWarning` asks `BoostDoubt` once per run's menu at Croesus whether the chests fit the boosts, `BazaarTax` reads the tax off any item in the Bazaar, and `SoundWatcher` feeds `DropSound`, which
 knows the selected drop by a sound at the run's end, and `SoundLog`, an optional record of sounds to correct it with. It gets the server's
 sounds from `ClientPacketListenerMixin` and looks at them only in a boss fight, unless the record is on. During the boost check
 `NpcHighlight` picks the NPC to outline, which `EntityRendererMixin` hands to the game, and `BoostReader` tells from `ServerTicks`, which counts the server's pings, when a menu's page is all there. State is saved in the config folder as
@@ -119,7 +120,8 @@ its old name because the game saves the player's own key under it.
 **The chest log** (`ChestLog`, fed by `ChestLogger`, written by `LineFile` to `tyche-chests.csv`, which sets a full one aside as `tyche-chests-old.csv`) is off by default. While it is off it must not note anything or make a file, which `ChestLogTest` checks.
 
 **Chat.** Every line the mod says goes through `Chat`, which gives them all the same look: `Chat.line` starts one, `more` adds an indented one below it.
-`ClickAnywhere` lets a click on nothing in the open chat press the last button there, by the rules in `ChatButton`: never one of two, nor one that erases something.
+The game's lines are heard through `Chat.hear`, before other mods that hide some of them.
+`ClickAnywhere` lets a click on nothing in the open chat press the last button there, by the rules in `ChatButton`: never one of two, nor one that erases something. A button whose command can lead to the same button again, such as the boost check's Continue, may be pressed like that only once per step.
 `DropNames` finds the drops in a text, for the colour of their rarity.
 `BuyButton` puts a button for the Bazaar below the game's line that a key or Kismet is missing, which `MissingItem` reads.
 

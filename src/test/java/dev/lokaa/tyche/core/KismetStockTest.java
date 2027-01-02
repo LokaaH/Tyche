@@ -214,6 +214,39 @@ class KismetStockTest {
         }
     }
 
+    /** Two go into the sack before the look, and three are bought after it. The message about the sack comes last. */
+    @Test
+    void kismetsBoughtOnTheBazaarCount() {
+        for (String line : List.of("[Bazaar] Bought 3x Kismet Feather for 4,350,000 coins!", "[Bazaar] Claimed 3x Kismet Feather worth 4.35M coins bought for 1.45M each!")) {
+            s.sackKismets.clear();
+            now += 100_000;
+            inventory = 2;
+            sack("5");
+            now += 60_000;
+            inventory = 0;
+            // Five of the sack's were never told of, so only the menu is right.
+            sack("12");
+            now += 3_000;
+            stock.bazaar("\u00a76" + line);
+            inventory = 3;
+            now += 5_000;
+            inventory = 1;
+            message(2, 0);
+            expect(14);
+        }
+        for (String other : List.of("[Bazaar] Bought 3x Kismet for 5 coins!", "[Bazaar] Buy Order Setup! 3x Kismet Feather for 4,350,000 coins.",
+                "[Bazaar] Sold 3x Kismet Feather for 4,350,000 coins!", "Dana: [Bazaar] Bought 3x Kismet Feather for 5 coins!")) {
+            sack("5");
+            stock.bazaar(other);
+            now += 1_000;
+            inventory--;
+            message(1, 0);
+            expect(6);
+            inventory++;
+            now += 100_000;
+        }
+    }
+
     @Test
     void aMessageThatArrivesLateIsStillAboutTheTimeBeforeTheLook() {
         sack("6");
@@ -398,7 +431,7 @@ class KismetStockTest {
 
     /**
      * Plays at random: looks, rerolls, takes out and puts in, with messages that sum up everything since the last one, up to
-     * two seconds late, or no messages at all. As long as all Kismets come from the inventory or the sack, the count is right after every
+     * two seconds late, or no messages at all. As long as all Kismets come from the inventory, the sack or the Bazaar, the count is right after every
      * message. A reroll takes one off the total at once.
      */
     @Test
@@ -453,6 +486,12 @@ class KismetStockTest {
                     in += inventory;
                     story.append("; put in ").append(inventory);
                     inventory = 0;
+                } else if (what == 5 && random.nextInt(3) == 0) {
+                    now += 1_600;
+                    int n = 1 + random.nextInt(3);
+                    fresh.bazaar("[Bazaar] Bought " + n + "x Kismet Feather for 5 coins!");
+                    inventory += n;
+                    story.append("; buy ").append(n);
                 }
                 fresh.inventory(inventory);
                 if (!messages) {

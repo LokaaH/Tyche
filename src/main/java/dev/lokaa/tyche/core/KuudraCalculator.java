@@ -341,7 +341,7 @@ public final class KuudraCalculator {
                 String name = ChestEvaluator.label(ci.item()) + (KuudraSalvage.applies(tag, s) ? KuudraSalvage.SALVAGED : "");
                 for (Amount part : KuudraSalvage.counted(loot, s)) {
                     double value = (dye != null ? value(dye, s, prices) : ChestEvaluator.extraUnitAfterTax(part.tag(), s, prices)) * part.count();
-                    extras.add(new ChestEvaluator.Extra(part.tag(), name, (int) part.count(), value));
+                    extras.add(new ChestEvaluator.Extra(part.tag(), name, value));
                     extra += value;
                 }
                 continue;
@@ -356,16 +356,24 @@ public final class KuudraCalculator {
         }
         if (unplaced > 0) unknown.add(unplaced == 1 ? "a rolled drop" : "its rolled drops");
         boolean all = there.contains(CRIMSON_ESSENCE);
+        // A Wheel of Fate turns a shard into another one. So a chest with one drop more than it rolls holds that one in place of the Kraken Shard.
+        boolean wheeled = unplaced < 0 && items.stream().anyMatch(ci -> ci.tag() != null && ci.tag().startsWith("SHARD_"));
+        double gone = 0;
         for (Guaranteed gd : tier.guaranteed()) {
             if (there.contains(gd.tag())) continue;
-            all = false;
             Double p = prices.unit(gd.tag(), s);
-            g += KismetCalculator.afterTax(average(gd, s) * (p != null ? p : gd.defaultUnitPrice()), Market.BZ, s, prices);
+            double usual = KismetCalculator.afterTax(average(gd, s) * (p != null ? p : gd.defaultUnitPrice()), Market.BZ, s, prices);
+            if (wheeled && gd.tag().startsWith("SHARD_")) {
+                gone += usual;
+                continue;
+            }
+            all = false;
+            g += usual;
         }
         // Nobody knows what the other tiers' chests all have, but none was seen without essence, and it pays for most of the key.
         if (tier.guaranteed().isEmpty() && !all) unknown.add("its Crimson Essence");
         // A reroll rolls their amounts again. The essence is the same in every chest, so what this one shows is right for a fresh one too.
-        double fresh = g;
+        double fresh = g + gone;
         for (Guaranteed gd : tier.guaranteed()) {
             if (gd.tag().equals(CRIMSON_ESSENCE) || !shown.containsKey(gd.tag())) continue;
             fresh += (average(gd, s) - shown.get(gd.tag())) * ChestEvaluator.extraUnitAfterTax(gd.tag(), s, prices);

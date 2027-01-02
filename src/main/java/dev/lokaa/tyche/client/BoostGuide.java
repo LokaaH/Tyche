@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -73,6 +74,14 @@ final class BoostGuide {
     /** The step to go on from. A button can jump ahead, and what was skipped then comes last. */
     private static Source current = Source.values()[0];
 
+    /** For how long a click anywhere in the chat presses [Continue]. */
+    private static final long CONTINUE_MS = 5_000;
+    /**
+     * That a click anywhere may press the next [Continue]. Only once until another menu is read, because stopping the check puts a new one in the
+     * chat, and the next stray click there would open it once more.
+     */
+    private static boolean continueAnywhere = true;
+
     /** When the guide ends unless one of its screens is open by then. */
     private static long endsAt = 0;
     /** Bridges the moment between two menus. */
@@ -112,6 +121,11 @@ final class BoostGuide {
 
     /** Starts the guide from the beginning, on a screen with buttons to every menu. */
     static void start() {
+        continueAnywhere = true;
+        restart();
+    }
+
+    private static void restart() {
         DONE.clear();
         current = Source.values()[0];
         toldFor = null;
@@ -120,7 +134,7 @@ final class BoostGuide {
 
     /** Goes on with what is left of a check that ended early, or starts one when nothing is. */
     static void resume() {
-        if (DONE.isEmpty() || next() == null) start();
+        if (DONE.isEmpty() || next() == null) restart();
         else begin();
     }
 
@@ -242,7 +256,8 @@ final class BoostGuide {
         if (!guiding) return;
         stop();
         String at = DONE.isEmpty() ? ". " : " at " + DONE.size() + "/" + Source.values().length + ". ";
-        Chat.line("Boost check stopped" + at).button("Continue", "/tyche setup continue", "Go on where you stopped").send();
+        Chat.line("Boost check stopped" + at).button("Continue", "/tyche setup continue", "Go on where you stopped", continueAnywhere ? CONTINUE_MS : 0).send();
+        continueAnywhere = false;
     }
 
     /** Stop in the panel: the menu stays open and is the player's again. */
@@ -305,8 +320,8 @@ final class BoostGuide {
         }
         if (!guiding || panel == null) return;
         if (outlined != null) outline(screen, g, outlined);
-        int y = Math.clamp(top(screen), 0, Math.max(0, screen.height - panel.height()));
-        panel.draw(g, left(screen) + 176 + PanelLayout.GAP, y, mouseX, mouseY);
+        int y = Math.clamp(ChestScanner.menuTop(screen), 0, Math.max(0, screen.height - panel.height()));
+        panel.draw(g, ChestScanner.menuLeft(screen) + 176 + PanelLayout.GAP, y, mouseX, mouseY);
     }
 
     /** The same panel in the middle of the first screen. */
@@ -350,7 +365,8 @@ final class BoostGuide {
         String before = boosts.describe(source);
         boolean wasRead = guiding && DONE.contains(source) && screen == readOn;
         double taxBefore = boosts.bazaarTaxPct();
-        page = READER.read(new BoostReader.Menu(screen.getMenu().containerId, title, ChestScanner.top(screen), items(screen)), boosts,
+        page = READER.read(new BoostReader.Menu(screen.getMenu().containerId, title, ChestScanner.top(screen), items(screen)),
+                source == Source.ACCESSORIES ? carried() : List.of(), boosts,
                 ServerTicks.count(), System.currentTimeMillis());
         Settings s = TycheClient.settings();
         double oldTax = s.bzTaxPct;
@@ -383,13 +399,31 @@ final class BoostGuide {
         return items;
     }
 
+    /** SkyBlock ids of what the player has in the inventory and on the cursor. */
+    private static List<String> carried() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        List<String> ids = new ArrayList<>();
+        if (player == null) return ids;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) addId(ids, player.getInventory().getItem(i));
+        addId(ids, player.containerMenu.getCarried());
+        return ids;
+    }
+
+    private static void addId(List<String> ids, ItemStack stack) {
+        String id = stack.isEmpty() ? null : ChestScanner.skyblockId(stack);
+        if (id != null) ids.add(id);
+    }
+
     private static void finished(Source source) {
         DONE.add(source);
+        continueAnywhere = true;
         readOn = lastScreen;
         sayResult(source);
         if (next() != null) return;
         Chat.line().good("Boost check done").text(" and saved for this profile.").send();
         stop();
+        // An older [Continue] or [Warp again] has nothing left to do, so a click beside it would only start the check over or warp for nothing.
+        ClickAnywhere.LAST.clear();
         askPalette();
     }
 
@@ -422,11 +456,7 @@ final class BoostGuide {
     /** Filled slots of the chest part of the screen. */
     static List<Slot> menuSlots(AbstractContainerScreen<?> screen) {
         List<Slot> out = new ArrayList<>();
-        int top = Math.min(ChestScanner.rows(screen) * 9, screen.getMenu().slots.size());
-        for (int i = 0; i < top; i++) {
-            Slot slot = screen.getMenu().slots.get(i);
-            if (!slot.getItem().isEmpty()) out.add(slot);
-        }
+        for (Slot slot : ChestScanner.slots(screen)) if (!slot.getItem().isEmpty()) out.add(slot);
         return out;
     }
 
@@ -446,25 +476,18 @@ final class BoostGuide {
 
     private static boolean onClose(AbstractContainerScreen<?> screen, double mouseX, double mouseY) {
         for (Slot slot : menuSlots(screen)) {
-            double x = mouseX - left(screen) - slot.x, y = mouseY - top(screen) - slot.y;
+            double x = mouseX - ChestScanner.menuLeft(screen) - slot.x, y = mouseY - ChestScanner.menuTop(screen) - slot.y;
             // A slot takes clicks one pixel around its item too.
             if (x >= -1 && x < 17 && y >= -1 && y < 17) return name(slot.getItem()).equals(CLOSE);
         }
         return false;
     }
 
-    private static void outline(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Slot slot) {
-        int x = left(screen) + slot.x, y = top(screen) + slot.y;
+    /** Marks the slot to click next, in green. Also for the reroll button of a chest that is worth a Kismet. */
+    static void outline(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g, Slot slot) {
+        int x = ChestScanner.menuLeft(screen) + slot.x, y = ChestScanner.menuTop(screen) + slot.y;
         g.fill(x, y, x + 16, y + 16, GREEN_FILL);
         Hud.slot(new Canvas(g), x, y, 1, Overlay.GREEN);
-    }
-
-    private static int left(AbstractContainerScreen<?> screen) {
-        return (screen.width - 176) / 2;
-    }
-
-    private static int top(AbstractContainerScreen<?> screen) {
-        return (screen.height - 114 - ChestScanner.rows(screen) * 18) / 2;
     }
 
     /** @param open the boost menu on screen or behind the one on screen, or null on the first screen */

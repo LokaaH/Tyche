@@ -34,6 +34,11 @@ public record ChestVerdict(Answer answer, boolean firm, String note) {
         return answer == Answer.KISMET;
     }
 
+    /** What to say of a chest that the game won't open, however good it is. A reroll would be wasted on it, so that is held back too. */
+    public static ChestVerdict cantOpen(String why) {
+        return new ChestVerdict(Answer.NONE, false, why);
+    }
+
     /** Whether the run's reroll is gone, so that only which chest to open is left to say. */
     public boolean rerollUsed() {
         return answer == Answer.REROLLED || answer == Answer.REROLL_USED;

@@ -1,5 +1,7 @@
 package dev.lokaa.tyche.testkit;
 
+import dev.lokaa.tyche.core.ChestQuality;
+import dev.lokaa.tyche.core.DropBoosts;
 import dev.lokaa.tyche.core.GuaranteedLoot;
 import dev.lokaa.tyche.core.KuudraTables;
 import dev.lokaa.tyche.core.LootItem;
@@ -24,7 +26,7 @@ final class Chests {
     private Chests() {}
 
     private static final Random RANDOM = new Random();
-    private static final int OPEN = 31, BACK = 49, REROLL = 50;
+    private static final int OPEN = 31, BACK = 49, REROLL = 50, WHEEL = 51;
     /** Guaranteed Crimson Essence. Basic's 100, Hot's 250 and Infernal's 2,000 are real numbers, the others are stand-ins. */
     private static final Map<String, Integer> ESSENCE =
             Map.of("BASIC", 100, "HOT", 250, "BURNING", 800, "FIERY", 1200, "INFERNAL", 2000);
@@ -39,6 +41,8 @@ final class Chests {
         final Map<String, Loot> chests = new HashMap<>();
         final List<String> opened = new ArrayList<>();
         boolean rerolled = false;
+        /** Whether the player's class milestone was too low for its chests, and whether their items in the run's menu say so. */
+        boolean tooLow = false, says = false;
         final long finished;
 
         Run(long finished) {
@@ -73,8 +77,50 @@ final class Chests {
             RUNS.put(floorId, new Run(System.currentTimeMillis()));
         }
         claimed = 0;
+        tooLow = false;
     }
 
+    /**
+     * A new S+ run whose chests hold exactly what their quality buys, all of it essence, and as Hypixel's do 4 more Undead Essence from a Gobbler.
+     * The player has every boost but for the Treasure accessory.
+     *
+     * @param treasure what that gives, in percent
+     */
+    static void exact(ServerPlayer player, LootTables.Floor floor, int treasure) {
+        Meters.finishRun(player, floor, 305, false);
+        DropBoosts boosts = new DropBoosts();
+        boosts.treasurePct = treasure;
+        boosts.bossLuckTier = 4;
+        boosts.catacombsBox = boosts.echoOfBoxes = boosts.echoOfEchoes = 10;
+        for (String name : CHESTS) {
+            LootTables.Floor table = LootTables.chest(floor.id(), name);
+            if (table == null) continue;
+            GuaranteedLoot.Entry sure = GuaranteedLoot.floor(table.table());
+            int quality = ChestQuality.quality(table.table(), boosts);
+            List<ItemStack> shown = new ArrayList<>(List.of(MockItem.essence("Undead", sure.undead() + quality % 10 + 4), MockItem.essence("Wither", sure.wither() + quality / 10)));
+            if (!sure.shards().isEmpty()) shown.add(MockItem.shard(sure.shards().get(0), 1));
+            croesusRun(floor).chests.put(name, new Loot(shown, table.items().stream().mapToDouble(LootItem::chestCost).min().orElse(0)));
+        }
+    }
+
+    /** Whether the class milestone was too low for the run in hand, whose chests stand at its end. */
+    private static boolean tooLow = false;
+
+    /**
+     * Nothing of a run can be opened, because the class milestone was too low.
+     *
+     * @param floor which of Croesus's runs, or null for the one in hand
+     * @param says  whether its menu says so, as on Hypixel. Without it only the chat does, once a chest is clicked
+     */
+    static void tooLow(LootTables.Floor floor, boolean says) {
+        if (floor == null) tooLow = true;
+        else {
+            croesusRun(floor).tooLow = true;
+            croesusRun(floor).says = says;
+        }
+    }
+
+    private static final String[] CHESTS = {"Wood", "Gold", "Diamond", "Emerald", "Obsidian", "Bedrock"};
     private static final long HOUR = 3_600_000;
     private static final int PAGE = 28;
 
@@ -99,9 +145,10 @@ final class Chests {
         else lore.add("No more chests to open!");
         lore.add("Chests expire in " + left / HOUR / 24 + "d " + left / HOUR % 24 + "h!");
         lore.add("");
+        lore.add("Available Modifiers:");
         ItemStack item = MockItem.of("wither_skeleton_skull", Text.runName(f.id()), ChatFormatting.RED, lore.toArray(String[]::new));
-        MockItem.addLine(item, " Dungeon Chest Key", run.opened.size() > 1);
         MockItem.addLine(item, " Kismet Feather", run.rerolled);
+        MockItem.addLine(item, " Dungeon Chest Key", run.opened.size() > 1);
         MockItem.addLine(item, "", false);
         MockItem.addLine(item, "Click to view chests!", false);
         return item;
@@ -171,7 +218,7 @@ final class Chests {
     /** A run's menu: four rows with the chests in the second, as on Hypixel. */
     static void run(ServerPlayer player, LootTables.Floor floor) {
         MockMenu menu = new MockMenu(Text.runTitle(floor.id()), 4);
-        String[] names = {"Wood", "Gold", "Diamond", "Emerald", "Obsidian", "Bedrock"};
+        String[] names = CHESTS;
         String[] icons = {"oak_planks", "gold_block", "diamond_block", "emerald_block", "obsidian", "bedrock"};
         for (int i = 0; i < names.length; i++) {
             if (names[i].equals("Bedrock") && !floor.chestName().equals("Bedrock")) continue;
@@ -185,7 +232,7 @@ final class Chests {
                 lore.add("Contents");
                 for (ItemStack s : loot.shown()) lore.add(MockItem.loreName(s));
                 lore.add("");
-                lore.addAll(cost(loot, croesusRun(floor).opened.size()));
+                lore.addAll(cost(loot, croesusRun(floor).opened.size(), croesusRun(floor).says));
             }
             menu.put(i < 3 ? 10 + i : 11 + i, MockItem.of(icons[i], names[i], ChatFormatting.GOLD, lore.toArray(String[]::new)), () -> open(player, table, loot, true));
         }
@@ -258,12 +305,12 @@ final class Chests {
     }
 
     /** What opening it takes. Any but the run's first chest needs a key too, and a free one then asks for just that. */
-    private static List<String> cost(Loot loot, int claimed) {
+    private static List<String> cost(Loot loot, int claimed, boolean tooLow) {
         List<String> out = new ArrayList<>(List.of("Cost"));
         if (loot.cost() > 0) out.add(String.format(Locale.ROOT, "%,.0f Coins", loot.cost()));
         else if (claimed == 0) out.add("FREE");
         if (claimed > 0) out.add("Dungeon Chest Key");
-        out.addAll(List.of("", "Click to open!"));
+        out.addAll(tooLow ? List.of("", "NOTE: Coins are withdrawn from your", "bank if you don't have enough in", "your purse.", "", "Class milestone too low!") : List.of("", "Click to open!"));
         return out;
     }
 
@@ -273,10 +320,10 @@ final class Chests {
 
     private static Loot loot(LootTables.Floor floor, List<LootItem> loot, boolean essence) {
         List<ItemStack> shown = new ArrayList<>();
-        double cost = floor.items().stream().mapToDouble(LootItem::chestCost).min().orElse(0);
+        double base = floor.items().stream().mapToDouble(LootItem::chestCost).min().orElse(0), cost = base;
         for (LootItem it : loot) {
             shown.add(MockItem.loot(it));
-            cost = Math.max(cost, it.chestCost());
+            cost += it.chestCost() - base;
         }
         // The guaranteed amounts, with a few single essences on top. All 9 Undead ones, so that no run gives F6 what F5 could too.
         GuaranteedLoot.Entry sure = GuaranteedLoot.floor(floor.table());
@@ -293,8 +340,13 @@ final class Chests {
         if (croesus) croesusRun(floor).chests.put(floor.chestName(), loot);
         place(menu, loot.shown());
         List<String> button = new ArrayList<>(List.of("Purchase this chest to receive the", "rewards above.", ""));
-        button.addAll(cost(loot, croesus ? croesusRun(floor).opened.size() : claimed));
+        // Nobody has seen whether the button says that the milestone is too low, so here it doesn't.
+        button.addAll(cost(loot, croesus ? croesusRun(floor).opened.size() : claimed, false));
         menu.put(OPEN, MockItem.of("chest", "Open Reward Chest", ChatFormatting.GREEN, button.toArray(String[]::new)), () -> {
+            if (croesus ? croesusRun(floor).tooLow : tooLow) {
+                Text.plain(player, "The class milestone you reached in the dungeon is too low to be qualified for rewards!", ChatFormatting.RED);
+                return;
+            }
             if (croesus && noKey && !croesusRun(floor).opened.isEmpty()) {
                 player.closeContainer();
                 Text.plain(player, "You need a Dungeon Chest Key to open another chest!", ChatFormatting.RED);
@@ -442,6 +494,19 @@ final class Chests {
             fillKuudra(player, menu, tier, kuudraLoot(tier, List.of(pick(tier.slot1()), pick(tier.slot2()))), true);
             if (goBack) MockMenu.later(() -> kuudraRun(player, tier));
         });
+        // As in Lokaa's screenshot, where it stands beside the feather without a wheel in the inventory too. That it has a wheel's id is from SkyHanni.
+        List<String> lore = new ArrayList<>(List.of("Consume a Wheel of Fate to reroll", "the Shards in this chest to a higher", "rarity one, if possible.", "",
+                "You may only use a wheel once per", "Kuudra chest.", ""));
+        lore.add(noWheel ? "No Wheel of Fate in inventory." : "Click to reroll!");
+        menu.put(WHEEL, MockItem.withId(MockItem.of("player_head", "Reroll Shard", ChatFormatting.GREEN, lore.toArray(String[]::new)), "WHEEL_OF_FATE"), () -> {
+            if (noWheel) {
+                Text.plain(player, "You don't have any Wheel of Fate in your inventory!", ChatFormatting.RED);
+                return;
+            }
+            List<ItemStack> better = new ArrayList<>(shown);
+            better.replaceAll(s -> s.getHoverName().getString().equals("Kraken Shard") ? MockItem.shard("SHARD_TAURUS", 1) : s);
+            fillKuudra(player, menu, tier, better, rerolled);
+        });
         menu.put(BACK, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> kuudraRun(player, tier));
     }
 
@@ -485,6 +550,8 @@ final class Chests {
 
     /** The player has no Kismet Feather, so a click on a reroll is refused. */
     static boolean noKismet = false;
+    /** Whether the player has no Wheel of Fate. */
+    static boolean noWheel = false;
 
     /** The button of a rerolled chest doesn't say so, in case Hypixel words it in a way the mod can't read. */
     static boolean quiet = false;

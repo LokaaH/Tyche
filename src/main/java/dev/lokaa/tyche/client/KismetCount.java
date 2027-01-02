@@ -7,9 +7,7 @@ import dev.lokaa.tyche.core.KismetStock;
 import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.TrackerText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,7 +18,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -57,15 +54,11 @@ final class KismetCount {
 
     static void init() {
         stock = new KismetStock(TycheClient::settings, RngMeterTracker::profileKey, TycheClient::saveSettings, System::currentTimeMillis);
-        // Before other mods' listeners, some of which hide these lines.
-        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "sacks");
-        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
-        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
-            if (overlay) return true;
+        Chat.hear("sacks", message -> {
             String line = message.getString();
             if (line.contains("[Sacks]")) stock.chat(line, hovers(message), inInventory());
+            else if (line.contains("[Bazaar]")) stock.bazaar(line);
             else if (TrackerText.usedKismet(line)) stock.used(line, inInventory());
-            return true;
         });
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.level != level) {
@@ -139,7 +132,7 @@ final class KismetCount {
     }
 
     private static void readSack(AbstractContainerScreen<?> screen) {
-        for (Slot slot : screen.getMenu().slots.subList(0, ChestScanner.top(screen))) {
+        for (Slot slot : ChestScanner.slots(screen)) {
             ItemStack stack = slot.getItem();
             if (stack.isEmpty()) continue;
             stock.sackItem(ChestDetector.plain(stack.getHoverName().getString()), ChestScanner.lore(stack).stream().map(ChestDetector::plain).toList(), inInventory());
@@ -159,8 +152,7 @@ final class KismetCount {
         if (chest != read) {
             // The same reading comes back until something in the chest changes.
             read = chest;
-            reroll = null;
-            for (int i = 0; i < ChestScanner.top(screen); i++) if (ChestScanner.isRerollSlot(screen, i)) reroll = screen.getMenu().slots.get(i);
+            reroll = ChestScanner.rerollSlot(screen);
         }
         int inInventory = inInventory();
         text = stock.text(inInventory);
@@ -170,7 +162,9 @@ final class KismetCount {
 
     private static void draw(AbstractContainerScreen<?> screen, GuiGraphicsExtractor g) {
         Font font = Minecraft.getInstance().font;
-        g.text(font, text, CroesusScreen.left(screen) + feather.x + 17 - font.width(text), CroesusScreen.top(screen) + feather.y + 9, color, true);
+        // Green would be hard to read in the green box.
+        int ink = color == SOME && Overlay.marksReroll(screen) ? Overlay.WHITE : color;
+        g.text(font, text, ChestScanner.menuLeft(screen) + feather.x + 17 - font.width(text), ChestScanner.menuTop(screen) + feather.y + 9, ink, true);
     }
 
     /** What the parts of a message show when hovered. Several parts can share one, which counts once. */

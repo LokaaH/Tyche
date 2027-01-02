@@ -90,7 +90,7 @@ public final class Breakdown {
         out.add("RNG meter: " + ("NONE".equals(fs.rngTarget) ? "nothing selected" : fs.rngTarget + " at " + fs.rngPct + "%"
                 + (fs.rngPct > 0 && fs.rngPct < 100 ? ", which getting it would empty" : "")));
         out.add("Chest quality: " + ChestQuality.quality(floor.table(), s.forGrade(RunChests.sPlus(j.grade()))) + (s.boosts.qualityKnown() ? ", from your boosts" : ", with unread boosts as none"));
-        out.add("Bazaar tax " + s.bzTaxPct + "%, auction tax " + s.ahTaxPct + "%" + (prices.mayorTaxes() ? " before Mayor Derpy's x4" : "") + ", loot at " + s.sellMode + ", essence " + (s.countEssence ? "counted" : "not counted"));
+        out.add("Bazaar tax " + s.bzTaxPct + "%, auction fees 1% to 3.5%" + (prices.mayorTaxes() ? " before Mayor Derpy's x4" : "") + ", loot at " + s.sellMode + ", essence " + (s.countEssence ? "counted" : "not counted"));
         out.add("Fresh chests worth opening: " + Math.round(j.metrics().fresh().worthOpening() * 100) + "%");
         out.add("What pays for a fresh chest alone, on average:");
         j.metrics().rows().stream().filter(r -> r.evContrib() > 0)

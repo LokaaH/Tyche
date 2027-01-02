@@ -57,7 +57,9 @@ A chest has no fixed number of slots. It has a quality, and keeps drawing items 
 
 ### Valuing every outcome
 
-For every chest on F1-F7 and M1-M7 the mod works out every set of items this can end with, and how likely each is, at your chest quality. Each set is valued as a whole: all its drops, the essence and the shard, less what the chest costs. That is the base cost plus the added cost of its dearest drop. The other drops add nothing, unless your own chests show otherwise (see [Known limits](#known-limits)).
+For every chest on F1-F7 and M1-M7 the mod works out every set of items this can end with, and how likely each is, at your chest quality. Each set is valued as a whole: all its drops, the essence and the shard, less what the chest costs. That is the base cost plus the added cost of every drop in it.
+
+The wiki lists what each drop adds, not what they do together. An M5 Obsidian chest settled it: with the Shadow Assassin Boots (500,000) and the Shadow Assassin Helmet (1,000,000) it asked for 2,500,000, and its base cost is 1,000,000. Such chests are rare, 2% on F7 and 5% on M7 with every boost, and less elsewhere. A Necron's Handle, a scroll or a Dark Claymore leaves no room for another costly drop. Should two different chests of yours ask for their dearest drop alone, the mod goes by that, and `/tyche status` says which rule it uses.
 
 A set that would lose coins counts as 0, because you can leave the chest closed. The average of all that, less the Kismet and less the best profit you already have, is the Net EV:
 
@@ -72,6 +74,19 @@ The calculator page instead judged each item as if it paid for the chest alone, 
 Only a run that scored S+ has the wiki's 5% better quality. The mod notes the score at the end of the run, and finds the run again at Croesus by floor, party, time and place in his list. Below S+ a fresh chest counts without the bonus, so rerolls pay less often.
 
 When the score wasn't seen, or two runs with different scores can't be told apart, it counts as S+ and the panel says **Score not seen, assuming S+**. When a lower score would turn the KISMET into a DON'T KISMET, it says that too, in amber.
+
+### Checking your boosts
+
+A chest spends its whole quality, so its loot says how much it had: the quality of its drops, 10 for each single Wither Essence and 1 for each single Undead Essence. On top come a few more Undead Essence, most likely from the Catacombs Gobbler, the same number in all chests of a run.
+
+A Treasure accessory adds a share of the quality, more to a better chest. With the wrong one saved, those extra amounts differ from chest to chest, and only the right one makes them equal again. So when you open a run's menu at Croesus, the mod compares its chests once. In one player's log that held for each of the 106 runs with four or more chests: a wrong accessory always showed, and the right one never raised a false alarm.
+
+It says nothing when it can't be sure:
+
+- The menu shows fewer than four chests that weren't opened or rerolled, or one holds something that isn't in its table.
+- The run's score wasn't seen, or a boost hasn't been read.
+- The run ended before the boosts were last read as something else, because it may rightly have had the old ones.
+- **Boss Luck or the Catacombs Box was read too low.** That looks like more from the Gobbler. Too high a one shows only when every chest holds less than it must.
 
 ### Kuudra's Paid Chest
 
@@ -123,7 +138,7 @@ Since the autumn of 2026 every slayer drop is rolled on its own, so the maths is
 base chance x (1 + Magic Find / 100) x (1 + 2 x stored XP / needed XP)
 ```
 
-with the last part at most 3. From there it is the same boss-by-boss calculation as above. It gives the extra copies per boss that the meter brings, times the amount that drops, times the price after tax. The Unfanged Vampire Part has the price of the Vampire Dentist Relic it crafts. The other drops come with or without the meter, so they don't count.
+with the last part at most 3. From there it is the same boss-by-boss calculation as above. It gives the extra copies per boss that the meter brings, times the amount that drops, times the price after tax. The Unfanged Vampire Part has the price of the Vampire Dentist Relic it crafts, and a rune that of its level I, because merged ones are dearer: on 2 January 2027 a Bite Rune sold for 37,499 at level I and for 75,000 over all levels. The other drops come with or without the meter, so they don't count.
 
 A drop needs 500 XP divided by its best chance, so a rarer one needs more in step, and the meter brings about the same share of any drop's normal rate. That is why the pick is mostly the drop with the highest chance times price.
 
@@ -192,7 +207,7 @@ The average of those, minus the Kismet, has to beat both this chest and the Free
 
 ### Fees and taxes
 
-- Auction House fees follow the wiki: listing a BIN costs 1% below 10M, 2% from 10M and 2.5% above 100M. Collecting a sale above 1M costs 1% more, but never leaves less than 1M. `ahTaxPct` is the two together from 1M to 10M, and the other steps are worked out from it.
+- Auction House fees follow the wiki: listing a BIN costs 1% below 10M, 2% from 10M and 2.5% above 100M. Collecting a sale above 1M costs 1% more, but never leaves less than 1M. They are the same for everyone, so there is no setting for them.
 - While Mayor Derpy is in office, his QUAD TAXES!!! perk makes you pay 4 times the Bazaar tax and 4 times the 1% for collecting a sale. The fee for listing stays the same ([wiki](https://hypixelskyblock.minecraft.wiki/w/Auction_House)). The mod sees him in the same election data as Paul, and `/tyche status` names him. The advice on RNG meters leaves him out, because a meter fills over longer than his term.
 
 ### Auction House prices
@@ -222,7 +237,9 @@ The average of those, minus the Kismet, has to beat both this chest and the Free
 
 - Prices load ahead of time, so that they are there when a chest opens: during a run those for its floor or Kuudra tier, and in the Dungeon Hub those for the dungeon runs that wait at Croesus with no chest opened. A Kuudra run there only counts when the mod saw it end, because the list doesn't name its tier. After starting the game, the prices of the last three floors or tiers whose chests you opened in the past week load once as soon as you are on SkyBlock.
 
-  These lookups are spread out, and a chest you open goes before them. Every auction item is its own request, and for a drop in the chest, or with `useAhSoldAverage` on or nothing listed, one or two more every 6 hours for what it sold for, within Coflnet's limit of 30 in 10 seconds and 100 a minute.
+  Croesus's list needs the prices of all that a reroll could bring to a run with one opened chest. While it is open, those that can move a chest's value and aren't there yet load as fast as for an open chest, and the rest ahead of time.
+
+  The lookups ahead of time are spread out, and a chest you open goes before them. Every auction item is its own request, and for a drop in the chest, or with `useAhSoldAverage` on or nothing listed, one or two more every 6 hours for what it sold for, within Coflnet's limit of 30 in 10 seconds and 100 a minute.
 
   Coflnet blocks an address that asks for too much, whichever program it was. After five such answers in a row the mod asks it for nothing for 5 minutes, and the panel says which prices failed to load. Fewer can be about single items, because each is asked for up to twice.
 
@@ -267,7 +284,7 @@ A key's cost is what the Mage or Barbarian Emissary asks for it:
 
 The discount is on the coins, and is the one that comes with the reputation the tier's key needs. It only counts until you open the Emissary's shop: from then on the mod uses the coins your own shop last showed, which also covers more reputation and the Shady Ring, Crooked Artifact or Seal of the Family (1 to 3% off).
 
-The mod doesn't know your faction, so it takes the average price of Mycelium and Red Sand. Materials count at the live insta-buy price, or at your own from `/tyche price`. Without a live price a built-in one is used. A cost you enter yourself replaces all of this.
+The material is the one your own faction's Emissary takes. The mod sees your faction in that shop or in the tab list on the Crimson Isle, and takes the average of Mycelium and Red Sand until then. Materials count at the live insta-buy price, or at your own from `/tyche price`. Without a live price a built-in one is used. A cost you enter yourself replaces all of this.
 
 ---
 
@@ -357,29 +374,22 @@ It sends a command to the server only when you ask for it:
 
 ### What the mod can't know
 
-- **Odds that nobody has measured.** The [RNG meter's odds](#rng-meter-odds) and the Kuudra weights come from the wiki, which calls the latter unconfirmed itself. That a Kismet rolls the Tentacle Dye again isn't documented either, nor whether your dye boosts work on it. Both only count with `countTentacleDye` on. The [chest log](features.md#chest-log) collects what is needed to test the odds.
-- **The slayers' meters on the live server.** What the meter adds to a drop's chance fits what the game shows. That Magic Find multiplies the chance too is from the wiki, which marks it as unconfirmed. The chat of a finished quest ("Zombie Slayer LVL 9 - ...", "RNG Meter - 62,181 Stored XP") and the boss in the sidebar are how other mods know them, and haven't been checked in the game. If one is worded differently, the meter's own menu still gives the right XP, but the tier or Magic Find would stay a guess.
-- **Prices of slayer runes.** Coflnet keeps one price for all levels of a rune, so a sold average can include merged ones, which are dearer than what drops.
-- **How several costly drops add up.** The wiki lists what each drop adds to a chest's cost, not what they do together. The mod counts the dearest one until two different chests of yours ask for all of them, and from then on counts them all. `/tyche status` shows the rule and how many chests support it.
+- **Odds that nobody has measured.** The [RNG meter's odds](#rng-meter-odds) and the Kuudra weights come from the wiki, which calls the latter unconfirmed itself, as it does that Magic Find multiplies a selected slayer drop's chance. M5's own odds fit 636 chests of one player: of 100 drops in six kinds of chests 5 came more or less often than two standard deviations allow, as many as chance alone gives. That says little about rare drops and nothing about other floors. That a Kismet rolls the Tentacle Dye again isn't documented either, nor whether your dye boosts work on it. Both only count with `countTentacleDye` on. The [chest log](features.md#chest-log) collects what is needed to test more.
 - **A loot change on Hypixel.** The tables need an update then. All of them were last compared with the wiki on 30 December 2026, and [a script](loot-data.md#after-a-loot-change-on-hypixel) finds what changed since. M1 and M2 differ from the wiki on purpose, because it has their chests' costs too low.
-- **The floor, by loot alone.** Most floors share an Obsidian chest's drops. Without the sidebar, the end of the run or Croesus, use `/tyche floor`.
-- **Boosts you haven't shown it.** They count as ones you don't have, and the panel says when having all of them would change the answer. If you have some of them, the truth is between the two. `/tyche setup` reads them.
-- **Whether the Kuudra Mandible is unlocked,** unless the Kuudra Follower Relic is in your Accessory Bag or a chest of yours holds one. Otherwise the mod asks you once.
-- **Your Kuudra key prices,** until you open the Emissary's shop once. The wiki's can be a few percent more.
-- **Chests from before you installed it.** A chest that you buy before its contents have loaded counts, but without its loot and cost, and at Croesus without its run. A pet whose rarity the chest's odds don't settle adds nothing to the profit. The profit has a star then, and the tracker's last line says how many things are left out.
-- **What a chat mod folded away.** The trackers count all of "BEDROCK CHEST REWARDS (x3)", but nothing says what was in the others. So only the open chest's loot counts and the rest are named as left out.
-- **A Kismet that you get some other way** within half a minute of looking into the sack can make the Kismet count wrong until you open the sack again.
-- **What the Wheel of Fate costs.** The Kuudra tracker leaves it out.
+- **A floor that nothing names.** The sidebar, the end of the run or Croesus always do. Only without all three does the loot have to tell, and most floors share an Obsidian chest's drops. Use `/tyche floor` then.
+- **What you haven't shown it.** Boosts count as ones you don't have, and the panel says when having all of them would change the answer. `/tyche setup` reads them. The mod asks once whether the Kuudra Mandible is unlocked, unless the Kuudra Follower Relic is in your Accessory Bag or a chest of yours holds one. Kuudra Keys count at the wiki's price, which can be a few percent more than yours, until you open the Emissary's shop once.
+- **Loot it never saw.** A chest from before you installed the mod, one you buy before its contents have loaded, and all but the open one of those that a chat mod folds into "BEDROCK CHEST REWARDS (x3)" count without their loot. A pet whose rarity the chest's odds don't settle adds nothing to the profit. The profit has a star then, and the tracker's last line says how many things are left out.
 - **Some of what a High Class Archfiend Helmet does.** A drop that is announced to others, such as a dye, isn't corrected, because its line may be about another player. If two different items have the same name in chat and only one was deleted, nothing says which, so the profit gets a star.
 
 ### What isn't checked against the live server
 
 These words come from other mods or the wiki. If Hypixel's differ, only what is named here goes missing.
 
-- "Opened Chest:" and the crossed-out Kismet Feather, which colour the runs at Croesus.
-- The Ice Essence Shop's own words for your level of Cooled Forges. `/tyche setup` reads it from the tasks in `/sblevels` instead, whose words are from screenshots for finished perks and from the wiki for the others.
+- Whether the "Open Reward Chest" button also says that your class milestone is too low, as the chest's item in the run's menu does. Without it, and at the end of a run, the mod knows it once the chat answered a click.
+- The Ice Essence Shop's own words for your level of Cooled Forges. SkyHanni reads the other Essence Shops the same way. `/tyche setup` goes by the tasks in `/sblevels` instead, whose words are from screenshots for finished perks and from the wiki for the others.
 - That Hypixel sends a ping with every tick, never with the number 0 or that of the ping before it, by which the boost check knows that a menu's page is all there. Without one it waits 0.75 seconds. An item that comes later still corrects the saved boost, and the check's result in chat while it is on.
-- That Vesuvius's list has the same Kuudra runs as Croesus's, which corrects the count of unclaimed chests. Hypixel's post of October 21, 2025 says so.
+- "RNG Meter - 62,181 Stored XP" at the end of a slayer quest, which SkyHanni reads too. It hides the line while a drop is selected, but only after this mod has heard it. Without it the mod counts each boss's XP, which was exact when checked.
+- What a used Wheel of Fate looks like. It counts in the Kuudra tracker once the chest shows another shard after your click on **Reroll Shard**.
 
 A chest is found by its title or by its "Open Reward Chest" button, so either may change, but not both.
 
@@ -387,7 +397,7 @@ If no panel shows on a reward chest, close it and run `/tyche debug`.
 
 ### Checked against the live server
 
-From Lokaa's own chat logs, saved files and screenshots, December 2026:
+From Lokaa's own chat logs, saved files and screenshots, December 2026 and January 2027:
 
 | What | Seen as |
 | --- | --- |
@@ -396,11 +406,19 @@ From Lokaa's own chat logs, saved files and screenshots, December 2026:
 | The High Class Archfiend Helmet | "JACKPOT! You just DOUBLED a ..." and "WOMP WOMP! You just DELETED a ...", before or after the chest's own line |
 | The end of a run | "Team Score: 305 (S+)" and "KUUDRA DOWN!" |
 | The RNG meter | its menus with your progress, and "RNG METER! Reselected the Second Master Star for Catacombs - Floor 4 (Master Mode)!", "You set your Catacombs (M5) RNG Meter to drop Livid Dye!" and "You reset your selected drop for your Catacombs (M5) RNG Meter!" |
-| The end of a slayer quest | "SLAYER QUEST COMPLETE!" |
+| A slayer quest in the sidebar | "Slayer Quest" and "Revenant Horror V", before the boss and while it is up |
+| The end of a slayer quest | "SLAYER QUEST COMPLETE!" and "Zombie Slayer LVL 9 - LVL MAXED OUT!" |
+| XP counted boss by boss | 7,107,550 after several tier V Zombie bosses, the same as in the meter's own menu |
 | A selected drop in a slayer's meter | "Progress: 13.2%" and "3,301,000/25M", with odds of 0.0037922% in place of 0.003%. That is exactly 1 + 2 x progress as much, on a dye that Vincent had at 3x |
-| A slayer drop | "VERY RARE DROP! (3x Foul Flesh) (+170 Magic Find)" |
+| A slayer drop | "VERY RARE DROP! (3x Foul Flesh) (+170 Magic Find)" and "CRAZY RARE DROP! (Shredded Sinew) (+150✯ Magic Find)" |
 | The Dungeon Sack | "[Sacks] +2 items, -48 items. (Last 9s.)", with the names and amounts when hovered |
 | A Paid Chest's essence | shown without your bonus: 250 on Hot gave 339 |
+| A chest's cost | the wiki's base and added costs in 664 dungeon chests, and two costly drops added up in the one that had them |
+| A chest's quality | exact in all 636 M5 chests: the quality of the loot and the single essences add up to what the score and the boosts give, plus 0 to 20 Undead Essence, the same in all chests of a run, most likely from the Catacombs Gobbler |
 | The boost menus | all five were read right, a fully upgraded Bazaar Flipper included |
+| A run in Croesus's list | "Opened Chest: Wood" and, once it was rerolled, a crossed-out "Kismet Feather" |
 | Croesus | the list of runs with its party and times, a dungeon run's menu, and what each chest in it holds and costs. A Kuudra run's menu with its Free and Paid Chest, of which you can open one |
+| A class milestone that is too low | "Class milestone too low!" at the end of a chest's item, and in the chat "The class milestone you reached in the dungeon is too low to be qualified for rewards!" (January 2027) |
 | The tab list | "Unclaimed chests:", which includes Kuudra runs. They share the 60 places |
+| Vesuvius | his list has only Kuudra runs, Croesus's has both kinds |
+| The **Reroll Shard** button | beside the feather of a Paid Chest, also without a Wheel of Fate in the inventory: "You may only use a wheel once per Kuudra chest." |

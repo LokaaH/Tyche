@@ -49,8 +49,9 @@ Yellow and grey lines are things to know or do, such as a price still loading.
 | :-- | :-- |
 | **Reroll verdict** | Every chest a Kismet can reroll: Wood to Obsidian on F1-F7 and M1-M7, Bedrock from floor 5 up, and Kuudra's Paid Chest on all five tiers |
 | **Whole-run judging** | A dungeon run has one reroll, so its chests are judged together. Look at all of them first, or pick the run at Croesus |
+| **Marked reroll button** | On KISMET, the button to click has a green box |
 | **Blocked bad rerolls** | On DON'T KISMET and OPEN, clicks on the reroll feather are held back. Hold left Ctrl to reroll anyway |
-| **Your own numbers** | Your loot boosts, taxes, how you buy Kismets and how you sell loot. Dyes count with your dye boosts and Vincent's picks of the year |
+| **Your own numbers** | Your loot boosts, your Bazaar tax, how you buy Kismets and how you sell loot. Dyes count with your dye boosts and Vincent's picks of the year |
 | **Kuudra your way** | Your key costs, the Mandible once you unlocked it, and armour at its lowest BIN or at what it [salvages for](docs/how-it-works.md#salvaged-armour) |
 | **Kismet count** | Shown on the reroll feather, with those in your Dungeon Sack |
 
@@ -58,7 +59,7 @@ Yellow and grey lines are things to know or do, such as a price still loading.
 
 | Feature | What it does |
 | :-- | :-- |
-| **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests, which has one that makes over 10 million and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
+| **Croesus at a glance** | A run's menu lists what every chest makes and marks the one to reroll and the one to open. The list of runs shows which still have chests and which are worth a Dungeon Chest Key. Kuudra is covered too, there and at Vesuvius |
 | **Unclaimed chests** | On screen as **12/60**, with a warning before Croesus throws a run out |
 | **RNG meter advice** | For every floor and all six slayers: outlines the drop that adds the most coins and says when to turn the meter off. In dungeons it also alerts you when your selected drop falls |
 | **Profit tracker** | What your dungeon and Kuudra chests made, this session or all time, by floor or tier. It switches between the two with what you play |

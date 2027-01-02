@@ -407,7 +407,7 @@ final class TycheCommands {
                 + " by order, " + PriceBook.age(k.at())));
         row(c, "Kismet counted", " at " + (s.kismetManualPrice != null ? fmtCoins(s.kismetManualPrice, false) + ", set by you" : SettingInfo.shown("kismetMode", s.kismetMode).toLowerCase(Locale.ROOT)));
         row(c, "Bazaar drops", " at " + SettingInfo.shown("sellMode", s.sellMode).toLowerCase(Locale.ROOT) + ", tax " + s.bzTaxPct + "%" + MayorTaxes.describe(TycheClient.book()));
-        row(c, "Auction drops", " at " + (s.useAhSoldAverage ? "their average sale" : "their lowest listing") + ", tax " + s.ahTaxPct + "%" + (TycheClient.book().mayorTaxes() ? ", collecting x4 for Mayor Derpy" : ""));
+        row(c, "Auction drops", " at " + (s.useAhSoldAverage ? "their average sale" : "their lowest listing") + ", less 1% to 3.5% in fees" + (TycheClient.book().mayorTaxes() ? ", collecting x4 for Mayor Derpy" : ""));
         row(c, "Dungeon essence", s.countEssence ? " counted" : " not counted");
         row(c, "Paul's discount", " " + ChestDiscount.describe(s, TycheClient.book()));
         String dyes = s.vincent.describe(System.currentTimeMillis());

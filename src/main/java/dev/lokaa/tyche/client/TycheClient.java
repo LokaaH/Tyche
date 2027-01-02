@@ -11,7 +11,6 @@ import dev.lokaa.tyche.core.FloorMemory;
 import dev.lokaa.tyche.core.FloorPicker;
 import dev.lokaa.tyche.core.KuudraCalculator;
 import dev.lokaa.tyche.core.LootData;
-import dev.lokaa.tyche.core.LootItem;
 import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.RngMeterReader;
 import dev.lokaa.tyche.core.RngMeterState;
@@ -130,6 +129,8 @@ public final class TycheClient implements ClientModInitializer {
             Overlay.invalidate();
             CroesusScreen.opened(container);
             BazaarTax.opened(container);
+            // Under the number that KismetCount puts on the feather.
+            ScreenEvents.afterForeground(screen).register((scr, graphics, mouseX, mouseY, tickDelta) -> Overlay.drawReroll(container, graphics));
             KismetCount.opened(container);
             ScreenEvents.afterForeground(screen).register((scr, graphics, mouseX, mouseY, tickDelta) ->
                     Overlay.draw(container, graphics, mouseX, mouseY));
@@ -313,11 +314,7 @@ public final class TycheClient implements ClientModInitializer {
     static List<String> extraAhTags(Collection<String> extras) {
         List<String> out = new ArrayList<>();
         if (!PRICES.bazaarLoaded()) return out;
-        for (String tag : extras) {
-            if (tag.startsWith("ESSENCE_") || tag.startsWith("ENCHANTMENT_") || tag.startsWith("SHARD_")) continue;
-            PriceBook.Entry e = BOOK.get(tag);
-            if (e == null || e.market() == LootItem.Market.AH) out.add(tag);
-        }
+        for (String tag : extras) if (BOOK.soldAtAuction(tag)) out.add(tag);
         return out;
     }
 }

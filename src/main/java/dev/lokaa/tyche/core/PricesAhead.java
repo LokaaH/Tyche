@@ -21,7 +21,7 @@ public final class PricesAhead {
         if (known(here)) out.add(here);
         if (dungeonHub) {
             for (CroesusRuns.Run run : runs) {
-                if (run.state == CroesusReader.RunState.UNOPENED && known(run.floor)) out.add(run.floor);
+                if (run.state == CroesusReader.RunState.UNOPENED && !run.tooLow() && known(run.floor)) out.add(run.floor);
             }
         }
         return out;

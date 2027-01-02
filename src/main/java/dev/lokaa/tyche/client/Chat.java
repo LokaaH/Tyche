@@ -1,7 +1,10 @@
 package dev.lokaa.tyche.client;
 
 import dev.lokaa.tyche.client.menu.Theme;
+import dev.lokaa.tyche.core.ChatButton;
 import dev.lokaa.tyche.core.DropNames;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.ClickEvent;
@@ -9,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 
 import java.util.function.Consumer;
 
@@ -26,8 +30,23 @@ final class Chat {
     /** The line's buttons, and what the last one runs if a click beside it may press it too: see {@link ClickAnywhere}. */
     private int buttons = 0;
     private String command = null;
+    private long lasts = ChatButton.LASTS;
 
     private Chat() {}
+
+    /**
+     * Hears every line of the chat before other mods' listeners, some of which hide the ones that the mod reads.
+     *
+     * @param phase a name for the listener's place among the others
+     */
+    static void hear(String phase, Consumer<Component> listener) {
+        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, phase);
+        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
+        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
+            if (!overlay) listener.accept(message);
+            return true;
+        });
+    }
 
     /** The colour that the player picked for the menu. */
     private static int accent() {
@@ -94,8 +113,14 @@ final class Chat {
 
     /** @param does what a click does, shown under the mouse */
     Chat button(String label, String command, String does) {
+        return button(label, command, does, ChatButton.LASTS);
+    }
+
+    /** @param lasts for how many milliseconds a click beside it presses it too, or 0 for never */
+    Chat button(String label, String command, String does, long lasts) {
         button(label, new ClickEvent.RunCommand(command), does, accent());
         this.command = command;
+        this.lasts = lasts;
         return this;
     }
 
@@ -126,6 +151,6 @@ final class Chat {
 
     void to(Consumer<Component> chat) {
         chat.accept(line);
-        ClickAnywhere.LAST.shown(buttons, command, System.currentTimeMillis());
+        ClickAnywhere.LAST.shown(buttons, command, lasts, System.currentTimeMillis());
     }
 }

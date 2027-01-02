@@ -44,7 +44,8 @@ public final class BoostReader {
 
     private static final Pattern PAGE = Pattern.compile("\\((\\d+)/(\\d+)\\)");
     private static final Pattern TIERED = Pattern.compile("^(.+?)(?: ([IVX]+|\\d+))?$");
-    private static final Pattern PET = Pattern.compile("^\\[Lvl (\\d+)] Kuudra(?: ✦)?$");
+    /** A favourite has a star before its name, and a pet with a skin one after it. */
+    private static final Pattern PET = Pattern.compile("^(?:[^\\p{L}\\d\\[]+ )?\\[Lvl (\\d+)] Kuudra(?: ✦)?$");
     private static final Pattern PET_ESSENCE = Pattern.compile("Grants ([\\d.]+)% extra Crimson Essence");
     private static final Pattern OWNED = Pattern.compile("^unlocked|\\bmax(?:ed|imum)?\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern TAX = Pattern.compile("Current tax: (\\d{1,2}(?:\\.\\d{1,4})?)%");
@@ -137,6 +138,25 @@ public final class BoostReader {
      * @return what the page means for the guide, or null when it isn't a boost menu or may still be loading
      */
     public Page read(Menu open, DropBoosts boosts, long ticks, long now) {
+        return read(open, List.of(), boosts, ticks, now);
+    }
+
+    /**
+     * The same with what the player carries, because an accessory works in the inventory too.
+     *
+     * @param carried ids of the items in the inventory and on the cursor
+     */
+    public Page read(Menu open, List<String> carried, DropBoosts boosts, long ticks, long now) {
+        List<Integer> quality = boosts.qualityParts();
+        Page page = readPage(open, carried, boosts, ticks, now);
+        if (!boosts.qualityParts().equals(quality)) {
+            boosts.qualitySince = now;
+            boosts.qualityDoubted = false;
+        }
+        return page;
+    }
+
+    private Page readPage(Menu open, List<String> carried, DropBoosts boosts, long ticks, long now) {
         List<MenuItem> items = open.items();
         Source source = sourceOf(open.title());
         if (source == null || items.isEmpty()) return null;
@@ -153,7 +173,7 @@ public final class BoostReader {
         }
         boolean loaded = loaded(open, page, ticks, now);
         return switch (source) {
-            case ACCESSORIES -> readAccessories(items, page, loaded, boosts);
+            case ACCESSORIES -> readAccessories(items, carried, page, loaded, boosts);
             case ATTRIBUTES -> readAttributes(items, page, loaded, boosts);
             case PETS -> readPets(items, page, loaded, boosts);
             case BAZAAR_FLIPPER -> readBazaarFlipper(items, boosts);
@@ -231,16 +251,10 @@ public final class BoostReader {
         return PREVIOUS_PAGE;
     }
 
-    private Page readAccessories(List<MenuItem> items, int page, boolean loaded, DropBoosts boosts) {
+    private Page readAccessories(List<MenuItem> items, List<String> carried, int page, boolean loaded, DropBoosts boosts) {
         if (loaded) pagesSeen.add(page);
-        for (MenuItem it : items) {
-            treasure = Math.max(treasure, treasurePct(it.id()));
-            clover |= "FOUR_LEAF_CLOVER".equals(it.id());
-            bucket |= "BUCKET_OF_DYE".equals(it.id());
-            // You get it for the same step that unlocks the Mandible (wiki, Kuudra Teeth Plaque), and can't trade it. It may also lie elsewhere, so
-            // a bag without it says nothing.
-            if ("KUUDRA_FOLLOWER_RELIC".equals(it.id())) boosts.mandible = true;
-        }
+        for (MenuItem it : items) readAccessory(it.id(), boosts);
+        for (String id : carried) readAccessory(id, boosts);
         boolean done = treasure == 3 && clover && bucket || allPagesSeen();
         // What was found counts at once, in case the player doesn't go through every page. That something is missing takes all of them.
         if (done || treasure == 3) boosts.treasurePct = treasure;
@@ -251,6 +265,15 @@ public final class BoostReader {
         return new Page(Source.ACCESSORIES, toUnseenPage(page));
     }
 
+    private void readAccessory(String id, DropBoosts boosts) {
+        treasure = Math.max(treasure, treasurePct(id));
+        clover |= "FOUR_LEAF_CLOVER".equals(id);
+        bucket |= "BUCKET_OF_DYE".equals(id);
+        // You get it for the same step that unlocks the Mandible (wiki, Kuudra Teeth Plaque), and can't trade it. It may also lie elsewhere, so
+        // a bag without it says nothing.
+        if ("KUUDRA_FOLLOWER_RELIC".equals(id)) boosts.mandible = true;
+    }
+
     static int treasurePct(String id) {
         if (id == null) return 0;
         return switch (id) {
@@ -258,6 +281,16 @@ public final class BoostReader {
             case "TREASURE_RING" -> 2;
             case "TREASURE_ARTIFACT" -> 3;
             default -> 0;
+        };
+    }
+
+    /** The best Treasure accessory with this percentage, or null for none. */
+    public static String treasureName(int percent) {
+        return switch (percent) {
+            case 1 -> "Treasure Talisman";
+            case 2 -> "Treasure Ring";
+            case 3 -> "Treasure Artifact";
+            default -> null;
         };
     }
 

@@ -19,15 +19,12 @@ import dev.lokaa.tyche.core.SlayerWatch;
 import dev.lokaa.tyche.core.Slayers;
 import dev.lokaa.tyche.price.PriceFetcher;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -74,13 +71,7 @@ public final class RngMeterTracker {
         load();
         applyToSettings(false);
 
-        // Runs before other mods' listeners, some of which hide the end-of-run lines.
-        Identifier early = Identifier.fromNamespaceAndPath(TycheClient.MOD_ID, "rng_meter");
-        ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
-        ClientReceiveMessageEvents.ALLOW_GAME.register(early, (message, overlay) -> {
-            if (!overlay) onChat(message.getString());
-            return true;
-        });
+        Chat.hear("rng_meter", message -> onChat(message.getString()));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Also waits out a server change, where there is no player to tell.
             if (noticeFloor == null || --noticeInTicks > 0 || client.player == null) return;
@@ -204,11 +195,7 @@ public final class RngMeterTracker {
 
     private static List<ChestReading.ChestItem> items(AbstractContainerScreen<?> screen) {
         List<ChestReading.ChestItem> items = new ArrayList<>();
-        int top = Math.min(ChestScanner.rows(screen) * 9, screen.getMenu().slots.size());
-        for (int i = 0; i < top; i++) {
-            ItemStack stack = screen.getMenu().slots.get(i).getItem();
-            if (!stack.isEmpty()) items.add(item(stack));
-        }
+        for (Slot slot : ChestScanner.slots(screen)) if (!slot.getItem().isEmpty()) items.add(item(slot.getItem()));
         return items;
     }
 
@@ -232,9 +219,7 @@ public final class RngMeterTracker {
 
     /** The slot of the button that deselects the drop, or null when the menu has none. */
     static Slot resetSlot(AbstractContainerScreen<?> screen) {
-        int top = Math.min(ChestScanner.rows(screen) * 9, screen.getMenu().slots.size());
-        for (int i = 0; i < top; i++) {
-            Slot slot = screen.getMenu().slots.get(i);
+        for (Slot slot : ChestScanner.slots(screen)) {
             if (!slot.getItem().isEmpty() && RngMeterReader.isReset(slot.getItem().getHoverName().getString())) return slot;
         }
         return null;
@@ -247,9 +232,7 @@ public final class RngMeterTracker {
 
     /** The slot holding a drop in the open floor menu, or null when it is on another page. */
     static Slot slotOf(AbstractContainerScreen<?> screen, LootTables.Floor floor, LootItem wanted) {
-        int top = Math.min(ChestScanner.rows(screen) * 9, screen.getMenu().slots.size());
-        for (int i = 0; i < top; i++) {
-            Slot slot = screen.getMenu().slots.get(i);
+        for (Slot slot : ChestScanner.slots(screen)) {
             if (slot.getItem().isEmpty()) continue;
             ChestReading.ChestItem ci = item(slot.getItem());
             LootItem it = ChestEvaluator.identify(floor, ci);

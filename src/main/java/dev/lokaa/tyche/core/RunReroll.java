@@ -130,6 +130,7 @@ public final class RunReroll {
         if (CroesusEntry.finishesKuudra(line)) freeTaken = false;
         if ("Free".equals(CroesusEntry.boughtKuudra(line)) || StackedLines.without(line).equals(OTHER_OPENED) && menu != null
                 && TrackerText.isKuudraChest(menu) && TrackerText.kuudraChest(menu).equals("Paid")) freeTaken = true;
+        if (Milestone.refused(line)) chests.refused();
         String bought = TrackerText.bought(line);
         if (bought != null) chests.bought(bought);
     }

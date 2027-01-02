@@ -61,9 +61,9 @@ final class AuctionPrices {
     }
 
     private boolean look(Settings s, String tag) throws Exception {
-        String rarity = Coflnet.rarity(tag);
+        String rarity = Coflnet.rarity(tag), filter = Coflnet.filter(tag);
         double min = lowestBin(coflnet.ask(s.coflBaseUrl + "/auctions/tag/" + Coflnet.id(tag) + "/active/bin"
-                + (rarity == null ? "" : "?Rarity=" + rarity), () -> queue.need(tag)), rarity);
+                + (filter.isEmpty() ? "" : "?" + filter), () -> queue.need(tag)), rarity);
         book.putAh(tag, min, null, System.currentTimeMillis());
         if (min == 0) toCheck.accept(s, tag);
         return true;

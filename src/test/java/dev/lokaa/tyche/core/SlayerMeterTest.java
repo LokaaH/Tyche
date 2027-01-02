@@ -31,7 +31,7 @@ class SlayerMeterTest {
 
     private static Settings settings() {
         Settings s = new Settings();
-        s.ahTaxPct = 0;
+        s.auctionFees = false;
         return s;
     }
 
@@ -154,6 +154,44 @@ class SlayerMeterTest {
         assertEquals(170, SlayerWatch.magicFind(quest.slayer(), "\u00a79\u00a7lVERY RARE DROP! \u00a7r\u00a77(\u00a7r\u00a7f\u00a7r\u00a773x \u00a7r\u00a7f\u00a7r\u00a79Foul Flesh\u00a7r\u00a77) \u00a7r\u00a7b(\u00a7r\u00a7b+170 Magic Find\u00a7r\u00a7b)"));
         assertEquals(233, SlayerWatch.magicFind(quest.slayer(), "CRAZY RARE DROP! (Scythe Blade) (+233% \u272f Magic Find!)"));
         assertEquals(-1, SlayerWatch.magicFind(quest.slayer(), "RARE DROP! (Enchanted Pumpkin) (+145% \u272f Magic Find)"));
+        // Ghosts' drops in SkyHanni, whose sign for Magic Find is a picture of Hypixel's resource pack now.
+        for (String find : List.of("+210%  Magic Find", "+210% \ue01a Magic Find", "+210\ue01a Magic Find", "+210 \u272f Magic Find", "+210\u2605 Magic Find")) {
+            assertEquals(210, SlayerWatch.magicFind(quest.slayer(), "CRAZY RARE DROP! (Scythe Blade) (" + find + ")"), find);
+        }
+    }
+
+    /** A Revenant Horror V quest from Lokaa's screenshots of 2 January 2027: the sidebar before and with the boss, and the chat at its end. */
+    @Test
+    void readsAQuestAsTheGameShowsIt() {
+        SlayerWatch w = new SlayerWatch();
+        List<String> before = List.of("01/01/27 m22DC", "", " Late Summer 20th", " 5:10am", " \u23e3 Crypts", "", "Purse: 11,118,393,794", "Bits: 23,845", "",
+                "Slayer Quest", "\u00a75Revenant Horror V", " \u00a77(\u00a7e1,452\u00a77/\u00a7c10k\u00a77) Combat", "", "www.hypixel.net");
+        List<String> boss = List.of("Slayer Quest", "\u00a75Revenant Horror V", "\u00a7eSlay the boss!", "", "www.hypixel.net");
+        var quest = new SlayerWatch.Quest(Slayers.of("ZOMBIE"), 5);
+        assertEquals(quest, SlayerWatch.quest(before));
+        assertEquals(quest, SlayerWatch.quest(boss), "The chat calls it Atoned Horror, the sidebar doesn't");
+        w.sidebar(boss);
+
+        String drop = "CRAZY RARE DROP! (Shredded Sinew) (+150\u272f Magic Find)";
+        assertEquals(150, SlayerWatch.magicFind(w.last().slayer(), drop));
+        for (String line : List.of("SLAYER BOSS! The Atoned Horror spawned!", "Your Slayer Kill gave you 200 HP healing for 10 seconds!", drop, "  SLAYER QUEST COMPLETE!")) {
+            assertNull(w.accept(line), line);
+        }
+        assertEquals(new SlayerWatch.Done(quest.slayer(), 9, null), w.accept("   Zombie Slayer LVL 9 - LVL MAXED OUT!"));
+        // SkyHanni had hidden the line about the meter. Without it the next quest still counts.
+        assertNull(w.accept("  SLAYER QUEST STARTED!"));
+        assertNull(w.accept("   \u00bb Slay 10,000 Combat XP worth of Zombies."));
+        assertNull(w.accept("  SLAYER QUEST COMPLETE!"));
+        assertEquals(9, w.accept("   Zombie Slayer LVL 9 - LVL MAXED OUT!").level());
+        assertEquals(728_269, w.accept("   RNG Meter - 728,269 Stored XP").stored());
+    }
+
+    /** SkyHanni says that the boss was called Riftstalker Bloodfiend before. */
+    @Test
+    void knowsTheVampiresBossByBothNames() {
+        var quest = new SlayerWatch.Quest(Slayers.of("VAMPIRE"), 4);
+        assertEquals(quest, SlayerWatch.quest(List.of("Slayer Quest", "Bloodfiend IV", "Slay the boss!")));
+        assertEquals(quest, SlayerWatch.quest(List.of("Slayer Quest", "Riftstalker Bloodfiend IV")));
     }
 
     /** The tooltip of a selected drop as Lokaa saw it on 1 January 2027. The bar is made of struck through spaces. */

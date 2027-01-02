@@ -7,9 +7,18 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChestDetectorTest {
+
+    /** From Lokaa's screenshot of a Hot chest. It has the id of a Wheel of Fate. */
+    @Test
+    void theButtonForAWheelOfFateIsNoLoot() {
+        assertTrue(ChestDetector.isShardReroll("\u00a7aReroll Shard"));
+        for (String other : List.of("Wheel of Fate", "Reroll Chest", "Kraken Shard", "")) assertFalse(ChestDetector.isShardReroll(other), other);
+    }
 
     /** The chest from Lokaa's F6 screenshot: loot, blank panes and the three buttons. */
     private static final List<String> MENU = List.of("", "Enchanted Book", "Wither Essence", "Open Reward Chest", "Close", "Reroll Chest");

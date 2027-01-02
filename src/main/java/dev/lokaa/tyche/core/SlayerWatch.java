@@ -6,18 +6,21 @@ import java.util.regex.Pattern;
 
 /**
  * Follows slayer quests by the chat and the sidebar. Text only. Known wording: "SLAYER QUEST COMPLETE!", then "Zombie Slayer LVL 9 - LVL
- * MAXED OUT!" or "Wolf Slayer LVL 5 - Next LVL in 12,000 XP!", then "RNG Meter - 62,181 Stored XP". The sidebar has "Slayer Quest" and
- * below it "Revenant Horror V". A drop's line is "VERY RARE DROP! (3x Foul Flesh) (+170 Magic Find)",
- * which Lokaa saw in the game. Other mods know it as "(+233% ✯ Magic Find)", so both are read.
+ * MAXED OUT!" or "Wolf Slayer LVL 5 - Next LVL in 12,000 XP!", then "RNG Meter - 62,181 Stored XP", then "SLAYER QUEST STARTED!" for the
+ * next one. SkyHanni hides the line about the meter from the player, but only after this has heard it. The sidebar has "Slayer Quest" and
+ * below it "Revenant Horror V", also while that boss is up, which the chat then calls "Atoned Horror". A drop's line ends with
+ * "(+170 Magic Find)" or "(+150✯ Magic Find)", both seen by Lokaa. Other mods know "(+233% ✯ Magic Find)", so that is read too.
  */
 public final class SlayerWatch {
 
     private static final Pattern COMPLETE = Pattern.compile("^\\s*SLAYER QUEST COMPLETE!\\s*$");
     private static final Pattern LEVEL = Pattern.compile("^\\s*(\\w+ Slayer) LVL (\\d) - .+$");
     private static final Pattern STORED = Pattern.compile("^\\s*RNG Meter - ([\\d,]+(?:\\.\\d+)?) Stored XP\\s*$");
-    private static final Pattern MAGIC_FIND = Pattern.compile("^\\s*[A-Z ]*DROP! \\(?(?:[\\d,]+x )?(.+?)\\)? \\(\\+([\\d,]+)%?(?: \\S+)? Magic Find!?\\)\\s*$");
+    private static final Pattern MAGIC_FIND = Pattern.compile("^\\s*[A-Z ]*DROP! \\(?(?:[\\d,]+x )?(.+?)\\)? \\(\\+([\\d,]+)%?\\s*(?:[^\\s\\w()]+\\s*)?Magic Find!?\\)\\s*$");
     private static final Pattern BOSS = Pattern.compile("^(.+) (I|II|III|IV|V)$");
     private static final List<String> TIERS = List.of("I", "II", "III", "IV", "V");
+    /** The Vampire's boss without its first word, which is its name by now in SkyHanni. Skyblocker reads both. */
+    private static final String VAMPIRE = "Bloodfiend", VAMPIRE_BEFORE = "Riftstalker Bloodfiend";
 
     /** The slayer and tier of a quest. */
     public record Quest(Slayers.Slayer slayer, int tier) {}
@@ -70,9 +73,10 @@ public final class SlayerWatch {
     /** The quest in the sidebar, or null without one. */
     public static Quest quest(List<String> sidebar) {
         for (String line : sidebar) {
-            Matcher m = BOSS.matcher(RngMeterReader.clean(line));
+            Matcher m = BOSS.matcher(ChestDetector.plain(line));
             if (!m.matches()) continue;
-            for (Slayers.Slayer s : Slayers.all()) if (s.boss().equals(m.group(1))) return new Quest(s, TIERS.indexOf(m.group(2)) + 1);
+            String boss = m.group(1).equals(VAMPIRE) ? VAMPIRE_BEFORE : m.group(1);
+            for (Slayers.Slayer s : Slayers.all()) if (s.boss().equals(boss)) return new Quest(s, TIERS.indexOf(m.group(2)) + 1);
         }
         return null;
     }

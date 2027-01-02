@@ -5,6 +5,9 @@ import dev.lokaa.tyche.core.MenuCategory;
 import dev.lokaa.tyche.core.ExtraSetting;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.Gson;
+import dev.lokaa.tyche.core.KismetCalculator;
+import dev.lokaa.tyche.core.LootItem;
+import dev.lokaa.tyche.core.PriceBook;
 import dev.lokaa.tyche.core.Settings;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,9 +51,9 @@ class ConfigIOTest {
     void aFileWithATypoIsntReloaded() throws Exception {
         Path file = dir.resolve("tyche.json");
         Settings s = ConfigIO.load(file);
-        s.bigProfitMin = 25e6;
+        s.keyMinProfit = 25e6;
         ConfigIO.save(file, s);
-        assertEquals(25e6, ConfigIO.reload(file).bigProfitMin);
+        assertEquals(25e6, ConfigIO.reload(file).keyMinProfit);
         String wrong = Files.readString(file).replace("\"overlayScale\": 1.0", "\"overlayScale\": 1.5x");
         Files.writeString(file, wrong);
         assertNull(ConfigIO.reload(file));
@@ -59,7 +62,7 @@ class ConfigIOTest {
         assertEquals(1.5, ConfigIO.reload(file).overlayScale);
         // Without one it starts over, as when the game starts.
         Files.delete(file);
-        assertEquals(new Settings().bigProfitMin, ConfigIO.reload(file).bigProfitMin);
+        assertEquals(new Settings().keyMinProfit, ConfigIO.reload(file).keyMinProfit);
         ConfigIO.load(file); // waits for the save, or it would still go on as the folder is removed
     }
 
@@ -326,7 +329,7 @@ class ConfigIOTest {
     @Test
     void impossibleNumbersAreRefusedAndChangeNothing() {
         Settings s = new Settings().normalise();
-        for (String[] bad : new String[][]{{"bzTaxPct", "-1"}, {"bzTaxPct", "101"}, {"ahTaxPct", "1k"}, {"kismetManualPrice", "-5m"},
+        for (String[] bad : new String[][]{{"bzTaxPct", "-1"}, {"bzTaxPct", "101"}, {"kismetManualPrice", "-5m"},
                 {"priceCacheMinutes", "0"}, {"kismetManualPrice", "1e999"}, {"bzTaxPct", "x"}}) {
             assertNotNull(ConfigIO.set(s, bad[0], bad[1]), bad[0] + " " + bad[1]);
         }
@@ -335,7 +338,6 @@ class ConfigIOTest {
         assertNull(ConfigIO.set(s, "overlayX", "3b"));
         assertEquals(Integer.MAX_VALUE, s.overlayX, "Far to the right, and not to the left");
         assertEquals(1.25, s.bzTaxPct);
-        assertEquals(2, s.ahTaxPct);
         assertNull(s.kismetManualPrice);
         assertNull(ConfigIO.set(s, "bzTaxPct", "100"));
         assertNull(ConfigIO.set(s, "kismetManualPrice", "1.6m"));
@@ -357,11 +359,10 @@ class ConfigIOTest {
     void aHandEditedFileIsPutInOrder() throws Exception {
         Path file = dir.resolve("tyche.json");
         Files.writeString(file, """
-                {"bzTaxPct": 250, "ahTaxPct": -3, "kismetManualPrice": -1,
+                {"bzTaxPct": 250, "kismetManualPrice": -1,
                  "manualPrices": {"A": -5, "B": 7, "C": null}, "kuudraKeyCost": {"HOT": -1, "FIERY": 2}}""");
         Settings s = ConfigIO.load(file);
         assertEquals(100, s.bzTaxPct);
-        assertEquals(0, s.ahTaxPct);
         assertNull(s.kismetManualPrice);
         assertEquals(Map.of("B", 7.0), s.manualPrices);
         assertEquals(Map.of("FIERY", 2.0), s.kuudraKeyCost);
@@ -403,19 +404,38 @@ class ConfigIOTest {
         assertNotNull(ConfigIO.set(s, "menuOpacity", "20"));
     }
 
-    /** Opened runs had a colour of their own once, which no run has now. */
+    /** Opened runs and those with a big profit had a colour of their own once, which no run has now. */
     @Test
-    void theColourOfOpenedRunsIsLeftOut() throws Exception {
+    void theColoursThatNoRunHasNowAreLeftOut() throws Exception {
         Path file = dir.resolve("tyche.json");
-        Files.writeString(file, "{\"markOpened\": \"#123456\", \"markDone\": \"#0072B2\", \"bigProfitMin\": -5}");
+        Files.writeString(file, "{\"croesusRuns\": false, \"bigProfitMin\": 25000000.0, \"keyMinProfit\": 500000.0, \"markOpen\": \"#123456\", \"markOpened\": \"#234567\", "
+                + "\"markProfit\": \"#345678\", \"markDone\": \"#0072B2\", \"markKey\": \"#456789\"}");
         Settings s = ConfigIO.load(file);
-        assertEquals("#0072B2", s.markDone);
-        assertEquals("#FFAA00", s.markProfit);
-        assertEquals(10_000_000, s.bigProfitMin);
-        assertNull(ConfigIO.set(s, "bigProfitMin", "25m"));
         ConfigIO.save(file, s);
-        assertEquals(25_000_000, ConfigIO.load(file).bigProfitMin); // waits for the save
-        assertFalse(Files.readString(file).contains("markOpened"));
+        for (Settings kept : List.of(s, ConfigIO.load(file))) { // waits for the save
+            assertFalse(kept.croesusRuns);
+            assertEquals(500_000, kept.keyMinProfit);
+            assertEquals(List.of("#123456", "#0072B2", "#456789"), List.of(kept.markOpen, kept.markDone, kept.markKey));
+        }
+        String saved = Files.readString(file);
+        for (String old : List.of("bigProfitMin", "markOpened", "markProfit")) assertFalse(saved.contains(old), old);
+    }
+
+    /** What the Auction House takes is the same for everyone, so a number for it in an older file counts for nothing. */
+    @Test
+    void anAuctionTaxFromBeforeIsLeftOut() throws Exception {
+        Path file = dir.resolve("tyche.json");
+        Files.writeString(file, "{\"bzTaxPct\": 1.0, \"ahTaxPct\": 50.0, \"keyMinProfit\": 500000.0}");
+        Settings s = ConfigIO.load(file);
+        assertEquals(2_000_000 * 0.98, KismetCalculator.afterTax(2_000_000, LootItem.Market.AH, s, new PriceBook()), 1e-3);
+        assertNotNull(ConfigIO.set(s, "ahTaxPct", "1"));
+        ConfigIO.save(file, s);
+        Settings again = ConfigIO.load(file); // waits for the save
+        for (Settings kept : List.of(s, again)) {
+            assertEquals(1, kept.bzTaxPct);
+            assertEquals(500_000, kept.keyMinProfit);
+        }
+        assertFalse(Files.readString(file).contains("ahTaxPct"));
     }
 
     /** "Refresh prices after" is in minutes, and ten million of them would keep every price for good. */

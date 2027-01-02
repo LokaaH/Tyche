@@ -11,8 +11,6 @@ import dev.lokaa.tyche.core.TrackerStats.Bucket;
 import dev.lokaa.tyche.core.TrackerStats.Kind;
 import dev.lokaa.tyche.core.TrackerStats.Pending;
 import dev.lokaa.tyche.core.TrackerStats.Run;
-import dev.lokaa.tyche.core.TrackerStats.Side;
-import dev.lokaa.tyche.core.TrackerStats.Swap;
 import dev.lokaa.tyche.core.TrackerStats.Totals;
 
 /**
@@ -91,6 +89,7 @@ final class TrackerCounts {
             }
             case KEY -> b.costs += unit.offer() * count;
             case KISMET -> b.kismets += unit.offer() * count;
+            case WHEEL -> b.wheels += unit.offer() * count;
         }
     }
 
@@ -132,50 +131,6 @@ final class TrackerCounts {
         else for (Bucket b : buckets(key)) add(b, Kind.LOOT, unit, doubled ? count : -count);
     }
 
-    /**
-     * Counts what a reroll gained: what the chest makes after it, less what it made before and the Kismet. A chest that loses coins counts
-     * as 0 on both sides, because you can leave it closed, and one that makes less than what you could take instead counts as that. It waits until everything has a price, and is never judged if something gets none.
-     *
-     * @param instead what the run offered in place of the chest, or null for nothing
-     */
-    void swap(String key, Side before, Side after, Side instead) {
-        Swap s = new Swap();
-        s.at = clock.getAsLong();
-        s.floor = key;
-        s.before = before;
-        s.after = after;
-        s.instead = instead;
-        s.session = true;
-        if (!judge(s)) stats.swaps.add(s);
-        save.run();
-    }
-
-    private boolean judge(Swap s) {
-        Coins kismet = prices.unit(Kind.KISMET, TrackerPrices.KISMET), other = s.instead == null ? new Coins(0, 0) : makes(s.instead, new Coins(0, 0));
-        if (kismet == null || other == null) return false;
-        Coins before = makes(s.before, other), after = makes(s.after, other);
-        if (before == null || after == null) return false;
-        for (Bucket b : of(s.floor, s.session, s.sessionOnly)) {
-            b.judged++;
-            b.gained += after.offer() - before.offer() - kismet.offer();
-            b.instaGained += after.insta() - before.insta() - (after.offer() - before.offer());
-        }
-        return true;
-    }
-
-    /** What opening the chest would make, at least {@code least}, or null while something has no price. */
-    private Coins makes(Side side, Coins least) {
-        double offer = -side.coins(), insta = offer;
-        for (TrackerStats.Part p : side.parts()) {
-            Coins unit = prices.unit(p.kind(), p.tag());
-            if (unit == null) return null;
-            double count = p.kind() == Kind.LOOT ? p.count() : -p.count();
-            offer += unit.offer() * count;
-            insta += unit.insta() * count;
-        }
-        return new Coins(Math.max(least.offer(), offer), Math.max(least.insta(), insta));
-    }
-
     /** The sums that something counted earlier is still in. */
     private List<Bucket> of(String floor, boolean inSession, boolean sessionOnly) {
         List<Bucket> in = new ArrayList<>();
@@ -186,8 +141,7 @@ final class TrackerCounts {
 
     /** Fills in prices that have loaded since. What already has one keeps it. */
     void fillPrices() {
-        if (stats.pending.isEmpty() && stats.swaps.isEmpty()) return;
-        boolean judged = stats.swaps.removeIf(s -> clock.getAsLong() - s.at > PRICE_WAIT_MS || judge(s));
+        if (stats.pending.isEmpty()) return;
         boolean changed = stats.pending.removeIf(p -> {
             boolean late = clock.getAsLong() - p.at > PRICE_WAIT_MS;
             Coins unit = late ? null : prices.unit(p.kind, p.tag);
@@ -198,24 +152,19 @@ final class TrackerCounts {
             }
             return true;
         });
-        if (changed || judged) save.run();
+        if (changed) save.run();
     }
 
     /** Whether something waits for a price that is worth asking for. */
     boolean waiting() {
         long now = clock.getAsLong();
-        return stats.pending.stream().anyMatch(p -> now - p.at <= ASK_MS) || stats.swaps.stream().anyMatch(s -> now - s.at <= ASK_MS);
+        return stats.pending.stream().anyMatch(p -> now - p.at <= ASK_MS);
     }
 
-    /** The ids of the loot that waits for a price. */
+    /** The ids of the loot and of the Wheels of Fate that wait for a price. */
     Set<String> waitingLoot() {
         Set<String> tags = new TreeSet<>();
-        for (Pending p : stats.pending) if (p.kind == Kind.LOOT) tags.add(p.tag);
-        for (Swap s : stats.swaps) {
-            for (Side side : s.instead == null ? List.of(s.before, s.after) : List.of(s.before, s.after, s.instead)) {
-                for (TrackerStats.Part p : side.parts()) if (p.kind() == Kind.LOOT) tags.add(p.tag());
-            }
-        }
+        for (Pending p : stats.pending) if (p.kind == Kind.LOOT || p.kind == Kind.WHEEL) tags.add(p.tag);
         return tags;
     }
 
@@ -224,21 +173,18 @@ final class TrackerCounts {
         stats.lifetime.add(other.stats.lifetime);
         session.add(other.session);
         stats.pending.addAll(other.stats.pending);
-        stats.swaps.addAll(other.stats.swaps);
     }
 
     /** Starts the session's statistics over. */
     void resetSession() {
         session = new Totals();
         for (Pending p : stats.pending) p.session = false;
-        for (Swap s : stats.swaps) s.session = false;
     }
 
     /** Starts the lifetime statistics over. */
     void resetLifetime() {
         stats.lifetime = new Totals();
         for (Pending p : stats.pending) p.sessionOnly = true;
-        for (Swap s : stats.swaps) s.sessionOnly = true;
         save.run();
     }
 }

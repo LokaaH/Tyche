@@ -151,6 +151,9 @@ public final class TycheTestKit implements ModInitializer {
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 20)).executes(c -> act(c, p -> MockMenu.gap = IntegerArgumentType.getInteger(c, "ticks")))))
                 .then(Commands.literal("tps")
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 20)).executes(c -> act(c, p -> MockMenu.tps = IntegerArgumentType.getInteger(c, "ticks")))))
+                .then(Commands.literal("milestone")
+                        .then(Commands.literal("here").executes(c -> act(c, p -> Chests.tooLow(null, false))))
+                        .then(floor().executes(c -> tooLow(c, true)).then(Commands.literal("chat").executes(c -> tooLow(c, false)))))
                 .then(Commands.literal("nokey")
                         .then(Commands.literal("on").executes(c -> act(c, p -> Chests.noKey = true)))
                         .then(Commands.literal("off").executes(c -> act(c, p -> Chests.noKey = false))))
@@ -165,6 +168,9 @@ public final class TycheTestKit implements ModInitializer {
                 .then(Commands.literal("nokismet")
                         .then(Commands.literal("on").executes(c -> act(c, p -> Chests.noKismet = true)))
                         .then(Commands.literal("off").executes(c -> act(c, p -> Chests.noKismet = false))))
+                .then(Commands.literal("nowheel")
+                        .then(Commands.literal("on").executes(c -> act(c, p -> Chests.noWheel = true)))
+                        .then(Commands.literal("off").executes(c -> act(c, p -> Chests.noWheel = false))))
                 .then(Commands.literal("keys").then(Commands.argument("amount", IntegerArgumentType.integer(1, 64))
                         .executes(c -> act(c, p -> Kismets.keys(p, IntegerArgumentType.getInteger(c, "amount"))))))
                 .then(Commands.literal("sackkeys").then(Commands.argument("amount", IntegerArgumentType.integer(0, 20_000))
@@ -191,6 +197,11 @@ public final class TycheTestKit implements ModInitializer {
                         .then(Commands.literal("drop").executes(c -> run(c, 305, true)))
                         .then(Commands.argument("score", IntegerArgumentType.integer(0, 320))
                                 .executes(c -> run(c, IntegerArgumentType.getInteger(c, "score"), false)))))
+                .then(Commands.literal("exact").then(floor().then(Commands.argument("treasure", IntegerArgumentType.integer(0, 3)).executes(c -> {
+                    LootTables.Floor f = floor(c);
+                    return f == null ? 0 : act(c, p -> Chests.exact(p, f, IntegerArgumentType.getInteger(c, "treasure")));
+                }))))
+                .then(Commands.literal("carry").executes(c -> act(c, Boosts::carry)))
                 .then(Commands.literal("meter").then(floor()
                         .then(Commands.argument("stored", IntegerArgumentType.integer(0)).executes(c -> {
                             LootTables.Floor f = floor(c);
@@ -234,7 +245,7 @@ public final class TycheTestKit implements ModInitializer {
                     Meters.reset(p);
                     SlayerMeters.reset(p);
                     Chests.helmet = null;
-                    Chests.goBack = Chests.kuudraKeys = Chests.noKey = Chests.noKismet = false;
+                    Chests.goBack = Chests.kuudraKeys = Chests.noKey = Chests.noKismet = Chests.noWheel = false;
                     Kismets.storedKeys = 9;
                     MockMenu.lag = MockMenu.gap = 0;
                     MockMenu.tps = 20;
@@ -310,6 +321,11 @@ public final class TycheTestKit implements ModInitializer {
         LootTables.Floor f = LootTables.floor(StringArgumentType.getString(c, "floor"));
         if (f == null) act(c, p -> Text.kit(p, "Use F1-F7 or M1-M7."));
         return f;
+    }
+
+    private static int tooLow(CommandContext<CommandSourceStack> c, boolean says) throws CommandSyntaxException {
+        LootTables.Floor f = floor(c);
+        return f == null ? 0 : act(c, p -> Chests.tooLow(f, says));
     }
 
     private static int act(CommandContext<CommandSourceStack> c, Action action) throws CommandSyntaxException {

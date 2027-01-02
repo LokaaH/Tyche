@@ -153,11 +153,13 @@ final class SlayerMeters {
         LootItem it = m.selected;
         if (it != null && (drop || m.stored >= needed(slayer, it))) {
             m.stored = m.stored >= needed(slayer, it) ? m.stored - needed(slayer, it) : 0;
-            Text.plain(player, "CRAZY RARE DROP! (" + chatName(it) + ") (+240 Magic Find)", ChatFormatting.LIGHT_PURPLE);
+            Text.plain(player, "CRAZY RARE DROP! (" + chatName(it) + ") (+240\u272f Magic Find)", ChatFormatting.LIGHT_PURPLE);
             Text.plain(player, "RNG METER! Reselected the " + chatName(it) + " for " + slayer.meter().name() + "! CLICK HERE to select a new drop!", ChatFormatting.LIGHT_PURPLE);
         }
         Text.plain(player, "  SLAYER QUEST COMPLETE!", ChatFormatting.GREEN);
         Text.plain(player, "   " + slayer.meter().name() + " LVL " + (slayer.id().equals("VAMPIRE") ? 5 : 9) + " - LVL MAXED OUT!", ChatFormatting.YELLOW);
         if (slayer.xp(tier) > 0) Text.plain(player, String.format(Locale.ROOT, "   RNG Meter - %,.0f Stored XP", m.stored), ChatFormatting.LIGHT_PURPLE);
+        // Maddox starts the next one by himself.
+        Text.plain(player, "  SLAYER QUEST STARTED!", ChatFormatting.DARK_PURPLE);
     }
 }

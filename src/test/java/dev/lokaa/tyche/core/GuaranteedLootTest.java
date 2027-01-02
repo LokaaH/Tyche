@@ -22,7 +22,7 @@ class GuaranteedLootTest {
     @BeforeEach
     void prices() {
         s.bzTaxPct = 0;
-        s.ahTaxPct = 0;
+        s.auctionFees = false;
         price("ESSENCE_UNDEAD", 400);
         price("ESSENCE_WITHER", 2000);
         price("SHARD_APEX_DRAGON", 300_000);

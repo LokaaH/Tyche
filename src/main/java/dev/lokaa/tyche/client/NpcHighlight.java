@@ -39,13 +39,19 @@ public final class NpcHighlight {
         List<NpcFinder.Tag> tags = new ArrayList<>();
         List<NpcFinder.Body> bodies = new ArrayList<>();
         for (Entity e : mc.level.entitiesForRendering()) {
-            Component text = e instanceof ArmorStand ? e.getCustomName() : e instanceof Display.TextDisplay d ? d.getText() : null;
-            if (text != null) tags.add(new NpcFinder.Tag(text.getString(), e.getX(), e.getY(), e.getZ()));
+            NpcFinder.Tag tag = tag(e);
+            if (tag != null) tags.add(tag);
             // Accounts have random ids, which are version 4. Hypixel gives its NPCs others (SkyHanni tells them apart by this too).
             if (e instanceof Avatar) bodies.add(new NpcFinder.Body(e.getId(), e.getX(), e.getY(), e.getZ(), e instanceof Player && e.getUUID().version() == 4 || e == mc.player));
         }
         Integer id = NpcFinder.find(name, tags, bodies);
         npc = id == null ? null : mc.level.getEntity(id);
+    }
+
+    /** What this entity has written in the air and where, or null for one that has nothing. */
+    static NpcFinder.Tag tag(Entity e) {
+        Component text = e instanceof ArmorStand ? e.getCustomName() : e instanceof Display.TextDisplay d ? d.getText() : null;
+        return text == null ? null : new NpcFinder.Tag(text.getString(), e.getX(), e.getY(), e.getZ());
     }
 
     /** The colour to outline this entity in, or 0 for none. */

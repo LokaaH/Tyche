@@ -16,8 +16,6 @@ public enum Icon {
     LOOK(line(4, 8, 20, 8), line(4, 16, 20, 16), circle(9, 8, 2.4f), circle(15, 16, 2.4f)),
     MOVE(line(12, 3, 12, 21), line(3, 12, 21, 12), line(9, 6, 12, 3, 15, 6), line(9, 18, 12, 21, 15, 18), line(6, 9, 3, 12, 6, 15), line(18, 9, 21, 12, 18, 15)),
     COPY(box(8.5f, 8.5f, 20, 20), line(15.5f, 8.5f, 15.5f, 4, 4, 4, 4, 15.5f, 8.5f, 15.5f)),
-    TRASH(line(4, 7, 20, 7), line(9.5f, 7, 9.5f, 4, 14.5f, 4, 14.5f, 7), line(6.5f, 7, 7.5f, 20, 16.5f, 20, 17.5f, 7)),
-    WARNING(line(12, 4, 21, 19.5f, 3, 19.5f, 12, 4), line(12, 10, 12, 14), line(12, 16.8f, 12, 16.9f)),
 
     // One for each category.
     GENERAL(circle(12, 12, 3.2f), circle(12, 12, 7), line(12, 5, 12, 2.6f), line(12, 19, 12, 21.4f), line(5, 12, 2.6f, 12), line(19, 12, 21.4f, 12),

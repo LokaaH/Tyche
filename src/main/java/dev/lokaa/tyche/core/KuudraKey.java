@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 
 /**
  * What a Kuudra Key costs at the Mage or Barbarian Emissary (wiki, Kuudra Keys, December 2026): coins, two Nether Stars and
- * Enchanted Mycelium from the Mage one or as much Enchanted Red Sand from the Barbarian one. The mod doesn't know your
- * faction, so it takes the average of the two. The coins are the ones your own shop last showed, once you opened it,
+ * Enchanted Mycelium from the Mage one or as much Enchanted Red Sand from the Barbarian one. Until the
+ * mod has seen your faction, in the shop or the tab list, it takes the average of the two. The coins are the ones your own shop last showed, once you opened it,
  * because reputation and accessories such as the Seal of the Family (3%) lower them.
  *
  * @param coins       the shop's price without a discount
@@ -28,6 +28,8 @@ public record KuudraKey(double coins, double discountPct, int material) {
     private static final double MATERIAL_FALLBACK = 1_900, STAR_FALLBACK = 15_000;
 
     private static final Pattern NAME = Pattern.compile("(?:(Hot|Burning|Fiery|Infernal) )?Kuudra Key");
+    /** The title of a part of the tab list on the Crimson Isle, as SkyHanni knows it. */
+    private static final Pattern REPUTATION = Pattern.compile("(Mage|Barbarian) Reputation:.*");
     private static final Pattern COINS = Pattern.compile("([\\d,]{1,15}) Coins");
 
     /** The tier a key with this name is for, or null for any other item. */
@@ -55,6 +57,26 @@ public record KuudraKey(double coins, double discountPct, int material) {
         return null;
     }
 
+    /** Whether the tab list says that you are with the Mages, or null when it names no faction. */
+    public static Boolean mage(List<String> tabList) {
+        for (String line : tabList) {
+            // Asked every second, of some eighty lines.
+            if (!line.contains("Reputation")) continue;
+            Matcher m = REPUTATION.matcher(ChestDetector.plain(line));
+            if (m.matches()) return m.group(1).equals("Mage");
+        }
+        return null;
+    }
+
+    /** The same by the lore of a key in the shop, where each Emissary asks for what his own faction uses. */
+    public static Boolean mageShop(List<String> lore) {
+        for (String line : lore) {
+            if (line.contains("Enchanted Mycelium")) return true;
+            if (line.contains("Enchanted Red Sand")) return false;
+        }
+        return null;
+    }
+
     /** The calculated cost of a key of this tier, with its materials bought at once on the Bazaar, or at your manual prices. */
     public static double calculated(KuudraTables.Tier tier, Settings s, PriceBook prices) {
         Double shop = s.kuudraShopCoins.get(tier.id());
@@ -63,8 +85,9 @@ public record KuudraKey(double coins, double discountPct, int material) {
     }
 
     private double materials(Settings s, PriceBook prices) {
-        double average = (price(MYCELIUM, MATERIAL_FALLBACK, s, prices) + price(RED_SAND, MATERIAL_FALLBACK, s, prices)) / 2;
-        return material * average + STARS * price(STAR, STAR_FALLBACK, s, prices);
+        double mycelium = price(MYCELIUM, MATERIAL_FALLBACK, s, prices), sand = price(RED_SAND, MATERIAL_FALLBACK, s, prices);
+        Boolean mage = s.boosts.mage;
+        return material * (mage == null ? (mycelium + sand) / 2 : mage ? mycelium : sand) + STARS * price(STAR, STAR_FALLBACK, s, prices);
     }
 
     /** What a key of this tier costs you: the cost you set yourself, else the calculated one. */

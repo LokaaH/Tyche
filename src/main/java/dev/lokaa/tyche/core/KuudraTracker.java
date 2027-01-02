@@ -63,10 +63,16 @@ public final class KuudraTracker {
     private boolean over = false;
     /** The run whose chests are open at Croesus or Vesuvius, or null. */
     private Run visit = null;
-    private final SeenChests chests = new SeenChests(KuudraTracker::showsCost, this::rerolled);
+    private final SeenChests chests = new SeenChests(KuudraTracker::showsCost);
     /** Whether the reward chest that was open last is one of Kuudra's, for the chat line of a Kismet, which is the same in dungeons. */
     private boolean ours = false;
     private final StackedLines lines = new StackedLines();
+    /** The run whose chest's shard the player clicked to reroll, the shards it held then, and when that was. */
+    private Run wheelOf = null;
+    private List<String> wheelShards = List.of();
+    private long wheelAt;
+    /** How long the server may take to show the new shard. */
+    private static final long WHEEL_MS = 10_000;
     /** What the Archfiend Helmet did, for the profile that claimed a chest last. */
     private final Map<String, DoubleOrNothing> helmets = new HashMap<>();
 
@@ -168,25 +174,6 @@ public final class KuudraTracker {
         return run;
     }
 
-    /** The menu with one run's chests shows this Free Chest, or null for none. Its loot is what a Paid Chest has to beat. */
-    public void freeChest(ChestReading free) {
-        saw(here(), free);
-    }
-
-    /** Whether the run's menu can tell what a reroll changed. */
-    public boolean unjudged() {
-        return chests.unjudged();
-    }
-
-    /** The run's menu lists its Paid Chest. */
-    public void listedPaid(ChestReading paid) {
-        chests.listed(PAID, paid);
-    }
-
-    private static void saw(Run run, ChestReading free) {
-        if (free != null && !free.alreadyOpened() && !free.items().isEmpty()) run.free = free;
-    }
-
     /** The run a chest opened now belongs to. */
     private Run here() {
         if (visit != null) return visit;
@@ -211,7 +198,7 @@ public final class KuudraTracker {
     public void look(String chest, ChestReading reading, Object menu) {
         if (reading.openLore().isEmpty()) return; // not all here yet, or some other menu with that title
         if (chests.look(chest, reading, menu, this::here)) countRerolls(chests.current().run, reading);
-        if (!chest.equals(PAID)) saw(chests.current().run, reading);
+        if (chest.equals(PAID)) countWheel(chests.current().run, reading);
     }
 
     private static boolean showsCost(ChestReading r) {
@@ -221,6 +208,37 @@ public final class KuudraTracker {
     /** The open chest's feather is clicked. */
     public void rerollClicked() {
         chests.rerollClicked();
+    }
+
+    /** The button that rerolls the open chest's shard with a Wheel of Fate is clicked. Hypixel may still refuse it. */
+    public void wheelClicked() {
+        Chest c = chests.current();
+        ChestReading r = c == null || c.bought ? null : c.reading();
+        if (r == null) return;
+        wheelOf = c.run;
+        wheelShards = shards(r);
+        wheelAt = clock.getAsLong();
+    }
+
+    /**
+     * Nobody has noted what the chat says of a Wheel, so the chest tells that one was used: it has as many kinds of shards as at the click, but
+     * not the same. Its items come one by one, so a shard that is only gone says nothing yet.
+     */
+    private void countWheel(Run run, ChestReading reading) {
+        if (wheelOf == null) return;
+        if (wheelOf != run || clock.getAsLong() - wheelAt > WHEEL_MS) {
+            wheelOf = null;
+            return;
+        }
+        List<String> now = shards(reading);
+        if (now.size() != wheelShards.size() || now.equals(wheelShards)) return;
+        wheelOf = null;
+        counts().count(key(tier(run, reading)), Kind.WHEEL, TrackerPrices.WHEEL, 1);
+        save.run();
+    }
+
+    private static List<String> shards(ChestReading r) {
+        return r.items().stream().map(ChestEvaluator::extraTag).filter(t -> t != null && t.startsWith("SHARD_")).sorted().toList();
     }
 
     /** One line of Hypixel's chat. */
@@ -243,6 +261,8 @@ public final class KuudraTracker {
         run.chatRerolls += times;
         countRerolls(run, open == null ? null : open.lastSeen());
         chests.rerolled();
+        // It changes the shards too.
+        wheelOf = null;
     }
 
     /** The chat and the feather tell of the same reroll, so it is one of the two and never their sum. */
@@ -258,42 +278,6 @@ public final class KuudraTracker {
 
     private DoubleOrNothing helmet() {
         return helmets.computeIfAbsent(profile.get(), k -> new DoubleOrNothing(counts(k)));
-    }
-
-    /** A chest was seen before and after its reroll. You could have taken the Free Chest either way. */
-    private void rerolled(Chest c, ChestReading before, ChestReading after) {
-        KuudraTables.Tier tier = KuudraTables.tier(tier(c.run, after));
-        if (tier == null || !c.name.equals(PAID)) return;
-        TrackerStats.Side was = side(tier, before), is = side(tier, after), free = free(tier, c.run.free);
-        if (was != null && is != null && free != null) counts().swap(tier.id(), was, is, free);
-    }
-
-    /** What a Paid Chest held, with its key, or null when something in it can't be told. */
-    private TrackerStats.Side side(KuudraTables.Tier tier, ChestReading r) {
-        List<TrackerStats.Part> parts = new ArrayList<>(List.of(new TrackerStats.Part(Kind.KEY, tier.id(), 1)));
-        for (KuudraCalculator.Amount a : KuudraCalculator.paid(tier, settings.get(), book, r)) {
-            if (a.tag() == null) return null;
-            add(parts, a);
-        }
-        return new TrackerStats.Side(parts, 0);
-    }
-
-    /** What the run's Free Chest held, or the tier's average one if it wasn't seen, as for the verdict. Null when something in it can't be told. */
-    private TrackerStats.Side free(KuudraTables.Tier tier, ChestReading r) {
-        List<TrackerStats.Part> parts = new ArrayList<>();
-        if (r == null) {
-            if (tier.freeEssence() > 0) parts.add(new TrackerStats.Part(Kind.LOOT, KuudraCalculator.CRIMSON_ESSENCE, tier.freeEssence()));
-            return new TrackerStats.Side(parts, 0);
-        }
-        for (KuudraCalculator.Amount a : KuudraCalculator.free(r)) {
-            if (a.tag() == null) return null;
-            add(parts, a);
-        }
-        return new TrackerStats.Side(parts, 0);
-    }
-
-    private void add(List<TrackerStats.Part> parts, KuudraCalculator.Amount loot) {
-        for (KuudraCalculator.Amount p : KuudraSalvage.counted(loot, settings.get())) parts.add(new TrackerStats.Part(Kind.LOOT, p.tag(), p.count()));
     }
 
     /** Tells the helmet what was in the chest, each item in the amounts it was counted at. */
@@ -323,7 +307,6 @@ public final class KuudraTracker {
             run = next;
         }
         run.bought.add(name);
-        if (open) chests.judge(c);
         ChestReading r = open ? c.reading() : null;
         KuudraTables.Tier tier = KuudraTables.tier(tier(run, open ? c.lastSeen() : null));
         String key = key(tier == null ? null : tier.id());

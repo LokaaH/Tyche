@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
@@ -33,6 +34,8 @@ public final class CroesusRuns {
     private static final long GRACE = 2 * 60_000;
     /** Turning pages takes less than this. After it, runs may have moved to other pages. */
     private static final long VISIT = 5 * 60_000;
+    /** The list names whole hours, so runs this far apart can still be mixed up through one between them. */
+    private static final long ALIKE = 3_600_000;
 
     /** A run and what is known about it. The fields are saved. */
     public static final class Run {
@@ -57,13 +60,76 @@ public final class CroesusRuns {
         public List<String> opened = new ArrayList<>();
         /** What its unopened chests held when last seen, by name. */
         public Map<String, ChestReading> chests = new LinkedHashMap<>();
-        /** Whether there may be others, or other loot, because these were looked at one by one and the run's menu wasn't, or not since a reroll. */
+        /** Whether there may be others, because these were looked at one by one and the run's menu wasn't. */
         public boolean partly = false;
+        /** Whether one was rerolled and nobody saw yet what it holds since. */
+        public boolean rerollUnseen = false;
+        /** Whether the chat said that your class milestone is too low for its chests. */
+        public boolean refused = false;
+
+        /** What its colour in the list said last of a second chest, or null. Only {@link RunVerdicts} uses it. */
+        Verdict shown;
+
+        /** That, to tell whether it changed and has to be saved. */
+        public Verdict shown() {
+            return shown;
+        }
+
+        /** Whether none of its chests can be opened, by all that is known: your class milestone is too low. It stays without an opened chest then. */
+        public boolean tooLow() {
+            return state == CroesusReader.RunState.UNOPENED && (refused || !chests.isEmpty() && chests.values().stream().allMatch(ChestReading::tooLow));
+        }
+
+        /** Whether what its other chests hold is known. */
+        boolean allSeen() {
+            return !partly && !rerollUnseen;
+        }
+
+        /** For a list with a filter: what it says of a run that could be this one or another. Always the same, for whoever remembers it. And the run that this one is that for. */
+        private transient Run standIn, standsFor;
+
+        private Run standIn() {
+            if (standIn == null) {
+                standIn = new Run();
+                standIn.standsFor = this;
+            }
+            return standIn;
+        }
+
+        /** Something changed in this run that could be any of several, so one of them counts as it. */
+        private void settle() {
+            standsFor.startAnew();
+            standsFor.floor = floor;
+            standsFor.players = players;
+            standsFor.from = from;
+            standsFor.to = to;
+            standsFor.state = state;
+            standsFor.rerolled = rerolled;
+            standsFor.opened = new ArrayList<>(opened);
+        }
+
+        /** Forgets all but which of its chests were written down. */
+        private void startAnew() {
+            floor = players = grade = rerolledChest = meter = null;
+            score = null;
+            rerolled = partly = rerollUnseen = refused = false;
+            opened = new ArrayList<>();
+            chests = new LinkedHashMap<>();
+            shown = null;
+        }
 
         private long middle() {
             return from / 2 + to / 2;
         }
     }
+
+    /**
+     * What a run's colour said of a second chest, never {@link Second#UNKNOWN}.
+     *
+     * @param at when that still held
+     * @param of the hash of all that it hangs on but the prices
+     */
+    public record Verdict(Second second, long at, int of) {}
 
     private List<Run> runs = new ArrayList<>();
     /** Whether these are all the runs he has, and not only those on the pages that were looked at. */
@@ -83,6 +149,8 @@ public final class CroesusRuns {
     private transient long lastLook = 0;
     /** The run whose chests are being opened, or null. */
     private transient Run open = null;
+    /** Its chest that was open last, or null. */
+    private transient String openedLast = null;
 
     /** Puts a loaded file in order. */
     public CroesusRuns normalise() {
@@ -92,6 +160,7 @@ public final class CroesusRuns {
             if (r.state == null) r.state = CroesusReader.RunState.UNOPENED;
             if (r.opened == null) r.opened = new ArrayList<>();
             if (r.chests == null) r.chests = new LinkedHashMap<>();
+            if (r.shown != null && r.shown.second() == null) r.shown = null;
             r.chests.values().removeIf(c -> c == null || c.title() == null || c.items() == null || c.items().stream().anyMatch(i -> i == null || i.name() == null || i.lore() == null));
         }
         return this;
@@ -116,7 +185,7 @@ public final class CroesusRuns {
         runs.add(0, r);
         cut();
         pagesSeen.clear();
-        open = r;
+        open(r);
     }
 
     /** The run whose chests are being opened, or null. */
@@ -127,6 +196,7 @@ public final class CroesusRuns {
     /** The chests of this run of the list come next, or with null of none. */
     public void open(Run run) {
         open = run;
+        openedLast = null;
     }
 
     /** A chest of the open run was claimed. */
@@ -134,55 +204,100 @@ public final class CroesusRuns {
         if (open == null) return;
         if (open.opened.contains(chest)) return;
         open.opened.add(chest);
+        open.refused = false;
+        // What it held doesn't matter for a second one.
+        if (chest.equals(open.rerolledChest)) open.rerollUnseen = false;
         // The list may not have named the first one.
         open.state = CroesusEntry.isKuudra(open.floor) || open.state != CroesusReader.RunState.UNOPENED ? CroesusReader.RunState.DONE : CroesusReader.RunState.OPENED;
         open.chests.remove(chest);
         if (open.state == CroesusReader.RunState.DONE) open.chests.clear();
+        settle();
     }
 
-    /** A chest of the open run was rerolled. Without knowing which, none of them can be trusted. */
+    /**
+     * Something changed in the open run. When it could be any of several, this may make a later page pair those that look like it
+     * otherwise, so none of them keeps its chests.
+     */
+    private void settle() {
+        if (open.standsFor == null) return;
+        for (Run r : runs) {
+            boolean alike = Objects.equals(r.floor, open.floor) && Objects.equals(r.players, open.players) && r.from <= open.to + ALIKE && r.to >= open.from - ALIKE;
+            if (alike) r.chests.clear();
+        }
+        open.settle();
+    }
+
+    /** The chat said that your class milestone is too low for the chests of the open run. Returns whether that is news. */
+    public boolean refused() {
+        if (open == null || open.refused || open.state != CroesusReader.RunState.UNOPENED || CroesusEntry.isKuudra(open.floor)) return false;
+        open.refused = true;
+        open.chests.replaceAll((name, chest) -> chest.withTooLow());
+        return true;
+    }
+
+    /**
+     * A chest of the open run was rerolled. Without knowing which, none of them can be trusted.
+     *
+     * @param chest the one that is open, or null when its menu was closed before the chat said so. It is the one that was open last then
+     */
     public void rerolled(String chest) {
         if (open == null) return;
+        if (chest == null) chest = openedLast;
         open.rerolled = true;
         open.rerolledChest = chest;
-        // What it holds now is only sure once the run's menu is seen again, which a warp can prevent.
-        open.partly = true;
+        // A warp can come before its new loot.
+        open.rerollUnseen = true;
         if (chest == null) open.chests.clear();
-        else open.chests.keySet().removeAll(List.of(chest, chest + " Chest")); // Kuudra's have the longer name
+        else open.chests.remove(chest);
+        settle();
     }
 
     /**
      * Remembers what a chest of the open run holds. Returns whether that is news.
      *
-     * @param floor the floor or Kuudra tier by the run's menu, which lists all its chests, or null for a chest that is open itself
+     * @param floor the floor by the run's menu, which lists all its chests, or null for a chest that is open itself
      */
     public boolean saw(String floor, ChestReading chest) {
-        if (open == null) return false;
-        // The list may not have named the tier.
-        if (CroesusEntry.KUUDRA.equals(open.floor) && CroesusEntry.isKuudra(floor)) open.floor = floor;
-        if (floor != null && open.floor != null && !floor.equals(open.floor)) return false;
-        if (TrackerText.isKuudraChest(chest.title()) && !CroesusEntry.isKuudra(open.floor)) return false;
+        if (open == null || floor != null && open.floor != null && !floor.equals(open.floor)) return false;
+        if (floor == null) openedLast = chest.title();
         if (open.state == CroesusReader.RunState.DONE || chest.alreadyOpened() || chest.items().isEmpty() || open.opened.contains(chest.title())) return false;
         // Books without an id have their enchantment in the lore. Nothing else there matters.
         List<ChestReading.ChestItem> items = chest.items().stream().map(i -> new ChestReading.ChestItem(i.skyblockId(), i.name(),
-                i.skyblockId() == null && i.name().contains("Enchanted Book") ? List.copyOf(i.lore()) : List.of(), i.count(), i.stars())).toList();
+                i.skyblockId() == null && i.name().contains("Enchanted Book") ? List.copyOf(i.lore()) : List.of(), i.count())).toList();
         // Only the open chest says that the meter's drop is locked in, not the run's menu.
         ChestReading last = open.chests.get(chest.title());
         boolean locked = chest.meterLocked() || last != null && last.meterLocked();
-        ChestReading kept = new ChestReading(chest.title(), items, chest.shownCost(), false, false, false, false, List.of(), locked);
-        boolean partly = floor == null && (open.partly || open.chests.isEmpty()), news = partly != open.partly;
+        // The run's menu says of each whether it can be opened. The open chest may not.
+        boolean tooLow = chest.tooLow() || open.refused || floor == null && last != null && last.tooLow();
+        ChestReading kept = new ChestReading(chest.title(), items, chest.shownCost(), false, false, false, false, List.of(), locked, tooLow);
+        boolean partly = floor == null && (open.partly || open.chests.isEmpty());
+        boolean unseen = open.rerollUnseen && floor == null && !(chest.alreadyRerolled() && chest.title().equals(open.rerolledChest));
+        boolean news = !kept.equals(open.chests.put(chest.title(), kept));
+        // One by one they can be all there are as well.
+        partly &= !seenOneByOne(open);
+        news |= partly != open.partly || unseen != open.rerollUnseen;
         open.partly = partly;
-        return !kept.equals(open.chests.put(chest.title(), kept)) || news;
+        open.rerollUnseen = unseen;
+        return news;
     }
 
-    /** A page that may not be all there yet. What it lists is found or added, and like with a filter nothing that it lacks is forgotten. */
-    public List<Run> seeEarly(List<CroesusEntry> listed, int page, int of, boolean kuudra, long now) {
-        return see(listed, page, of, true, kuudra, now);
+    /** Whether each chest that its floor can have was looked at or opened. */
+    private static boolean seenOneByOne(Run run) {
+        return LootTables.floor(run.floor) != null && LootTables.tables().stream().filter(t -> t.id().equals(run.floor))
+                .allMatch(t -> run.chests.containsKey(t.chestName()) || run.opened.contains(t.chestName()));
+    }
+
+    /**
+     * A page that may not be all there yet. What it lists is found or added, and like with a filter nothing that it lacks is forgotten.
+     * The parameters are those of {@link #see}.
+     */
+    public List<Run> seeEarly(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, long now) {
+        return see(listed, page, of, filtered, true, kuudra, now);
     }
 
     /** A page of Croesus's list. The parameters are those of the longer one. */
     public List<Run> see(List<CroesusEntry> listed, int page, int of, boolean filtered, long now) {
-        return see(listed, page, of, filtered, false, now);
+        return see(listed, page, of, filtered, false, false, now);
     }
 
     /**
@@ -196,6 +311,10 @@ public final class CroesusRuns {
      * @return the run behind each of {@code listed}
      */
     public List<Run> see(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, long now) {
+        return see(listed, page, of, filtered, false, kuudra, now);
+    }
+
+    private List<Run> see(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean early, boolean kuudra, long now) {
         prune(now);
         Set<Run> unclaimed = unopened();
         int count = count();
@@ -205,41 +324,51 @@ public final class CroesusRuns {
             lastLook = now;
         }
         int n = listed.size();
-        Pairs pairs = pair(listed, page, of, filtered, kuudra, pagesSeen);
-        boolean arrived = pairs.arrived(), partial = pairs.partial(), shifted = pairs.shifted();
+        Pairs pairs = pair(listed, page, of, filtered, early, kuudra, pagesSeen);
+        boolean arrived = pairs.arrived(), partial = pairs.partial(), shifted = pairs.anyShifted();
         int[][] match = pairs.match();
         int first = pairs.first();
-        forgetGrades(listed, match, shifted);
-
-        List<Run> out = new ArrayList<>();
-        Set<Run> unsure = new HashSet<>();
+        List<Run> out = new ArrayList<>(), certain = new ArrayList<>();
+        Set<Run> alike = new HashSet<>();
+        // Before any of them starts anew.
+        String[] grades = new String[n];
         for (int i = 0; i < n; i++) {
-            int a = match[0][i], b = match[1][i];
-            if (a != b || shifted) {
-                if (a >= 0) unsure.add(runs.get(a));
-                if (b >= 0) unsure.add(runs.get(b));
-            }
-            Run r = a >= 0 ? runs.get(a) : new Run();
-            if (a != b || shifted) unsure.add(r);
-            update(r, listed.get(i), a < 0);
-            out.add(r);
+            if (pairs.sure(i) != Pairs.UNSURE) continue;
+            Set<Run> these = could(listed.get(i), match, i);
+            if (!pairs.shifted()[i] && match[0][i] >= 0 && match[1][i] >= 0 && these.stream().map(c -> c.grade).distinct().count() == 1) grades[i] = these.iterator().next().grade;
+            alike.addAll(these);
         }
-        for (Run r : unsure) r.chests.clear();
+        for (int i = 0; i < n; i++) {
+            int a = match[0][i];
+            boolean sure = pairs.sure(i) != Pairs.UNSURE;
+            Run r = a >= 0 ? runs.get(a) : new Run();
+            if (!sure) {
+                // What was known is true of one of those that it could be, so here it would only mislead. Where the page leaves others out, they all keep it.
+                if (a >= 0) r = partial && !arrived ? r.standIn() : r;
+                r.startAnew();
+                r.grade = grades[i];
+                alike.add(r);
+            }
+            update(r, listed.get(i), !sure || a < 0);
+            out.add(r);
+            if (sure) certain.add(r);
+        }
         // None of them may be written down twice, so each has what any of them has.
         Set<String> logged = new TreeSet<>();
-        for (Run r : unsure) if (r.logged != null) logged.addAll(r.logged);
-        if (!logged.isEmpty()) for (Run r : unsure) r.logged = new ArrayList<>(logged);
+        for (Run r : alike) if (r.logged != null) logged.addAll(r.logged);
+        if (!logged.isEmpty()) for (Run r : alike) r.logged = new ArrayList<>(logged);
 
         if (partial) {
             // Vesuvius says nothing about the dungeon runs, but a Kuudra run that he doesn't have is gone.
             if (arrived) dropKuudra(out, match[0], page, of);
-            insert(out);
+            // Otherwise the page leaves others out, and one that could be any of several is known already.
+            insert(arrived ? out : certain);
         } else {
             replace(out, match[0], first, page, of);
         }
         int found = count(match[0]);
+        if (found < n && (partial || page == 1)) pagesSeen.clear(); // new runs moved the others to other pages
         if (!partial) {
-            if (page == 1 && found < n) pagesSeen.clear(); // new runs moved the others to other pages
             pagesSeen.put(page, out);
             // One between two pages could be on either, until both were read.
             if (pagesSeen.size() >= of) {
@@ -289,34 +418,61 @@ public final class CroesusRuns {
      * @param first   how many of the known runs are surely on earlier pages
      * @param arrived whether all of the page is there and no filter leaves runs out
      * @param partial whether it says nothing about the runs that it lacks
-     * @param shifted there may be newer runs that aren't known, so that none on the page is certain
+     * @param shifted the entries that would be another run if more newer runs aren't known than it seems
      */
-    private record Pairs(int[][] match, int first, boolean arrived, boolean partial, boolean shifted) {
-        /** The place of the known run that an entry surely is, or -1. */
+    private record Pairs(int[][] match, int first, boolean arrived, boolean partial, boolean[] shifted) {
+        static final int UNSURE = -2;
+
+        /** The place of the known run that an entry surely is, -1 for one that surely isn't known, or {@link #UNSURE}. */
         int sure(int entry) {
-            return !shifted && match[0][entry] == match[1][entry] ? match[0][entry] : -1;
+            return !shifted[entry] && match[0][entry] == match[1][entry] ? match[0][entry] : UNSURE;
+        }
+
+        boolean anyShifted() {
+            for (boolean s : shifted) if (s) return true;
+            return false;
         }
     }
 
     /** Finds the runs of a page and changes nothing. The parameters are those of {@link #see}, and the pages that were read on this visit. */
-    private Pairs pair(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, Map<Integer, List<Run>> seen) {
+    private Pairs pair(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean early, boolean kuudra, Map<Integer, List<Run>> seen) {
         // The tab list has as many unclaimed runs as are known, so there are none that the mod missed.
         boolean counted = tab != null && extra == 0;
         // A page before the last is full, or not all of it arrived yet.
-        boolean arrived = !filtered && (page >= of || listed.size() >= PAGE);
+        boolean arrived = !filtered && !early && (page >= of || listed.size() >= PAGE);
         boolean partial = kuudra || !arrived;
+        // A full page of all runs has those that belong on it, also when it was hardly looked at. Without that the last ones on it could be any
+        // later ones that look the same.
+        boolean full = !kuudra && !filtered && listed.size() >= PAGE || !partial;
         int before = (page - 1) * PAGE;
+        if (counted && complete && !kuudra && inPlace(listed, before, of)) {
+            int[] there = IntStream.range(before, before + listed.size()).toArray();
+            return new Pairs(new int[][]{there, there.clone()}, before, arrived, partial, new boolean[listed.size()]);
+        }
         // The page before it was just read, so its runs aren't on this one.
-        int first = !partial && seen.containsKey(page - 1) ? Math.min(before, runs.size()) : 0;
+        int first = full && seen.containsKey(page - 1) ? Math.min(before, runs.size()) : 0;
         // New runs only ever push a run down.
-        int[][] match = align(listed, first, partial ? Integer.MAX_VALUE : before);
-        if (!partial) {
-            int[][] loose = align(listed, first, Integer.MAX_VALUE);
+        boolean top = page == 1 || first > 0;
+        int[][] match = align(listed, first, full ? before : Integer.MAX_VALUE, full, top);
+        if (full) {
+            int[][] loose = align(listed, first, Integer.MAX_VALUE, true, top);
             if (count(loose[0]) > count(match[0])) match = loose;
         }
         // On the first page of a visit others may be new too, with the known ones that many places further down.
-        boolean shifted = !partial && page == 1 && of > 1 && !seen.containsKey(1) && !counted && shifts(listed);
+        boolean[] shifted = !partial && page == 1 && of > 1 && !seen.containsKey(1) && !counted ? shifted(listed, match[0]) : new boolean[listed.size()];
         return new Pairs(match, first, arrived, partial, shifted);
+    }
+
+    /**
+     * Whether a page lists just the known runs that belong on it, each in its place. When none is missing, they are the ones, however many others
+     * look the same. That holds as well for a page that was turned to before the one in front of it was read.
+     *
+     * @param before how many runs are on the pages before
+     */
+    private boolean inPlace(List<CroesusEntry> listed, int before, int of) {
+        if (runs.size() <= (of - 1) * PAGE || runs.size() > of * PAGE || listed.size() != Math.min(PAGE, runs.size() - before)) return false;
+        // A filter can show as many others instead, which then say something else than what is known.
+        return IntStream.range(0, listed.size()).allMatch(i -> fits(listed.get(i), runs.get(before + i)) && listed.get(i).state() == runs.get(before + i).state);
     }
 
     /**
@@ -326,7 +482,7 @@ public final class CroesusRuns {
      */
     public List<Run> guess(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, long now) {
         prune(now);
-        Pairs pairs = pair(listed, page, of, filtered, kuudra, kuudra ? pagesSeen : sameVisit(of, now));
+        Pairs pairs = pair(listed, page, of, filtered, false, kuudra, kuudra ? pagesSeen : sameVisit(of, now));
         List<Run> out = new ArrayList<>();
         for (int i = 0; i < listed.size(); i++) {
             CroesusEntry e = listed.get(i);
@@ -426,7 +582,7 @@ public final class CroesusRuns {
             if (known < 0) {
                 // The next one that is known comes after it.
                 int end = page.subList(i + 1, page.size()).stream().mapToInt(runs::indexOf).filter(j -> j >= 0).findFirst().orElse(runs.size());
-                while (at < end && runs.get(at).middle() > r.middle()) at++;
+                while (at < end && runs.get(at).middle() >= r.middle()) at++;
                 runs.add(at, r);
                 known = at;
             }
@@ -454,70 +610,85 @@ public final class CroesusRuns {
     }
 
     /**
-     * Pairs the entries with the known runs in the same order, as many as possible. Of all ways to do that it returns the one
+     * Pairs the entries with the known runs in the same order, as many as possible, and of those ways the ones that leave out the fewest known runs in
+     * between: new runs come on top and the oldest go, but none goes from the middle. Of all that are left it returns the one
      * with the newest runs and the one with the oldest: where they agree, the run is certain. -1 is a run that wasn't known.
      *
      * @param first  the newest run that may be on this page
      * @param before how many runs are on the pages before; none can have moved up
+     * @param all    whether the page leaves no run out. Otherwise any may be missing in between
+     * @param top    whether the known runs from {@code first} on have to start with the page
      */
-    private int[][] align(List<CroesusEntry> listed, int first, int before) {
-        int n = listed.size(), m = runs.size();
-        boolean[][] fits = new boolean[n][m];
+    private int[][] align(List<CroesusEntry> listed, int first, int before, boolean all, boolean top) {
+        int n = listed.size(), m = Math.max(0, runs.size() - first);
+        boolean[][] fits = new boolean[n][m], back = new boolean[n][m];
         for (int i = 0; i < n; i++) {
-            for (int j = first; j < m; j++) fits[i][j] = (long) j <= (long) before + i && fits(listed.get(i), runs.get(j));
+            for (int j = 0; j < m; j++) back[n - 1 - i][m - 1 - j] = fits[i][j] = (long) first + j <= (long) before + i && fits(listed.get(i), runs.get(first + j));
         }
-        int[][] rest = new int[n + 1][m + 1], start = new int[n + 1][m + 1];
-        for (int i = n - 1; i >= 0; i--) for (int j = m - 1; j >= 0; j--) {
-            rest[i][j] = Math.max(Math.max(rest[i + 1][j], rest[i][j + 1]), fits[i][j] ? 1 + rest[i + 1][j + 1] : 0);
-        }
-        for (int i = 1; i <= n; i++) for (int j = 1; j <= m; j++) {
-            start[i][j] = Math.max(Math.max(start[i - 1][j], start[i][j - 1]), fits[i - 1][j - 1] ? 1 + start[i - 1][j - 1] : 0);
-        }
-        int[] newest = new int[n], oldest = new int[n];
-        Arrays.fill(newest, -1);
-        Arrays.fill(oldest, -1);
-        for (int i = 0, j = 0; i < n && j < m; ) {
-            if (fits[i][j] && rest[i][j] == 1 + rest[i + 1][j + 1]) newest[i++] = j++;
-            else if (rest[i][j + 1] == rest[i][j]) j++;
-            else i++;
-        }
-        for (int i = n, j = m; i > 0 && j > 0; ) {
-            if (fits[i - 1][j - 1] && start[i][j] == 1 + start[i - 1][j - 1]) oldest[--i] = --j;
-            else if (start[i][j - 1] == start[i][j]) j--;
-            else i--;
+        int[] newest = pairs(fits, m, all && top ? 1 : 0, all ? 1 : 0, 0), last = pairs(back, m, 0, all ? 1 : 0, all && top ? 1 : 0);
+        int[] oldest = new int[n];
+        for (int i = 0; i < n; i++) {
+            if (newest[i] >= 0) newest[i] += first;
+            oldest[i] = last[n - 1 - i] < 0 ? -1 : first + m - 1 - last[n - 1 - i];
         }
         return new int[][]{newest, oldest};
     }
 
     /**
-     * Forgets what a run scored where the page doesn't settle which one it is. Runs that could be mixed up but scored the same keep it.
+     * The best way to pair rows with columns in the same order, with the first possible column for each row.
      *
-     * @param match  see {@link #align}
-     * @param missed there may be newer runs that aren't known, so that none on the page is certain
+     * @param lead    what a column costs that is left out before the first pair
+     * @param between and between two
+     * @param trail   and after the last one. A pair is always worth more than all of these
+     * @return the column of each row, or -1
      */
-    private void forgetGrades(List<CroesusEntry> listed, int[][] match, boolean missed) {
-        for (int i = 0; i < listed.size(); i++) {
-            int a = match[0][i], b = match[1][i];
-            if (a == b && !missed) continue;
-            Set<Run> could = new HashSet<>();
-            for (int j = Math.min(a, b); j <= Math.max(a, b); j++) if (j >= 0 && (j == a || j == b || fits(listed.get(i), runs.get(j)))) could.add(runs.get(j));
-            boolean unseen = missed || a < 0 || b < 0;
-            boolean same = !unseen && could.stream().map(r -> r.grade).distinct().count() == 1;
-            for (Run r : could) {
-                if (!same) r.grade = null;
-                r.score = null;
+    private static int[] pairs(boolean[][] fits, int m, int lead, int between, int trail) {
+        int n = fits.length, pair = m + 1;
+        int[][] later = new int[n + 1][m + 1], start = new int[n + 1][m + 1];
+        for (int i = n; i >= 0; i--) for (int j = m; j >= 0; j--) {
+            int end = -trail * (m - j), took = i < n && j < m && fits[i][j] ? pair + later[i + 1][j + 1] : Integer.MIN_VALUE;
+            later[i][j] = Math.max(Math.max(end, took), Math.max(i < n ? later[i + 1][j] : end, j < m ? later[i][j + 1] - between : end));
+            start[i][j] = Math.max(Math.max(end, took), Math.max(i < n ? start[i + 1][j] : end, j < m ? start[i][j + 1] - lead : end));
+        }
+        int[] out = new int[n];
+        Arrays.fill(out, -1);
+        int[][] best = start;
+        int skip = lead;
+        for (int i = 0, j = 0; i < n && j < m; ) {
+            if (fits[i][j] && best[i][j] == pair + later[i + 1][j + 1]) {
+                out[i++] = j++;
+                best = later;
+                skip = between;
+            } else if (best[i][j + 1] - skip == best[i][j]) {
+                j++;
+            } else {
+                i++;
             }
         }
+        return out;
     }
 
-    /** Whether the page would look the same if the mod had missed some of its runs. */
-    private boolean shifts(List<CroesusEntry> listed) {
-        for (int by = 1; by < listed.size(); by++) {
+    /** The known runs that an entry could be, by both of the ways to pair them. See {@link #align}. */
+    private Set<Run> could(CroesusEntry entry, int[][] match, int i) {
+        int a = match[0][i], b = match[1][i];
+        Set<Run> could = new HashSet<>();
+        for (int j = Math.min(a, b); j <= Math.max(a, b); j++) if (j >= 0 && (j == a || j == b || fits(entry, runs.get(j)))) could.add(runs.get(j));
+        return could;
+    }
+
+    /**
+     * The entries that would be another run if the mod had missed more of its newest runs than it seems, with a page that looks the same.
+     *
+     * @param match which known runs it seems to list
+     */
+    private boolean[] shifted(List<CroesusEntry> listed, int[] match) {
+        boolean[] out = new boolean[listed.size()];
+        for (int by = 1; by < listed.size() && !runs.isEmpty(); by++) {
             boolean all = true;
             for (int i = by; i < listed.size() && all; i++) all = i - by < runs.size() && fits(listed.get(i), runs.get(i - by));
-            if (all && !runs.isEmpty()) return true;
+            if (all) for (int i = 0; i < listed.size(); i++) out[i] |= match[i] != (i < by ? -1 : i - by);
         }
-        return false;
+        return out;
     }
 
     private static boolean fits(CroesusEntry e, Run r) {
@@ -549,7 +720,7 @@ public final class CroesusRuns {
     /** On another server the tab list is read anew. */
     public void serverChanged() {
         tab = null;
-        open = null;
+        open(null);
     }
 
     private Set<Run> unopened() {
@@ -580,16 +751,19 @@ public final class CroesusRuns {
         return (int) runs.stream().filter(r -> r.state == CroesusReader.RunState.UNOPENED).count();
     }
 
-    /** Where the oldest unclaimed run is in the list, from 1, or 0 without one. Opened runs in front of it count, because they take up places too. */
+    /**
+     * Where the oldest unclaimed run is in the list, from 1, or 0 without one. Opened runs in front of it count, because they take up places too. One
+     * whose chests your class milestone is too low for has nothing to lose, so it isn't meant here.
+     */
     public int oldestPlace() {
-        for (int i = runs.size(); i > 0; i--) if (runs.get(i - 1).state == CroesusReader.RunState.UNOPENED) return i;
+        for (int i = runs.size(); i > 0; i--) if (runs.get(i - 1).state == CroesusReader.RunState.UNOPENED && !runs.get(i - 1).tooLow()) return i;
         return 0;
     }
 
     /** The same, also counting unclaimed runs that only the tab list knows of. */
     public int place() {
-        int count = count();
-        return count == 0 ? 0 : Math.max(oldestPlace(), count);
+        int count = count() - (int) runs.stream().filter(Run::tooLow).count();
+        return count <= 0 ? 0 : Math.max(oldestPlace(), count);
     }
 
     /** {@link #place} as text: "59", with a plus while runs that weren't seen may push it further, or "up to 59" when it may be claimed by now. */
@@ -620,12 +794,12 @@ public final class CroesusRuns {
         return complete && extra == 0 ? left + " more runs push out your oldest unclaimed run." : "At most " + left + " more runs until your oldest unclaimed run is pushed out.";
     }
 
-    // ---- what its chests make ----
+    // ---- a second chest ----
 
     private static List<CroesusProfits.Seen> chests(Run run) {
         List<CroesusProfits.Seen> out = new ArrayList<>();
         // Stands for the chest that is open, so that the others take a key.
-        if (run.state == CroesusReader.RunState.OPENED) out.add(new CroesusProfits.Seen(-1, new ChestReading(run.opened.isEmpty() ? "" : run.opened.get(0), List.of(), null, false, false, false, true, List.of())));
+        out.add(new CroesusProfits.Seen(-1, new ChestReading(run.opened.isEmpty() ? "" : run.opened.get(0), List.of(), null, false, false, false, true, List.of())));
         run.chests.values().forEach(c -> out.add(new CroesusProfits.Seen(-1, c)));
         return out;
     }
@@ -650,29 +824,6 @@ public final class CroesusRuns {
         return out;
     }
 
-    /** Ids of everything in the chests of a run that isn't done, for {@link #bigProfit}. None while that is off. */
-    public static Set<String> contents(Run run, Settings s) {
-        if (s.bigProfitMin <= 0 || run.state == CroesusReader.RunState.DONE || run.chests.isEmpty()) return Set.of();
-        if (KuudraTables.tier(run.floor) != null) return KuudraProfits.tags(chests(run), s);
-        return LootTables.floor(run.floor) == null ? Set.of() : CroesusProfits.tags(run.floor, chests(run));
-    }
-
-    /**
-     * Whether one of the run's chests makes more than {@link Settings#bigProfitMin} as it is, by the profit that the run's menu shows. After
-     * the first chest that has the key taken off, and the chest has to be worth one. A chest whose price is missing doesn't count, and
-     * neither does what a reroll could bring. At 0 no run has one. The parameters are those of {@link CroesusProfits#of}.
-     */
-    public static boolean bigProfit(Run run, Settings s, PriceBook prices, Predicate<String> loading, Predicate<String> failed, Predicate<String> unchecked) {
-        if (s.bigProfitMin <= 0 || run.state == CroesusReader.RunState.DONE || run.chests.isEmpty()) return false;
-        KuudraTables.Tier tier = KuudraTables.tier(run.floor);
-        if (tier == null && LootTables.floor(run.floor) == null) return false;
-        CroesusProfits profits = tier != null ? KuudraProfits.of(tier, chests(run), s, prices, loading, failed, unchecked)
-                : CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked);
-        if (profits.keyUnpriced()) return false;
-        double key = run.state == CroesusReader.RunState.OPENED ? s.keyMinProfit : 0;
-        return profits.rows().stream().anyMatch(r -> r.state() == CroesusProfits.State.KNOWN && r.profit() > s.bigProfitMin && r.profit() >= key);
-    }
-
     /** Whether a second chest of a claimed run is worth a Dungeon Chest Key. UNKNOWN when a price is missing or not all its chests were seen. */
     public enum Second { WORTH_KEY, NOT_WORTH_KEY, UNKNOWN }
 
@@ -687,10 +838,35 @@ public final class CroesusRuns {
         CroesusProfits now = CroesusProfits.of(run.floor, chests(run), s, prices, loading, failed, unchecked);
         if (now.best() != null) return Second.WORTH_KEY;
         // Loot without a price only ever adds to a chest.
-        boolean known = !run.partly && !now.keyUnpriced() && now.rows().stream().noneMatch(r -> r.partial() || r.state() == CroesusProfits.State.LOADING || r.state() == CroesusProfits.State.FAILED);
+        boolean known = run.allSeen() && !now.keyUnpriced() && now.rows().stream().noneMatch(r -> r.partial() || r.state() == CroesusProfits.State.LOADING || r.state() == CroesusProfits.State.FAILED);
         Second not = known ? Second.NOT_WORTH_KEY : Second.UNKNOWN;
         if (run.rerolled) return not;
         if (Stream.concat(tags(run).stream(), tables(run).stream()).anyMatch(t -> loading.test(t) || unchecked.test(t))) return Second.UNKNOWN;
+        RunChests.First first = rerolls(run).first(s, prices);
+        double key = RunChests.keyPrice(s, prices);
+        return first != null && first.after() - key > 0 && first.after() - key >= s.keyMinProfit ? Second.WORTH_KEY : not;
+    }
+
+    /**
+     * Whether no second chest can turn out to be worth a key, whatever the prices that are still on their way turn out to be. Only what a reroll
+     * could bring may be among those.
+     *
+     * @param range those prices, see {@link PriceRange}. The other parameters are those of {@link #second}
+     */
+    static boolean neverWorthKey(Run run, Settings s, PriceBook prices, PriceRange range, Predicate<String> loading, Predicate<String> failed, Predicate<String> unchecked) {
+        if (run.rerolled || tags(run).stream().anyMatch(t -> loading.test(t) || unchecked.test(t))) return false;
+        Run asItIs = new Run();
+        asItIs.floor = run.floor;
+        asItIs.state = run.state;
+        asItIs.opened = run.opened;
+        asItIs.chests = run.chests;
+        asItIs.partly = !run.allSeen();
+        asItIs.rerolled = true;
+        return second(asItIs, s, prices, loading, failed, unchecked) == Second.NOT_WORTH_KEY && !rerolls(run).worthKey(s, range.most());
+    }
+
+    /** The chests of a claimed run, to see what its reroll does for them. */
+    private static RunChests rerolls(Run run) {
         RunChests chests = new RunChests();
         chests.graded(run.grade);
         chests.bought(run.opened.isEmpty() ? "" : run.opened.get(0));
@@ -698,8 +874,6 @@ public final class CroesusRuns {
             LootTables.Floor table = LootTables.chest(run.floor, c.title());
             if (table != null) chests.list(table, c);
         }
-        RunChests.First first = chests.first(s, prices);
-        double key = RunChests.keyPrice(s, prices);
-        return first != null && first.after() - key > 0 && first.after() - key >= s.keyMinProfit ? Second.WORTH_KEY : not;
+        return chests;
     }
 }
