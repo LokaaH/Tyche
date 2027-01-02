@@ -17,6 +17,7 @@ import dev.lokaa.tyche.core.PriceRange;
 import dev.lokaa.tyche.core.RunChests;
 import dev.lokaa.tyche.core.RunPlan;
 import dev.lokaa.tyche.core.RunReroll;
+import dev.lokaa.tyche.core.RunVerdicts;
 import dev.lokaa.tyche.core.Settings;
 import dev.lokaa.tyche.core.TrackerText;
 import dev.lokaa.tyche.price.PriceFetcher;
@@ -32,6 +33,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -59,7 +61,7 @@ final class CroesusScreen {
      * How long the list has to stay the same before all of it counts as there, and how long when a run is clicked, whose player
      * sees it already. Until then it is looked at more often, or a quick click would come before the runs are known.
      */
-    private static final long ARRIVED_MS = 250, CLICKED_MS = 100, ARRIVING_MS = 50;
+    private static final long ARRIVED_MS = 250, CLICKED_MS = 100, ARRIVING_MS = 20;
 
     /** A slot's colour behind its item, 0 for none, and whether it gets a feather. */
     private record Mark(Slot slot, int color, boolean feather) {}
@@ -77,8 +79,9 @@ final class CroesusScreen {
      * @param entries  the runs by slot
      * @param filtered whether a filter leaves some out
      * @param empty    whether it says that there are none
+     * @param buttons  the ones that it has to close it and to turn the page
      */
-    private record Page(List<ItemStack> stacks, long items, Map<Integer, CroesusEntry> entries, boolean filtered, boolean empty) {
+    private record Page(List<ItemStack> stacks, long items, Map<Integer, CroesusEntry> entries, boolean filtered, boolean empty, Set<String> buttons) {
         boolean sameStacks(List<Slot> slots) {
             if (slots.size() != stacks.size()) return false;
             for (int i = 0; i < slots.size(); i++) if (slots.get(i).getItem() != stacks.get(i)) return false;
@@ -99,23 +102,30 @@ final class CroesusScreen {
         boolean says(Page other) {
             return entries.equals(other.entries) && filtered == other.filtered && empty == other.empty;
         }
+
+        /** Whether its buttons are those of this page. They still are the ones of the page before it, or missing, while its items arrive. */
+        boolean isPage(int number, int of) {
+            return buttons.contains(CLOSE) && buttons.contains(NEXT) == number < of && buttons.contains(PREVIOUS) == number > 1;
+        }
     }
+
+    private static final String CLOSE = "Close", NEXT = "Next Page", PREVIOUS = "Previous Page";
 
     /** The runs on the page by slot, once the page stayed the same for a while and so has arrived. */
     private static Map<Integer, CroesusRuns.Run> runs = Map.of();
+    /**
+     * The runs that the page seems to have, by slot, as soon as it looks whole, or null before that. Only the colours go by it, and only until {@link #runs}
+     * are there. Without it they would come a quarter of a second after the items.
+     */
+    private static Map<Integer, CroesusRuns.Run> guessed = null;
     private static Page lastPage = null;
     private static boolean pageKnown = false;
     private static long pageSince = 0;
     private static long openedAt = 0;
-    /** The ones with a chest that is worth a key. */
-    private static Set<CroesusRuns.Run> worthKey = Set.of();
-    /** The ones with an opened chest that surely have no second one worth a key. */
-    private static Set<CroesusRuns.Run> notWorthKey = Set.of();
-    /** The ones with a chest that makes more than {@link Settings#bigProfitMin}. */
-    private static Set<CroesusRuns.Run> bigProfit = Set.of();
+    /** What the colours say of each run on the page. They keep what they said while newer prices load, so nothing else goes by them. */
+    private static Map<CroesusRuns.Run, RunVerdicts.Verdict> shown = Map.of();
+    private static final RunVerdicts VERDICTS = new RunVerdicts();
     private static long valuedAt = 0;
-    /** Whether no price is on its way that could add one to them. */
-    private static boolean keysKnown = false;
 
     /** What the panel says to do in the run's menu that is open, or null while it waits for prices. */
     private static RunPlan plan = null;
@@ -151,21 +161,6 @@ final class CroesusScreen {
         plan = null;
     }
 
-    static boolean keysKnown() {
-        return keysKnown;
-    }
-
-    /** The runs of the page that is open, or null until all of it was read as it is now. */
-    static List<RunPlan.Listed> listed(AbstractContainerScreen<?> screen) {
-        if (screen != marked || !pageKnown || !lastPage.sameStacks(screen.getMenu().slots.subList(0, ChestScanner.top(screen)))) return null;
-        List<RunPlan.Listed> out = new ArrayList<>();
-        for (Map.Entry<Integer, CroesusEntry> e : lastPage.entries().entrySet()) {
-            CroesusRuns.Run run = runs.get(e.getKey());
-            if (run != null) out.add(new RunPlan.Listed(e.getKey(), run, e.getValue().state() == CroesusReader.RunState.UNOPENED, worthKey.contains(run)));
-        }
-        return out;
-    }
-
     /** How many runs without an opened chest there are on all pages, or -1 when that isn't known or the page that is open leaves some out. */
     static int unclaimed(AbstractContainerScreen<?> screen) {
         CroesusRuns all = CroesusWatcher.runs();
@@ -183,9 +178,10 @@ final class CroesusScreen {
         marked = screen;
         markedAt = valuedAt = 0;
         runs = Map.of();
-        worthKey = notWorthKey = bigProfit = Set.of();
+        guessed = null;
+        shown = Map.of();
         lastPage = null;
-        pageKnown = keysKnown = false;
+        pageKnown = false;
         openedAt = System.currentTimeMillis();
         if (list) CroesusWatcher.open(null);
         // Behind the items, but in front of the menu's picture.
@@ -216,6 +212,15 @@ final class CroesusScreen {
         if (holds(screen) && lastPage.sameBut(taken.index, screen.getMenu().slots.subList(0, ChestScanner.top(screen)))) return;
         Settings s = TycheClient.settings();
         Map<Integer, CroesusEntry> page = readPage(screen, now, false);
+        if (!pageKnown && guessed == null && runs.isEmpty() && looksWhole(screen, now)) {
+            guessed = guess(screen, now);
+            valuedAt = 0;
+        }
+        // All colours of a page come at once, so none does before its runs are known.
+        if (!pageKnown && guessed == null && runs.isEmpty()) {
+            marks = List.of();
+            return;
+        }
         if (Every.due(now, valuedAt, VALUE_MS)) {
             valuedAt = now;
             valueRuns(s);
@@ -224,9 +229,9 @@ final class CroesusScreen {
         if (s.enabled && (s.croesusRuns || s.croesusKeys)) {
             for (Map.Entry<Integer, CroesusEntry> e : page.entrySet()) {
                 Slot slot = screen.getMenu().slots.get(e.getKey());
-                CroesusRuns.Run run = runs.get(e.getKey());
+                CroesusRuns.Run run = onPage().get(e.getKey());
                 if (s.croesusRuns) out.add(new Mark(slot, color(e.getValue().state(), run, s), e.getValue().rerolled()));
-                else if (run != null && worthKey.contains(run)) out.add(new Mark(slot, Marks.key(Marks.CHEST), false));
+                else if (verdict(run).second() == CroesusRuns.Second.WORTH_KEY) out.add(new Mark(slot, Marks.key(Marks.CHEST), false));
             }
         }
         marks = out;
@@ -235,11 +240,50 @@ final class CroesusScreen {
     /** What a run is marked with. A big profit says more than that it takes a key, which the run's menu shows. */
     private static int color(CroesusReader.RunState state, CroesusRuns.Run run, Settings s) {
         if (state == CroesusReader.RunState.DONE) return Marks.done(Marks.RUN);
-        if (run != null && bigProfit.contains(run)) return Marks.profit(Marks.CHEST);
+        RunVerdicts.Verdict verdict = verdict(run);
+        if (verdict.big()) return Marks.profit(Marks.CHEST);
         if (state == CroesusReader.RunState.UNOPENED) return Marks.open(Marks.RUN);
-        if (run != null && worthKey.contains(run)) return Marks.key(Marks.CHEST);
+        if (verdict.second() == CroesusRuns.Second.WORTH_KEY) return Marks.key(Marks.CHEST);
         // Without a colour it isn't known yet whether there is another chest to open.
-        return !s.croesusKeys || run != null && notWorthKey.contains(run) ? Marks.done(Marks.RUN) : 0;
+        return !s.croesusKeys || verdict.second() == CroesusRuns.Second.NOT_WORTH_KEY ? Marks.done(Marks.RUN) : 0;
+    }
+
+    /** What the colours say of a run, which is null when it isn't known. */
+    private static RunVerdicts.Verdict verdict(CroesusRuns.Run run) {
+        RunVerdicts.Verdict known = run == null ? null : shown.get(run);
+        return known != null ? known : new RunVerdicts.Verdict(false, CroesusRuns.Second.UNKNOWN);
+    }
+
+    /** The runs by slot that the colours go by. */
+    private static Map<Integer, CroesusRuns.Run> onPage() {
+        return runs.isEmpty() && guessed != null ? guessed : runs;
+    }
+
+    /**
+     * Whether the page looks as if all of it is there, which is good enough for its colours: its buttons are, and as many runs as it must have. Hypixel
+     * sends the runs and then the buttons, within about 50 ms. With a filter or fewer runs than are known, it has to stay the same for a moment.
+     */
+    private static boolean looksWhole(AbstractContainerScreen<?> screen, long now) {
+        String title = screen.getTitle().getString();
+        int[] number = CroesusEntry.page(title);
+        if (lastPage.entries().isEmpty() || !lastPage.isPage(number[0], number[1])) return false;
+        return Every.due(now, pageSince, CLICKED_MS)
+                || !lastPage.filtered() && CroesusWatcher.runs().listsAll(lastPage.entries().size(), number[0], number[1], CroesusEntry.isKuudraOnly(title), now);
+    }
+
+    /** The runs of the page by slot, as far as they are certain, without telling {@link CroesusRuns} that it was read. */
+    private static Map<Integer, CroesusRuns.Run> guess(AbstractContainerScreen<?> screen, long now) {
+        String title = screen.getTitle().getString();
+        int[] number = CroesusEntry.page(title);
+        List<CroesusRuns.Run> found = CroesusWatcher.runs().guess(List.copyOf(lastPage.entries().values()), number[0], number[1], lastPage.filtered(),
+                CroesusEntry.isKuudraOnly(title), now);
+        Map<Integer, CroesusRuns.Run> bySlot = new HashMap<>();
+        int i = 0;
+        for (int slot : lastPage.entries().keySet()) {
+            CroesusRuns.Run run = found.get(i++);
+            if (run != null) bySlot.put(slot, run);
+        }
+        return bySlot;
     }
 
     /**
@@ -256,6 +300,7 @@ final class CroesusScreen {
             pageKnown = false;
             pageSince = now;
             runs = Map.of(); // another run may be in a slot now, and a click there must not count for the old one
+            guessed = null;
         }
         lastPage = page;
         Map<Integer, CroesusEntry> entries = page.entries();
@@ -280,67 +325,59 @@ final class CroesusScreen {
     private static Page look(List<Slot> slots) {
         Map<Integer, CroesusEntry> entries = new LinkedHashMap<>();
         boolean filtered = false, empty = false;
+        Set<String> buttons = new HashSet<>();
         for (Slot slot : slots) {
             if (slot.getItem().isEmpty()) continue;
             String name = ChestDetector.plain(slot.getItem().getHoverName().getString());
             List<String> lore = lore(slot.getItem());
             if (name.equalsIgnoreCase("No Treasures!")) empty = true;
             if (CroesusEntry.isFiltering(name, lore)) filtered = true;
+            if (name.equals(CLOSE) || name.equals(NEXT) || name.equals(PREVIOUS)) buttons.add(name);
             CroesusEntry entry = CroesusEntry.read(name, lore, usedKismet(slot.getItem()), openedAt);
             if (entry != null) entries.put(slot.index, entry);
         }
         List<ItemStack> stacks = slots.stream().map(Slot::getItem).toList();
-        return new Page(stacks, Page.items(stacks), entries, filtered, empty);
+        return new Page(stacks, Page.items(stacks), entries, filtered, empty, buttons);
     }
 
     /** Works out which runs of the page are worth a key, and which have a chest with a big profit, at today's prices. */
     private static void valueRuns(Settings s) {
-        worthKey = notWorthKey = bigProfit = Set.of();
-        keysKnown = true;
+        shown = Map.of();
         if (!s.enabled) return;
         PriceBook book = TycheClient.book();
         PriceFetcher prices = TycheClient.prices();
+        Collection<CroesusRuns.Run> page = onPage().values();
         Set<String> tags = new LinkedHashSet<>(), later = new LinkedHashSet<>(), tables = new LinkedHashSet<>();
-        Map<CroesusRuns.Run, List<String>> needed = new HashMap<>();
-        for (CroesusRuns.Run run : runs.values()) {
+        for (CroesusRuns.Run run : page) {
             if (s.croesusRuns) later.addAll(CroesusRuns.contents(run, s));
             if (!s.croesusKeys) continue;
-            List<String> all = new ArrayList<>(CroesusRuns.tags(run));
-            tags.addAll(all);
-            Set<String> table = CroesusRuns.tables(run);
-            tables.addAll(table);
-            all.addAll(table);
-            needed.put(run, all);
+            tags.addAll(CroesusRuns.tags(run));
+            tables.addAll(CroesusRuns.tables(run));
         }
+        boolean loaded = true;
         if (!tags.isEmpty() || !later.isEmpty()) {
             prices.refreshIfStale(s, null, auctionTags(tags), false);
-            if (!prices.bazaarLoaded()) {
-                keysKnown = tags.isEmpty();
-                return;
+            loaded = prices.bazaarLoaded();
+            if (loaded) {
+                // The run that is opened next needs its prices more.
+                prices.refreshMedians(s, List.of(), tags);
+                // Slowly, because these are many, and a run that is opened next has to get its prices first.
+                later.addAll(tables);
+                prices.loadAhead(s, List.of(), later);
             }
-            // The run that is opened next needs its prices more.
-            prices.refreshMedians(s, List.of(), tags);
-            // Slowly, because these are many, and a run that is opened next has to get its prices first.
-            later.addAll(tables);
-            prices.loadAhead(s, List.of(), later);
         }
+        long now = System.currentTimeMillis();
         Predicate<String> unchecked = tag -> prices.medianLoading(s, tag);
-        Set<CroesusRuns.Run> worth = new HashSet<>(), not = new HashSet<>(), big = new HashSet<>();
-        for (CroesusRuns.Run run : runs.values()) {
-            // A second chest takes a key, and without the setting below those don't count.
-            if (s.croesusRuns && (s.croesusKeys || run.state == CroesusReader.RunState.UNOPENED)
-                    && CroesusRuns.bigProfit(run, s, book, prices::loading, prices::failed, unchecked)) big.add(run);
-            if (!s.croesusKeys) continue;
-            CroesusRuns.Second second = CroesusRuns.second(run, s, book, prices::loading, prices::failed, unchecked);
-            if (second == CroesusRuns.Second.WORTH_KEY) worth.add(run);
-            else {
-                if (second == CroesusRuns.Second.NOT_WORTH_KEY) not.add(run);
-                if (keysKnown) keysKnown = needed.get(run).stream().noneMatch(tag -> prices.loading(tag) || prices.medianLoading(s, tag));
-            }
+        Map<CroesusRuns.Run, RunVerdicts.Verdict> verdicts = new HashMap<>();
+        for (CroesusRuns.Run run : page) {
+            CroesusRuns.Second second = !s.croesusKeys ? null : !loaded ? CroesusRuns.Second.UNKNOWN
+                    : CroesusRuns.second(run, s, book, prices::loading, prices::failed, unchecked);
+            RunVerdicts.Verdict verdict = VERDICTS.of(run, second, s, book, loaded, prices::loading, prices::failed, unchecked, now);
+            // A second chest takes a key, and without the setting for them those don't count.
+            boolean big = verdict.big() && s.croesusRuns && (s.croesusKeys || run.state == CroesusReader.RunState.UNOPENED);
+            verdicts.put(run, new RunVerdicts.Verdict(big, verdict.second()));
         }
-        worthKey = worth;
-        notWorthKey = not;
-        bigProfit = big;
+        shown = verdicts;
     }
 
     /** A slot of the list was clicked, so its run's chests come next. */

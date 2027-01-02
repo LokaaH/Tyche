@@ -199,29 +199,16 @@ public final class CroesusRuns {
         prune(now);
         Set<Run> unclaimed = unopened();
         int count = count();
-        // The tab list has as many unclaimed runs as are known, so there are none that the mod missed.
-        boolean counted = tab != null && extra == 0;
-        // A page before the last is full, or not all of it arrived yet.
-        boolean arrived = !filtered && (page >= of || listed.size() >= PAGE);
-        boolean partial = kuudra || !arrived;
         if (!kuudra) {
-            if (of != pages || now - lastLook > VISIT) pagesSeen.clear();
+            pagesSeen = sameVisit(of, now);
             pages = of;
             lastLook = now;
         }
-
-        int n = listed.size(), before = (page - 1) * PAGE;
-        // The page before it was just read, so its runs aren't on this one.
-        int first = !partial && pagesSeen.containsKey(page - 1) ? Math.min(before, runs.size()) : 0;
-        // New runs only ever push a run down.
-        int[][] match = align(listed, first, partial ? Integer.MAX_VALUE : before);
-        if (!partial) {
-            int[][] loose = align(listed, first, Integer.MAX_VALUE);
-            if (count(loose[0]) > count(match[0])) match = loose;
-        }
-
-        // On the first page of a visit others may be new too, with the known ones that many places further down.
-        boolean shifted = !partial && page == 1 && of > 1 && !pagesSeen.containsKey(1) && !counted && shifts(listed);
+        int n = listed.size();
+        Pairs pairs = pair(listed, page, of, filtered, kuudra, pagesSeen);
+        boolean arrived = pairs.arrived(), partial = pairs.partial(), shifted = pairs.shifted();
+        int[][] match = pairs.match();
+        int first = pairs.first();
         forgetGrades(listed, match, shifted);
 
         List<Run> out = new ArrayList<>();
@@ -288,6 +275,77 @@ public final class CroesusRuns {
         }
         if (open != null && !runs.contains(open)) open = null;
         return out;
+    }
+
+    /** The pages that still count as read when a page out of so many is looked at now. */
+    private Map<Integer, List<Run>> sameVisit(int of, long now) {
+        return of != pages || now - lastLook > VISIT ? new HashMap<>() : pagesSeen;
+    }
+
+    /**
+     * Which known runs a page lists.
+     *
+     * @param match   see {@link #align}
+     * @param first   how many of the known runs are surely on earlier pages
+     * @param arrived whether all of the page is there and no filter leaves runs out
+     * @param partial whether it says nothing about the runs that it lacks
+     * @param shifted there may be newer runs that aren't known, so that none on the page is certain
+     */
+    private record Pairs(int[][] match, int first, boolean arrived, boolean partial, boolean shifted) {
+        /** The place of the known run that an entry surely is, or -1. */
+        int sure(int entry) {
+            return !shifted && match[0][entry] == match[1][entry] ? match[0][entry] : -1;
+        }
+    }
+
+    /** Finds the runs of a page and changes nothing. The parameters are those of {@link #see}, and the pages that were read on this visit. */
+    private Pairs pair(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, Map<Integer, List<Run>> seen) {
+        // The tab list has as many unclaimed runs as are known, so there are none that the mod missed.
+        boolean counted = tab != null && extra == 0;
+        // A page before the last is full, or not all of it arrived yet.
+        boolean arrived = !filtered && (page >= of || listed.size() >= PAGE);
+        boolean partial = kuudra || !arrived;
+        int before = (page - 1) * PAGE;
+        // The page before it was just read, so its runs aren't on this one.
+        int first = !partial && seen.containsKey(page - 1) ? Math.min(before, runs.size()) : 0;
+        // New runs only ever push a run down.
+        int[][] match = align(listed, first, partial ? Integer.MAX_VALUE : before);
+        if (!partial) {
+            int[][] loose = align(listed, first, Integer.MAX_VALUE);
+            if (count(loose[0]) > count(match[0])) match = loose;
+        }
+        // On the first page of a visit others may be new too, with the known ones that many places further down.
+        boolean shifted = !partial && page == 1 && of > 1 && !seen.containsKey(1) && !counted && shifts(listed);
+        return new Pairs(match, first, arrived, partial, shifted);
+    }
+
+    /**
+     * The runs that a page will turn out to list, for what is only shown until {@link #see} may read it. It changes nothing but that what has
+     * expired is gone. Null stands for a run that isn't known, that could be another one, or of which the page says something new.
+     * The parameters are those of {@link #see}.
+     */
+    public List<Run> guess(List<CroesusEntry> listed, int page, int of, boolean filtered, boolean kuudra, long now) {
+        prune(now);
+        Pairs pairs = pair(listed, page, of, filtered, kuudra, kuudra ? pagesSeen : sameVisit(of, now));
+        List<Run> out = new ArrayList<>();
+        for (int i = 0; i < listed.size(); i++) {
+            CroesusEntry e = listed.get(i);
+            Run r = pairs.sure(i) < 0 ? null : runs.get(pairs.sure(i));
+            boolean news = r == null || e.state() != r.state || e.rerolled() && !r.rerolled || !r.opened.containsAll(e.opened());
+            out.add(news ? null : r);
+        }
+        return out;
+    }
+
+    /**
+     * Whether a page without a filter lists as many runs as it must have, so that none is still to come: a full page, or on the last one all that
+     * are known. The parameters are those of {@link #see}.
+     */
+    public boolean listsAll(int listed, int page, int of, boolean kuudra, long now) {
+        if (page < of) return listed >= PAGE;
+        prune(now);
+        long known = kuudra ? runs.stream().filter(r -> CroesusEntry.isKuudra(r.floor)).count() : runs.size();
+        return (page - 1) * PAGE + listed >= known;
     }
 
     private static void update(Run r, CroesusEntry e, boolean fresh) {

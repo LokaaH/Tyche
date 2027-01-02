@@ -214,6 +214,9 @@ The colour behind a run says what is left to open:
 
 A **feather** marks a run whose reroll is used. The colours can be changed under **Menu and Colours**. When you click a run, they stay as they are until its menu opens.
 
+All colours of a page show at once, as soon as its runs are there. A page with a filter takes about a tenth of a second longer, and so does one with fewer runs than the mod knows of.
+While newer prices load, each run keeps its colour, also when you open the list again. It changes once the new prices say something else. After half an hour without new prices it goes out.
+
 ### Runs with a big profit
 
 These are gold instead of green or light blue, dungeon and Kuudra runs alike.
@@ -233,7 +236,7 @@ chest it is.
 - **Profit needed for a key** (`keyMinProfit`) in the menu's settings is what the chest has to make on top of the key's price. At 0,
   any profit will do. It also decides which second chest is light blue in a run's menu. Reroll verdicts don't use it.
 - The mod only knows chests it has seen, so open a run's menu at Croesus before you claim its first chest, or look at its chests at the end of the
-  run. A claimed run without a colour is one whose other chests weren't all seen, or hold something whose price is missing or still loading.
+  run. A claimed run without a colour is one whose other chests weren't all seen, or hold something whose price is missing or loads for the first time.
 - The profit uses today's prices, not those from when you looked.
 - Runs have no number, so the mod tells them apart by floor, party, time and place in the list. When two could be the same one, it
   forgets their chests, and neither is gold or light blue. Opening the run's menu again brings the mark back.

@@ -134,7 +134,7 @@ final class Chests {
         int slot = 10;
         for (Listed run : kuudraRuns(player)) menu.put(slot++, run.item(), run.click());
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
-        menu.open(player);
+        menu.arrive(player);
     }
 
     /** The list, newest run first, on pages of 28. */
@@ -165,7 +165,7 @@ final class Chests {
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
         menu.put(50, MockItem.of("ender_eye", "Filter", ChatFormatting.GREEN, "▶ All", "  The Catacombs", "  Kuudra"));
         if (page + 1 < pages) menu.put(53, MockItem.of("arrow", "Next Page", ChatFormatting.GREEN), () -> croesus(player, page + 1));
-        menu.open(player);
+        menu.arrive(player);
     }
 
     /** A run's menu: four rows with the chests in the second, as on Hypixel. */

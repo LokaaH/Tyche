@@ -147,6 +147,8 @@ public final class TycheTestKit implements ModInitializer {
                         .then(Commands.literal("off").executes(c -> act(c, p -> Chests.goBack = false))))
                 .then(Commands.literal("lag")
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 100)).executes(c -> act(c, p -> MockMenu.lag = IntegerArgumentType.getInteger(c, "ticks")))))
+                .then(Commands.literal("gap")
+                        .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 20)).executes(c -> act(c, p -> MockMenu.gap = IntegerArgumentType.getInteger(c, "ticks")))))
                 .then(Commands.literal("tps")
                         .then(Commands.argument("ticks", IntegerArgumentType.integer(1, 20)).executes(c -> act(c, p -> MockMenu.tps = IntegerArgumentType.getInteger(c, "ticks")))))
                 .then(Commands.literal("nokey")
@@ -234,7 +236,7 @@ public final class TycheTestKit implements ModInitializer {
                     Chests.helmet = null;
                     Chests.goBack = Chests.kuudraKeys = Chests.noKey = Chests.noKismet = false;
                     Kismets.storedKeys = 9;
-                    MockMenu.lag = 0;
+                    MockMenu.lag = MockMenu.gap = 0;
                     MockMenu.tps = 20;
                     Boosts.reset(p);
                     Npcs.clear();
