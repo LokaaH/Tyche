@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  * ("Floor 1 (Master Mode)!" on M1), "You set your Catacombs (M5) RNG Meter to drop X!", "You reset your selected drop for your
  * Catacombs (M5) RNG Meter!" and "Team Score: 305 (S+)" in chat.
  *
- * <p>The slayers' menus are "Slayer RNG Meter" and "Revenant Horror RNG Meter", with "Slayer XP: 0/5,000" on drops and "Stored Slayer XP: 0"
+ * <p>The slayers' menus are "Slayer RNG Meters" and "Revenant Horror RNG Meter", with "Slayer XP: 0/5,000" on drops and "Stored Slayer XP: 0"
  * (wiki, December 2026). The chat has "You set your Zombie Slayer RNG Meter to drop X!".
  */
 public final class RngMeterReader {
@@ -84,7 +84,7 @@ public final class RngMeterReader {
         return s == null ? null : s.id();
     }
 
-    /** "Slayer RNG Meter", the list of slayers. */
+    /** "Slayer RNG Meters", the list of slayers, which the wiki has without the last s. */
     public static boolean isSlayerList(String title) {
         return clean(title).matches("Slayer RNG Meters?");
     }

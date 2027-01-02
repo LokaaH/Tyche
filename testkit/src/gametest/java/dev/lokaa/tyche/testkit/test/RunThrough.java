@@ -1373,6 +1373,7 @@ public final class RunThrough implements FabricClientGameTest {
         oddsNotReady(context);
         // Fixed, so that the real prices of the day don't decide which drop is best.
         command(context, "tyche price NECRON_HANDLE 5b");
+        rarestDrops(context);
         click(context, "Necron's Handle");
         context.waitTicks(15);
         expectPanel(context, "KEEP NECRON'S HANDLE");
@@ -1431,6 +1432,7 @@ public final class RunThrough implements FabricClientGameTest {
         expectTitle(context, "nothing");
         context.runOnClient(mc -> TycheClient.settings().rngAlerts = true);
         command(context, "tyche rng open M7");
+        rarestDrops(context);
         click(context, "Necron's Handle");
         context.waitTicks(15);
         preferDye(context);
@@ -1454,13 +1456,21 @@ public final class RunThrough implements FabricClientGameTest {
         return averages;
     }
 
+    /** From M7's meter to its second page, which has the rarest drops. */
+    private static void rarestDrops(ClientGameTestContext context) {
+        click(context, "Next Page");
+        expectScreen(context, "(2/2) Catacombs (M7) RNG Meter");
+    }
+
     /** Opens M7's meter and deselects the Handle with the menu's button, from the page that doesn't show it. */
     private static void resetDrop(ClientGameTestContext context) {
         command(context, "tyche rng open M7");
-        click(context, "Next Page");
-        expectScreen(context, "(2/2) Catacombs (M7) RNG Meter");
+        expectScreen(context, "(1/2) Catacombs (M7) RNG Meter");
         expectPanel(context, "TURN THE METER OFF");
         click(context, "Reset RNG Drop");
+        context.waitTicks(15);
+        expectPanel(context, "LEAVE THE METER OFF");
+        rarestDrops(context);
         context.waitTicks(15);
         expectPanel(context, "LEAVE THE METER OFF");
         click(context, "Previous Page");
@@ -1474,6 +1484,7 @@ public final class RunThrough implements FabricClientGameTest {
         for (String button : List.of("Necron's Handle", "Reset RNG Drop")) {
             command(context, "tyche rng open M7");
             expectScreen(context, "(1/2) Catacombs (M7) RNG Meter");
+            if (!button.startsWith("Reset")) rarestDrops(context);
             clickNow(context, button);
             close(context);
             context.waitTicks(6);
@@ -1598,7 +1609,7 @@ public final class RunThrough implements FabricClientGameTest {
             own.put("RUNE_ENCHANT", 40e6);
         });
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         expectPanel(context, "Open a slayer to see its best drop.");
         expectSlayers(context, "Zombie", "No drop selected", "0 XP stored", "", "Spider: 0 XP, off", "Wolf: 0 XP, off", "Enderman: 0 XP, off", "Vampire: 0 XP, off", "Blaze: 0 XP, off",
                 "Open a slayer to see its best drop.");
@@ -1676,7 +1687,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(120);
         expectNoLine(".*Meter is full.*");
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         // The one that the quests were of, though nothing is selected there.
         expectPanel(context, "No drop selected");
         expectPanelWithout(context, "Open a slayer");
@@ -1803,7 +1814,7 @@ public final class RunThrough implements FabricClientGameTest {
         // Without any quest so far, the fullest is on top.
         context.runOnClient(mc -> Slayers.all().forEach(s -> TycheClient.meter(s.id()).lastQuest = 0));
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         context.waitTicks(10);
         expectSlayers(context, "Wolf: Ready", "Packmaster Shard", "", "340K XP stored", "", "Enderman: 23%", "Zombie: 21%", "Spider: 15%", "Blaze: 9%", "Vampire: 9%");
         shot(context, "rng-slayers-none");
@@ -1814,7 +1825,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(10);
         close(context);
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         context.waitTicks(10);
         expectSlayers(context, "Enderman: 23%", "Judgement Core", "", "157K XP stored, about 509K to go", "", "Wolf: Ready", "Zombie: 21%", "Spider: 15%", "Blaze: 9%", "Vampire: 9%");
         shot(context, "rng-slayers-on");
@@ -1823,7 +1834,7 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "mock slayer vampire 1");
         context.waitTicks(120);
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         context.waitTicks(10);
         expectSlayers(context, "Vampire: 9%", "McGrubber's Burger", "", "820 XP stored, about 8.18K to go", "", "Wolf: Ready", "Enderman: 23%", "Zombie: 21%", "Spider: 15%", "Blaze: 9%");
         command(context, "mock slayer vampire new");
@@ -1838,7 +1849,7 @@ public final class RunThrough implements FabricClientGameTest {
         context.waitTicks(10);
         close(context);
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         context.waitTicks(10);
         expectSlayers(context, "Wolf: Ready", "Packmaster Shard", "", "340K XP stored", "", "Enderman: 23%", "Zombie: 21%", "Blaze: 9%", "Spider: 38.5K XP", "Vampire: 820 XP");
         shot(context, "rng-slayers-full");
@@ -1853,7 +1864,7 @@ public final class RunThrough implements FabricClientGameTest {
         // Nor does it grow over the menu or out of the screen for who made it as big as it gets.
         command(context, "tyche set overlayScale 3");
         command(context, "rng slayer");
-        expectScreen(context, "Slayer RNG Meter");
+        expectScreen(context, "Slayer RNG Meters");
         context.waitTicks(10);
         expectPanel(context, "Packmaster Shard");
         expectBesideChest(context);
@@ -1923,8 +1934,8 @@ public final class RunThrough implements FabricClientGameTest {
         String without = noted(context);
         expectNoLine(".* dropped, check your chests");
         // Bosses outside a dungeon talk in the same way, and don't count.
-        command(context, "mock meter M7 231500");
-        expectPanel(context, "231,500");
+        command(context, "mock meter M7 231600");
+        expectPanel(context, "231,600");
         close(context);
         command(context, "mock sidebar off");
         command(context, "mock run M7 drop");
@@ -1934,12 +1945,12 @@ public final class RunThrough implements FabricClientGameTest {
         command(context, "rng");
         context.waitTicks(20);
         close(context);
-        expectMeter(context, "in the menu after a drop that wasn't heard", 339);
+        expectMeter(context, "in the menu after a drop that wasn't heard", 370);
         claimHandle(context);
-        expectMeter(context, "after that chest was claimed", 339);
-        // Over the 231,481 it needs, and the run's own 305 stay on it too.
-        command(context, "mock meter M7 231500");
-        expectPanel(context, "231,500");
+        expectMeter(context, "after that chest was claimed", 370);
+        // Over the 231,550 it needs, and the run's own 305 stay on it too.
+        command(context, "mock meter M7 231600");
+        expectPanel(context, "231,600");
         close(context);
         CHAT.clear();
         command(context, "mock sidebar M7");
@@ -1948,12 +1959,12 @@ public final class RunThrough implements FabricClientGameTest {
         expectLine("Necron's Handle dropped, check your chests");
         expectTitle(context, "Necron's Handle");
         shot(context, "drop-alert");
-        expectMeter(context, "once the drop was heard", 324);
+        expectMeter(context, "once the drop was heard", 355);
         context.waitTicks(100);
         expectNoLine(".*Meter is full.*");
         claimHandle(context);
         shot(context, "drop-claimed");
-        expectMeter(context, "after the chest was claimed too", 324);
+        expectMeter(context, "after the chest was claimed too", 355);
         String with = noted(context);
         LOG.info("SOUNDS {}", with.substring(0, Math.min(1500, with.length())));
         String pling = " minecraft:block.note_block.pling pitch 1.000 volume 1.00 server";

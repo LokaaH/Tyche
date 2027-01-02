@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-/** The slayers' RNG meters: their menus as the wiki shows them, and the chat of a finished quest. Kept in memory until the game closes. */
+/** The slayers' RNG meters: their menus as Lokaa's screenshot of the list and the wiki show them, and the chat of a finished quest. Kept in memory until the game closes. */
 final class SlayerMeters {
 
     private SlayerMeters() {}
@@ -66,17 +66,25 @@ final class SlayerMeters {
         return (cut == Math.floor(cut) ? String.valueOf((long) cut) : String.valueOf(cut)) + (unit == 1e6 ? "M" : "k");
     }
 
+    /** Where the list has the slayers, in the order of {@link Slayers#all}, and what they look like. */
+    private static final int[] SLOTS = {19, 20, 21, 23, 24, 25};
+    private static final List<String> ICONS = List.of("rotten_flesh", "cobweb", "mutton", "ender_pearl", "redstone", "blaze_powder");
+
+    /** Five rows with the slayers in two groups of three, as in Lokaa's screenshot. */
     static void list(ServerPlayer player) {
-        MockMenu menu = new MockMenu("Slayer RNG Meter");
-        int slot = 19;
+        MockMenu menu = new MockMenu("Slayer RNG Meters", 5);
+        menu.put(4, MockItem.of("player_head", "RNG Meter", ChatFormatting.LIGHT_PURPLE));
+        int i = 0;
         for (Slayers.Slayer s : Slayers.all()) {
             Meter m = meter(player, s);
             String[] lore = m.selected == null
                     ? new String[]{s.boss(), "", "You don't have an RNG drop", "selected. Choose one to start", "progressing towards it!", "", String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored), "", "Click to view!"}
                     : new String[]{s.boss(), "", "Selected Drop", m.selected.name(), "", m.selected == NEW ? String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored) : xp(s, m.stored, m.selected), "", "Click to view!"};
-            menu.put(slot++, MockItem.of("painting", "RNG Meter", ChatFormatting.LIGHT_PURPLE, lore), () -> open(player, s));
+            menu.put(SLOTS[i], MockItem.of(ICONS.get(i), "RNG Meter", ChatFormatting.LIGHT_PURPLE, lore), () -> open(player, s));
+            i++;
         }
-        menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
+        menu.put(39, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN)); // to Maddox, whom the kit doesn't have
+        menu.put(40, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
         menu.open(player);
     }
 
@@ -88,6 +96,7 @@ final class SlayerMeters {
 
     private static void fill(ServerPlayer player, MockMenu menu, Slayers.Slayer slayer) {
         menu.clear();
+        menu.hollow();
         Meter m = meter(player, slayer);
         menu.put(4, MockItem.of("painting", "RNG Meter", ChatFormatting.LIGHT_PURPLE, slayer.boss(), "", String.format(Locale.ROOT, "Stored Slayer XP: %,.0f", m.stored)), () -> {});
         int i = 0;
@@ -107,7 +116,7 @@ final class SlayerMeters {
             i++;
         }
         menu.put(48, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN), () -> list(player));
-        menu.put(50, MockItem.of("barrier", "Reset RNG Drop", ChatFormatting.RED), () -> {
+        Meters.buttons(player, menu, m.selected != null, () -> {
             m.selected = null;
             tellSelection(player, slayer, null);
             fill(player, menu, slayer);

@@ -62,8 +62,12 @@ class SlayerMeterTest {
         assertEquals("ZOMBIE", RngMeterReader.floorOfMenu(REVENANT));
         assertEquals("ENDERMAN", RngMeterReader.floorOfMenu("Voidgloom Seraph RNG Meter"));
         assertEquals("WOLF", RngMeterReader.floorOfMenu("Wolf Slayer RNG Meter"));
-        assertTrue(RngMeterReader.isMeterMenu("Slayer RNG Meter"));
-        assertNull(RngMeterReader.floorOfMenu("Slayer RNG Meter"));
+        // Lokaa's screenshot of the list has the last s, the wiki hasn't.
+        for (String list : List.of("Slayer RNG Meters", "Slayer RNG Meter")) {
+            assertTrue(RngMeterReader.isSlayerList(list));
+            assertTrue(RngMeterReader.isMeterMenu(list));
+            assertNull(RngMeterReader.floorOfMenu(list));
+        }
         List<ChestReading.ChestItem> items = List.of(
                 new ChestReading.ChestItem(null, "RNG Meter", List.of("Revenant Horror", "Stored Slayer XP: 62,181"), 1),
                 drop("SCYTHE_BLADE", "Scythe Blade", "62,181/250k", true), drop("RUNE", "\u25c6 Snake Rune I", "62,181/333.3k", false),

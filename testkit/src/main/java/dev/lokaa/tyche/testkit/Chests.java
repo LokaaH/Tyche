@@ -177,14 +177,22 @@ final class Chests {
     /** The list in the Forgotten Skull, which has only Kuudra's runs. */
     static void vesuvius(ServerPlayer player) {
         atVesuvius = true;
-        MockMenu menu = new MockMenu("Vesuvius");
+        MockMenu menu = new MockMenu("Vesuvius").hollow();
+        menu.put(4, MockItem.of("player_head", "Vesuvius", ChatFormatting.GREEN));
         int slot = 10;
         for (Listed run : kuudraRuns(player)) menu.put(slot++, run.item(), run.click());
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
+        menu.put(51, filter("Opened", "Unopened"));
         menu.arrive(player);
     }
 
-    /** The list, newest run first, on pages of 28. */
+    private static ItemStack filter(String... others) {
+        List<String> lore = new ArrayList<>(List.of("▶ All"));
+        for (String other : others) lore.add("  " + other);
+        return MockItem.of("ender_eye", "Filter", ChatFormatting.GREEN, lore.toArray(String[]::new));
+    }
+
+    /** The list, newest run first, on pages of 28, whose slots are empty where there is no run. */
     private static void croesus(ServerPlayer player, int page) {
         atVesuvius = false;
         List<Listed> runs = new ArrayList<>();
@@ -203,14 +211,16 @@ final class Chests {
         runs.sort(Comparator.comparingLong(Listed::finished).reversed());
 
         int pages = (runs.size() + PAGE - 1) / PAGE;
-        MockMenu menu = new MockMenu(pages > 1 ? "(" + (page + 1) + "/" + pages + ") Croesus" : "Croesus");
+        MockMenu menu = new MockMenu(pages > 1 ? "(" + (page + 1) + "/" + pages + ") Croesus" : "Croesus").hollow();
+        menu.put(4, MockItem.of("player_head", "Croesus", ChatFormatting.GREEN));
         for (int i = page * PAGE; i < Math.min(runs.size(), (page + 1) * PAGE); i++) {
             int at = i - page * PAGE;
             menu.put(10 + at / 7 * 9 + at % 7, runs.get(i).item(), runs.get(i).click());
         }
         if (page > 0) menu.put(45, MockItem.of("arrow", "Previous Page", ChatFormatting.GREEN), () -> croesus(player, page - 1));
         menu.put(49, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
-        menu.put(50, MockItem.of("ender_eye", "Filter", ChatFormatting.GREEN, "▶ All", "  The Catacombs", "  Kuudra"));
+        menu.put(50, filter("The Catacombs", "Kuudra"));
+        menu.put(51, filter("Opened", "Unopened"));
         if (page + 1 < pages) menu.put(53, MockItem.of("arrow", "Next Page", ChatFormatting.GREEN), () -> croesus(player, page + 1));
         menu.arrive(player);
     }
@@ -238,6 +248,7 @@ final class Chests {
         }
         menu.put(30, MockItem.of("arrow", "Go Back", ChatFormatting.GREEN, "To Croesus"), () -> croesus(player));
         menu.put(31, MockItem.of("barrier", "Close", ChatFormatting.RED), player::closeContainer);
+        menu.put(32, MockItem.of("redstone_torch", " ", ChatFormatting.GRAY)); // in Lokaa's screenshot, which doesn't show its name
         menu.open(player);
     }
 

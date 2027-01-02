@@ -79,6 +79,16 @@ final class MockMenu {
         for (int i = 0; i < rows * 9; i++) items.setItem(i, MockItem.filler());
     }
 
+    /** Takes the filler out of the seven slots in the middle of every row but the first and the last. Hypixel has lists in there, and nothing after their end. */
+    MockMenu hollow() {
+        for (int i = 9; i < (rows - 1) * 9; i++) if (inside(i)) items.setItem(i, ItemStack.EMPTY);
+        return this;
+    }
+
+    private static boolean inside(int slot) {
+        return slot % 9 > 0 && slot % 9 < 8;
+    }
+
     /** Nothing at all in it, not even filler. */
     void empty() {
         clicks.clear();
@@ -100,12 +110,16 @@ final class MockMenu {
     void arrive(ServerPlayer player) {
         int last = (rows - 1) * 9;
         List<Integer> order = new ArrayList<>();
-        for (int i = 0; gap > 0 && i < rows * 9; i++) if (!items.getItem(i).getHoverName().getString().isBlank()) order.add(i);
+        boolean hollow = false;
+        for (int i = 0; gap > 0 && i < rows * 9; i++) {
+            if (items.getItem(i).isEmpty()) hollow = true;
+            else if (!items.getItem(i).getHoverName().getString().isBlank()) order.add(i);
+        }
         order.sort(Comparator.comparing(slot -> slot < last));
         int wait = 0;
         for (int slot : order) {
             ItemStack stack = items.getItem(slot);
-            items.setItem(slot, MockItem.filler());
+            items.setItem(slot, hollow && slot >= 9 && slot < last && inside(slot) ? ItemStack.EMPTY : MockItem.filler());
             after(wait += gap, () -> items.setItem(slot, stack));
         }
         open(player);
